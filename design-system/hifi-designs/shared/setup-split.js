@@ -528,8 +528,15 @@ export function initSetupSplit(options) {
   const stepScroller = shell.querySelector('.setup-split-fields--scroll')
     || shell.querySelector('.setup-split-fields');
 
-  let stepIndex = 0;
+  /* Next is offered only while all three are true: the keyboard is up, the
+     seller is in a field, and a block is still below the one they are in.
+     Any of those being false means Continue.
 
+     The first two are one test on a phone — the keyboard comes up for a text
+     field and nothing else — but they are worth stating as two, because that
+     is the rule. Before this the button read the column's contents alone, so
+     a step opened on Next before the seller had touched it, which is a step
+     telling someone to move on from something they have not started. */
   function stepBlocks() {
     if (!stepScroller) return [];
     return Array.prototype.filter.call(stepScroller.children, function (el) {
@@ -537,16 +544,41 @@ export function initSetupSplit(options) {
     });
   }
 
-  /* A text field first, so moving between two of them keeps the keyboard up
-     and lands the caret. A button or a link only if the block has no field —
-     focusing a button closes the keyboard, which is right when the next thing
-     is something to read rather than something to type into. */
+  function stepIsTextField(el) {
+    if (!el) return false;
+    return el.matches('input, textarea') || el.isContentEditable === true;
+  }
+
+  /* Which block the seller is in, or -1 when they are not in one. */
+  function stepCurrentIndex() {
+    if (!stepScroller) return -1;
+    const a = document.activeElement;
+    if (!a || !stepScroller.contains(a)) return -1;
+    const blocks = stepBlocks();
+    for (let i = 0; i < blocks.length; i++) if (blocks[i].contains(a)) return i;
+    return -1;
+  }
+
+  function stepOffersNext() {
+    if (!stepScroller) return false;
+    if (!window.matchMedia(MOBILE).matches) return false;   /* no keyboard on desktop */
+    if (!stepIsTextField(document.activeElement)) return false;
+    const i = stepCurrentIndex();
+    return i >= 0 && i < stepBlocks().length - 1;
+  }
+
+  function stepAtEnd() { return !stepOffersNext(); }
+
   function stepShown(el) {
     if (!el) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
 
+  /* A text field first, so moving between two of them keeps the keyboard up
+     and lands the caret. A button or a link only if the block has no field —
+     focusing a button closes the keyboard, which is right when the next thing
+     is something to read rather than something to type into. */
   function stepTarget(block) {
     if (block.matches('input, textarea, [contenteditable]')) return block;
     /* Drawn, not merely present. The web address row carries a contenteditable
@@ -560,37 +592,19 @@ export function initSetupSplit(options) {
     return null;
   }
 
-  function stepAtEnd() {
-    const blocks = stepBlocks();
-    return blocks.length === 0 || stepIndex >= blocks.length - 1;
-  }
-
   function syncStepBtn() {
     if (!stepBtn) return;
-    const end = stepAtEnd();
-    stepBtn.classList.toggle('btn-primary', end);
-    stepBtn.classList.toggle('btn-secondary', !end);
+    const next = stepOffersNext();
+    stepBtn.classList.toggle('btn-primary', !next);
+    stepBtn.classList.toggle('btn-secondary', next);
     const label = stepBtn.querySelector('.step-next-label');
-    if (label) label.textContent = end ? 'Continue' : 'Next';
+    if (label) label.textContent = next ? 'Next' : 'Continue';
     const arrow = stepBtn.querySelector('.step-next-arrow');
-    if (arrow) arrow.style.display = end ? 'none' : '';
-    stepBtn.setAttribute('data-inspect-phrase', end ? 'questionaire.cta' : 'questionaire.nextCta');
-    /* Only the last state is the one that leaves, so only it is the primary
-       call to action. */
-    if (end) stepBtn.setAttribute('data-trigger', 'primary-cta');
-    else stepBtn.removeAttribute('data-trigger');
-  }
-
-  /* Wherever focus lands inside the column is where the seller is. */
-  function stepSyncFromFocus() {
-    if (!stepBtn || !stepScroller) return;
-    const a = document.activeElement;
-    if (!a || !stepScroller.contains(a)) return;
-    const blocks = stepBlocks();
-    for (let i = 0; i < blocks.length; i++) {
-      if (blocks[i].contains(a)) { stepIndex = i; break; }
-    }
-    syncStepBtn();
+    if (arrow) arrow.style.display = next ? '' : 'none';
+    stepBtn.setAttribute('data-inspect-phrase', next ? 'questionaire.nextCta' : 'questionaire.cta');
+    /* Only the state that leaves is the primary call to action. */
+    if (next) stepBtn.removeAttribute('data-trigger');
+    else stepBtn.setAttribute('data-trigger', 'primary-cta');
   }
 
   function stepFits(block) {
@@ -601,9 +615,9 @@ export function initSetupSplit(options) {
 
   function stepDown() {
     const blocks = stepBlocks();
-    if (!blocks.length) return;
-    stepIndex = Math.min(stepIndex + 1, blocks.length - 1);
-    const block = blocks[stepIndex];
+    const i = stepCurrentIndex();
+    if (i < 0 || i >= blocks.length - 1) return;
+    const block = blocks[i + 1];
 
     /* Room first. The drawer has an open stop and a peek; needing to see more
        is a reason to open it, never to put it away. */
@@ -643,7 +657,11 @@ export function initSetupSplit(options) {
       stepDown();
     }, true);
 
-    shell.addEventListener('focusin', stepSyncFromFocus);
+    /* Focus arriving and focus leaving both change the answer. focusout is
+       deferred because document.activeElement is still the old node while it
+       fires, and focus moving between two fields must not blink the button. */
+    shell.addEventListener('focusin', syncStepBtn);
+    shell.addEventListener('focusout', function () { window.setTimeout(syncStepBtn, 0); });
 
     if (stepScroller) {
       /* The column's own box does not change when a block appears inside it —
@@ -667,7 +685,6 @@ export function initSetupSplit(options) {
       stepScroller.addEventListener('animationend', syncStepBtn);
     }
     window.addEventListener('resize', syncStepBtn);
-    stepSyncFromFocus();
     syncStepBtn();
     shell.__syncStepBtn = syncStepBtn;
   }
