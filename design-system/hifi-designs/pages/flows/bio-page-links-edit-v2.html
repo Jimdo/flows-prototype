@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=a5f02d4">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=a5f02d4">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=808c3d3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=808c3d3">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=a5f02d4">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=808c3d3">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=a5f02d4"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=808c3d3"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=a5f02d4"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=a5f02d4"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=808c3d3"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=808c3d3"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1840,29 +1840,36 @@
        with Replace beside Remove, a form widget with Open next to Choose and
        Clear.) So:
 
-         Behind this button           ← the relationship, which is the one
+         Form linked                  ← the relationship, which is the one
          ┌──────────────────────────┐    thing neither string was saying
-         │ Free intro call    Edit  │
+         │ Private class enquiry Edit│
          │ 4 questions              │ ← only when there is something to add
          └──────────────────────────┘
 
-       The label carries it, and it is a phrase rather than a word. "Opens"
-       was tried and is a verb with its subject missing — the reader has to
-       work out what opens what before the row underneath means anything.
-       It is also not always true: the third layout puts the booking's times
-       on the page, and nothing opens.
+       The label names the kind and the relationship, in that order, and
+       nothing else. Two shorter attempts failed on the way:
 
-       Not "Booking" either. The dialog's own title already says Booking, and
-       a field repeating it teaches nothing. "Behind this button" is true of
-       a booking, a form and a website page, and true whether the thing opens
-       elsewhere or happens where it stands — it names what the button is
-       made from rather than what pressing it does. "Button" is the dialog's
-       own word for the thing, two fields above.
+         "Opens"             a verb with its subject missing, so the reader
+                             has to work out what opens what before the row
+                             underneath means anything — and not always true:
+                             the third layout puts the booking's times on the
+                             page, and nothing opens.
+         "Behind this button" true, but a riddle. It says where the thing is
+                             rather than what it is, and a seller scanning
+                             the left edge of the dialog for "the form" does
+                             not find it.
+
+       "Form linked" says both. The dialog's title repeating the word is a
+       price worth paying: the title says which editor this is, the field
+       says which thing this button is wired to, and "linked" is the fact
+       the seller is actually reading for.
 
        The second line is there only when it says something the name does
        not. A form knows how many questions it asks; a booking in this
        prototype knows nothing about itself, so it gets no line rather than
        a line repeating its type. */
+    const REF_LABEL = { offer: 'Booking linked', form: 'Form linked', page: 'Page linked' };
+
     function refBox(title, action, kind, blockKey, detail) {
       const wrap = document.createElement('div');
       wrap.className = 'sheet-field';
@@ -1870,7 +1877,7 @@
       const label = document.createElement('span');
       label.className = 'sheet-label';
       label.setAttribute('data-inspect-phrase', '');
-      label.textContent = 'Behind this button';
+      label.textContent = REF_LABEL[kind] || 'Linked';
       wrap.appendChild(label);
 
       const box = document.createElement('div');
@@ -2195,57 +2202,59 @@
         refresh();
         split.sync();
       });
-      pic.append(picLabel, picBtn);
-      box.appendChild(pic);
+      /* ── Where it sits, inside the field it is about ──
+         It was a labelled field of its own, three cells wide, each holding a
+         small blue drawing of a card with a word under it — which is exactly
+         what the Layout picker two fields above is. Two different questions
+         in one costume: the dialog had two three-up pickers of abstractions
+         stacked, and the only way to tell them apart was to read their
+         labels, which is the thing a picture control is supposed to save you
+         from.
 
-      /* Three shapes, and the whole of the difference between them is where
-         the picture sits — so that is what they are called. Beside the
-         words, above them, or behind them with the words on top.
+         They are not the same rank either. Layout decides what kind of
+         button this is, changes what the dialog asks for next, and costs
+         money. Where the picture sits is an arrangement inside one of those
+         kinds, and it means nothing at all until there is a picture. So it
+         goes inside Picture, beside the picture, at the size of a refinement
+         rather than a decision. One labelled field fewer, and the only
+         three-up card picker left in the dialog is the one that earns it.
 
-         A segmented control rather than a dropdown: three options the
-         seller should be able to compare at a glance, on a choice they will
-         want to flick between while watching the preview. */
-      const style = document.createElement('div');
-      style.className = 'sheet-field';
-      const styleLabel = document.createElement('span');
-      styleLabel.className = 'sheet-label';
-      /* Named for the answer it takes, not for the thing it is about: the
-         upload above it is already called Picture, and two fields under one
-         word is a dialog that cannot be read down its left edge. */
-      styleLabel.textContent = 'Where the picture sits';
-      const seg = document.createElement('div');
-      seg.className = 'shape-pick shape-pick--layout';
-      seg.id = 'editAdvLayout';
-      seg.setAttribute('role', 'radiogroup');
-      seg.setAttribute('aria-label', 'Where the picture sits');
-      [['beside', 'Beside'], ['above', 'Above'], ['behind', 'Behind']].forEach(([value, text]) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'shape-pick-item' + ((a.layout || 'beside') === value ? ' active' : '');
-        item.setAttribute('role', 'radio');
-        item.setAttribute('data-adv-layout', value);
-        item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
-        item.setAttribute('data-inspect-phrase', '');
-        /* The option is a drawing of the button it makes. Three words naming
-           positions ask the seller to picture three cards and then pick one
-           from memory; the card is the thing being chosen, so the card is
-           what the option shows. The word stays under it — the drawings are
-           small, and two of them differ only by where one block sits. */
-        item.innerHTML =
-          '<span class="shape-pick-art" aria-hidden="true">' + SHAPE_ART[value] + '</span>' +
-          '<span class="shape-pick-label">' + text + '</span>';
-        item.addEventListener('click', () => {
-          a.layout = value;
-          /* Repainted, not just re-marked: behind the words there is no bar
-             to put a label on, so the field that asks for one goes. */
-          paintAdvancedFields(b);
-          refresh();
-          split.sync();
+         Chips, not cards: the drawing with no word under it, because the
+         thing it is beside is the thing it is about. The label the words
+         carried moves to the title attribute and the aria-label. */
+      const sits = document.createElement('div');
+      sits.className = 'pic-sits';
+      sits.id = 'editAdvLayout';
+      sits.setAttribute('role', 'radiogroup');
+      sits.setAttribute('aria-label', 'Where the picture sits');
+      [['beside', 'Beside the words'], ['above', 'Above the words'], ['behind', 'Behind the words']]
+        .forEach(([value, text]) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'pic-sits-item' + ((a.layout || 'beside') === value ? ' active' : '');
+          item.setAttribute('role', 'radio');
+          item.setAttribute('data-adv-layout', value);
+          item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
+          item.setAttribute('aria-label', text);
+          item.title = text;
+          item.setAttribute('data-no-phrase', '');
+          item.innerHTML = '<span class="pic-sits-art" aria-hidden="true">' + SHAPE_ART[value] + '</span>';
+          item.addEventListener('click', () => {
+            a.layout = value;
+            /* Repainted, not just re-marked: behind the words there is no bar
+               to put a label on, so the field that asks for one goes. */
+            paintAdvancedFields(b);
+            refresh();
+            split.sync();
+          });
+          sits.appendChild(item);
         });
-        seg.appendChild(item);
-      });
-      style.append(styleLabel, seg);
-      box.appendChild(style);
+
+      const picRow = document.createElement('div');
+      picRow.className = 'pic-row';
+      picRow.append(picBtn, sits);
+      pic.append(picLabel, picRow);
+      box.appendChild(pic);
 
       const fieldSet = [['Description', 'meta', 'One line about it', '']];
       /* The immersive shape draws an arrow where the others draw a labelled

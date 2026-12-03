@@ -9071,6 +9071,10 @@ button.sheet-ref:focus-visible {
 .shape-pick-item.active .sp-pic { fill: var(--jui-color-blue-300); }
 
 /* ── The div-built miniatures (scr-484) ──
+   Two containers now. The Layout picker's own drawings are gone from this
+   screen, but the three arrangements moved into the Picture row as chips and
+   they are the same drawing at two thirds the size — so each rule carries
+   both scopes rather than the parts being written twice.
    Everything below is scoped to .shape-pick--layout, the modifier the v2
    screen puts on the container. The two drawings share class names — .sp-pic,
    .sp-line — and the scope is what keeps a height declared for a 3px div off
@@ -9125,19 +9129,22 @@ button.sheet-ref:focus-visible {
    upstream: none, because this is a 48px drawing of a bio-page button, not a
    card. It holds no content, takes no children from a caller and is never
    read; DataDisplay/Card is a surface for real things. */
-.shape-pick--layout .sp-card {
+.shape-pick--layout .sp-card ,
+.pic-sits-art .sp-card  {
   display: flex;
   width: 48px;
   overflow: hidden;
   border-radius: var(--jui-style-radius-4);
   background: var(--jui-color-blue-10);
 }
-.shape-pick--layout .sp-pic {
+.shape-pick--layout .sp-pic ,
+.pic-sits-art .sp-pic  {
   flex-shrink: 0;
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-300);
 }
-.shape-pick--layout .sp-words {
+.shape-pick--layout .sp-words ,
+.pic-sits-art .sp-words  {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -9145,56 +9152,67 @@ button.sheet-ref:focus-visible {
   flex: 1;
   min-width: 0;
 }
-.shape-pick--layout .sp-line {
+.shape-pick--layout .sp-line ,
+.pic-sits-art .sp-line  {
   height: 3px;
   border-radius: 1.5px;
   background: var(--jui-color-blue-100);
 }
-.shape-pick--layout .sp-line--short { width: 60%; }
+.shape-pick--layout .sp-line--short ,
+.pic-sits-art .sp-line--short  { width: 60%; }
 
 /* Beside — the picture at the left, the words to its right.
    upstream: none, because it is a variant of the drawing above. */
-.shape-pick--layout .sp-card--beside {
+.shape-pick--layout .sp-card--beside ,
+.pic-sits-art .sp-card--beside  {
   align-items: center;
   gap: 3px;
   padding: 3px;
 }
-.shape-pick--layout .sp-card--beside .sp-pic { width: 12px; height: 12px; }
+.shape-pick--layout .sp-card--beside .sp-pic ,
+.pic-sits-art .sp-card--beside .sp-pic  { width: 12px; height: 12px; }
 
 /* Above — the picture across the top, the words under it.
    upstream: none, because it is a variant of the drawing above. */
-.shape-pick--layout .sp-card--above {
+.shape-pick--layout .sp-card--above ,
+.pic-sits-art .sp-card--above  {
   flex-direction: column;
   gap: 3px;
   padding: 3px;
 }
-.shape-pick--layout .sp-card--above .sp-pic { width: 100%; height: 11px; }
+.shape-pick--layout .sp-card--above .sp-pic ,
+.pic-sits-art .sp-card--above .sp-pic  { width: 100%; height: 11px; }
 
 /* Behind — the picture is the card, the words sit on it.
    upstream: none, because it is a variant of the drawing above. */
-.shape-pick--layout .sp-card--behind {
+.shape-pick--layout .sp-card--behind ,
+.pic-sits-art .sp-card--behind  {
   position: relative;
   height: 28px;
   padding: 0;
 }
-.shape-pick--layout .sp-card--behind .sp-pic {
+.shape-pick--layout .sp-card--behind .sp-pic ,
+.pic-sits-art .sp-card--behind .sp-pic  {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border-radius: 0;
 }
-.shape-pick--layout .sp-words--over {
+.shape-pick--layout .sp-words--over ,
+.pic-sits-art .sp-words--over  {
   position: relative;
   align-self: flex-end;
   padding: 0 3px 3px;
 }
-.shape-pick--layout .sp-words--over .sp-line { background: var(--jui-color-gray-white); }
+.shape-pick--layout .sp-words--over .sp-line ,
+.pic-sits-art .sp-words--over .sp-line  { background: var(--jui-color-gray-white); }
 
 /* The bar that carries the call to action, under the card the way it is on
    the page. Behind has none: the immersive shape draws an arrow instead of
    a labelled bar, which is why its editor drops the Button text field. */
-.shape-pick--layout .sp-cta {
+.shape-pick--layout .sp-cta ,
+.pic-sits-art .sp-cta  {
   display: flex;
   align-items: center;
   width: 48px;
@@ -9202,7 +9220,8 @@ button.sheet-ref:focus-visible {
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-50);
 }
-.shape-pick--layout .sp-cta::before {
+.shape-pick--layout .sp-cta::before ,
+.pic-sits-art .sp-cta::before  {
   content: '';
   width: 18px;
   height: 3px;
@@ -9219,6 +9238,72 @@ button.sheet-ref:focus-visible {
   letter-spacing: 0.02em;
   color: var(--jui-color-typography-gray-on-light-default);
 }
+/* ── The picture, and where it sits ──
+   One row: the upload, then the three arrangements beside it. The
+   arrangement used to be a labelled field of its own, three cells wide with
+   a drawing and a word in each — which is what the Layout picker two fields
+   above already is, so the dialog carried two three-up pickers of
+   abstractions and the only way to tell them apart was to read their labels.
+
+   They are not the same rank. Layout decides what kind of button this is;
+   this decides an arrangement inside one of those kinds, and means nothing
+   until there is a picture. Beside the picture, at chip size, it reads as
+   the refinement it is.
+
+   upstream: none, because it is a row holding this screen's own upload and
+   its own three arrangements. Nothing in @jimdo/ui pairs them. */
+.pic-row {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-m);
+}
+.pic-sits {
+  display: flex;
+  gap: var(--jui-layout-gap-xs);
+}
+/* No word under the drawing: the thing it sits beside is the thing it is
+   about, and three captions would make a second labelled group out of a
+   control that is deliberately not one. The words live in the title and the
+   aria-label, where a pointer and a screen reader find them. */
+.pic-sits-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--jui-style-radius-8);
+  background: var(--jui-color-gray-50);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.pic-sits-item:hover { border-color: var(--jui-color-blue-100); }
+.pic-sits-item:focus-visible {
+  outline: var(--jui-style-stroke-width-large) solid var(--jui-color-stroke-primary-actionable);
+  outline-offset: 2px;
+}
+.pic-sits-item.active {
+  background: var(--jui-color-gray-white);
+  border-color: var(--jui-color-blue-500);
+}
+/* The same drawings the field used at its old size, two thirds as wide. */
+.pic-sits-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 32px;
+}
+.pic-sits-art .sp-card { width: 32px; }
+.pic-sits-art .sp-cta { width: 32px; padding: 1px 2px; }
+.pic-sits-art .sp-cta::before { width: 12px; height: 2px; }
+.pic-sits-art .sp-card--beside .sp-pic { width: 8px; height: 8px; }
+.pic-sits-art .sp-card--above .sp-pic { height: 7px; }
+.pic-sits-art .sp-card--behind { height: 19px; }
+.pic-sits-art .sp-line { height: 2px; }
+
 /* The picture, at the size and radius it has on the card, so the control
    and the thing it changes read as one object — the same argument the
    avatar control makes for the page's own photo. */
