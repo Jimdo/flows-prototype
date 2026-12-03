@@ -8885,166 +8885,342 @@ button.sheet-ref:focus-visible {
 .shape-pick-art .sp-faint { opacity: 0.55; }
 .shape-pick-item.active .sp-pic { fill: var(--jui-color-blue-300); }
 
-/* ══ How the button looks, asked once ══════════════════════════════════
-   The dialog used to ask two three-choice questions in a row — Layout, and
-   under it where the picture sits — and four attempts at restyling the
-   second one all failed the same way. Two sibling pickers do not stop
-   reading as a pair by being drawn differently; there has to be one.
+/* ═══════════════════════════════════════════════════════════════
+   Layout picker (.layout-pick)
 
-   Four options, each drawing the card it makes with the seller's own
-   photograph in it. The words inside stay as bars: at this size real text
-   is four pixels tall and is noise, and the thing being chosen is where the
-   picture goes.
+   Figma 6nhXk3oOEpH7TbMAr430tN 17808:67119. Which of the two shapes a
+   bio-page button takes: a plain bar, or the card with a picture on it.
 
-   upstream: none, because they are miniatures of this product's own bio
-   page buttons. Nothing in @jimdo/ui draws one. */
-.look-pick { display: flex; gap: var(--jui-layout-gap-xs); }
-.look-pick-item {
+   It replaced a switch labelled "Advanced button", and the switch was
+   wrong twice over. A switch states a property — more or less of one
+   thing — and these are two shapes, neither of which is the other turned
+   up. And a word cannot say what the shapes are, which is why the switch
+   had to carry a sentence under it explaining itself. The drawing says it.
+
+   Used by: bio-page-links-edit-onboarding (scr-477).
+   ═══════════════════════════════════════════════════════════════ */
+
+.layout-pick {
+  display: flex;
+  gap: var(--jui-layout-gap-xs);
+  width: 100%;
+}
+
+/* At rest the option carries a grey ground and no edge; selected, it goes
+   white and draws a 2px blue one. The edge is there at rest too, in
+   transparent, so the box never changes size when the choice moves — the
+   ground paints under it, so there is nothing to see. */
+.layout-pick-item {
+  display: flex;
   flex: 1 1 0;
   min-width: 0;
-  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--jui-layout-gap-xs);
-  padding: var(--jui-layout-padding-xs) var(--jui-layout-padding-xxs);
+  justify-content: center;
+  gap: var(--jui-layout-gap-s);
+  padding: var(--jui-layout-padding-s) 0;
   border: 2px solid transparent;
-  border-radius: var(--jui-style-radius-12);
+  border-radius: var(--jui-style-radius-8);
   background: var(--jui-color-gray-50);
   font: inherit;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
-.look-pick-item:hover { border-color: var(--jui-color-blue-100); }
-.look-pick-item:focus-visible {
-  outline: var(--jui-style-stroke-width-large) solid var(--jui-color-stroke-primary-actionable);
+.layout-pick-item:hover { border-color: var(--jui-color-blue-100); }
+.layout-pick-item:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
   outline-offset: 2px;
 }
-.look-pick-item.active {
+.layout-pick-item[aria-checked="true"] {
   background: var(--jui-color-gray-white);
   border-color: var(--jui-color-blue-500);
 }
-/* One height for the four. They are four versions of one button, and a row
-   where each is as tall as its own contents reads as four different objects
-   — the eye takes the difference in height for part of the answer. */
-.look-pick-card {
-  width: 100%;
-  height: 46px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--jui-style-radius-4);
-  background: var(--jui-color-gray-300);
-}
-.look-pick-top {
-  flex: 1;
-  min-height: 0;
+
+/* One box for both miniatures, so the two options are the same height
+   whichever drawing is in them. 33 is the Figma's own figure for the
+   taller of the two. */
+.layout-pick-art {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  justify-content: center;
+  height: 33px;
 }
-.look-pick-img {
+
+/* Simple — the plain bar, at about a fifth of its size. */
+.layout-pick-bar {
+  display: flex;
+  align-items: center;
+  width: 64px;
+  padding: 3px;
+  border-radius: var(--jui-style-radius-4);
+  background: var(--jui-color-gray-100);
+}
+.layout-pick-bar::before {
+  content: '';
+  width: 22px;
+  height: 4px;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--jui-color-gray-200);
+}
+
+/* Featured — the card: a picture block over the bar that carries the call
+   to action. Drawn in blue where the plain one is grey, which is the whole
+   of what the two options have to say about each other.
+
+   upstream: none, because it is a 48px drawing of a bio-page button, not a
+   card. It holds no content, takes no children from a caller and is never
+   read; DataDisplay/Card is a surface for real things. */
+.layout-pick-card {
+  display: flex;
+  flex-direction: column;
+  width: 48px;
+  overflow: hidden;
+  border-radius: var(--jui-style-radius-4);
+  background: var(--jui-color-blue-10);
+}
+.layout-pick-card-pic,
+.layout-pick-card-cta {
+  display: flex;
+  align-items: center;
+  background: var(--jui-color-blue-50);
+}
+/* No padding at the foot: the picture runs into the bar under it, the way
+   it does on the card itself. */
+.layout-pick-card-pic { padding: 2px 2px 0; }
+.layout-pick-card-pic::before {
+  content: '';
+  flex: 1;
+  height: 20px;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--jui-color-blue-300);
+}
+/* Three lines between the picture and the bar: the middle the third option
+   adds. The drawing cannot show a calendar or a form at 48px across, and it
+   does not need to — what the seller is choosing is whether the card has a
+   middle at all, and the note under the picker says which kind they get.
+
+   upstream: none, because it is a part of the drawing above. */
+.layout-pick-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+.layout-pick-card-rows > span {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--jui-color-blue-100);
+}
+.layout-pick-card-rows > span:last-child { width: 62%; }
+
+.layout-pick-card-cta { padding: 3px; }
+.layout-pick-card-cta::before {
+  content: '';
+  width: 22px;
+  height: 4px;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--jui-color-blue-100);
+}
+
+/* 12 at 500, which is one token group's size and another's weight: our
+   label-small is the uppercase eyebrow (600 at 0.08em) and nothing else on
+   the scale is 12px. The Figma pixel wins, spelled from the two tokens
+   that carry it rather than from a literal. */
+.layout-pick-label {
+  font-size: var(--jui-typography-label-small-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-label-small-lh);
+  letter-spacing: 0.02em;
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
+/* The plan's one card is on another button. The option stays pressable —
+   pressing it is how a seller asks for the card, and refusing the press is
+   how a product pretends the option is not there — and wears the one mark
+   the system has already taught: the crown. */
+.layout-pick-item[data-upgrade] .layout-pick-label {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+  color: var(--jui-color-typography-upgrade-on-light);
+}
+.layout-pick-item[data-upgrade] .layout-pick-label svg {
+  width: 12px;
+  height: 12px;
   flex-shrink: 0;
-  display: block;
-  object-fit: cover;
-  border-radius: 2px;
-  background: var(--jui-color-gray-400);
+  color: var(--jui-color-decorative-upgrade);
 }
-.look-pick-words {
+.layout-pick-item[data-upgrade]:hover { border-color: var(--jui-color-decorative-upgrade); }
+
+/* ═══════════════════════════════════════════════════════════════
+   Shape picker (.shape-pick)
+
+   Where the picture sits on a featured link: beside the words, above them,
+   or behind them. The sibling of .layout-pick — the question directly above
+   it in the same dialog is which shape the button takes, and this one is
+   which shape the shape takes — so it is drawn in the same language. It was
+   not: flat grey rectangles on a white card with a 14px label, against the
+   Layout picker's tinted mockups on a grey ground with a 12px one, which
+   read as two different controls answering one decision.
+
+   Used by: bio-page-links-edit-v2 (scr-484).
+   ═══════════════════════════════════════════════════════════════ */
+
+.shape-pick {
+  display: flex;
+  gap: var(--jui-layout-gap-xs);
+  width: 100%;
+}
+
+/* ── The div-built miniatures (scr-484) ──
+   Everything below is scoped to .shape-pick--layout, the modifier the v2
+   screen puts on the container. The two drawings share class names — .sp-pic,
+   .sp-line — and the scope is what keeps a height declared for a 3px div off
+   an SVG rect that carries its own. */
+/* The Layout picker's card, to the pixel: no edge at rest on a grey ground,
+   white with a 2px blue one when chosen, drawn transparent at rest so the
+   box never changes size. */
+.shape-pick--layout .shape-pick-item {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jui-layout-gap-s);
+  padding: var(--jui-layout-padding-s) 0;
+  border: 2px solid transparent;
+  border-radius: var(--jui-style-radius-8);
+  background: var(--jui-color-gray-50);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.shape-pick--layout .shape-pick-item:hover { border-color: var(--jui-color-blue-100); }
+.shape-pick--layout .shape-pick-item:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
+  outline-offset: 2px;
+}
+.shape-pick--layout .shape-pick-item.active {
+  background: var(--jui-color-gray-white);
+  border-color: var(--jui-color-blue-500);
+}
+
+/* One box for all three, so the cards are the same height whichever drawing
+   is in them — 33, the Layout picker's own figure. */
+.shape-pick--layout .shape-pick-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 33px;
+}
+
+/* The button, at a fifth of its size: a frame holding the picture and the
+   words, with the call-to-action bar under it. */
+/* The Featured art's three tones, in the same order: blue-10 for the frame,
+   blue-50 for the blocks inside it, blue-300 for the picture and blue-100
+   for the words. Built flat at first — frame and call-to-action bar both
+   blue-50 — which made the bar invisible against the thing it sits under.
+
+   upstream: none, because this is a 48px drawing of a bio-page button, not a
+   card. It holds no content, takes no children from a caller and is never
+   read; DataDisplay/Card is a surface for real things. */
+.shape-pick--layout .sp-card {
+  display: flex;
+  width: 48px;
+  overflow: hidden;
+  border-radius: var(--jui-style-radius-4);
+  background: var(--jui-color-blue-10);
+}
+.shape-pick--layout .sp-pic {
+  flex-shrink: 0;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--jui-color-blue-300);
+}
+.shape-pick--layout .sp-words {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
-/* The words, at the weight words have against a picture — not a white bar. */
-.look-pick-line {
+.shape-pick--layout .sp-line {
   height: 3px;
   border-radius: 1.5px;
-  background: color-mix(in srgb, var(--jui-color-gray-white) 85%, transparent);
+  background: var(--jui-color-blue-100);
 }
-.look-pick-line--short { width: 55%; }
-.look-pick-bar {
-  flex: 0 0 10px;
-  border-top: 1px solid color-mix(in srgb, var(--jui-color-gray-white) 35%, transparent);
-  background: var(--jui-color-gray-200);
-}
-/* Simple — a bar with a word on it and no picture at all.
-   upstream: none, because it is a variant of the miniature above. */
-.look-pick-card--simple .look-pick-top { align-items: center; }
-.look-pick-card--simple .look-pick-line { width: 72%; }
+.shape-pick--layout .sp-line--short { width: 60%; }
+
 /* Beside — the picture at the left, the words to its right.
-   upstream: none, because it is a variant of the miniature above. */
-.look-pick-card--beside .look-pick-img { width: 20px; height: 20px; }
+   upstream: none, because it is a variant of the drawing above. */
+.shape-pick--layout .sp-card--beside {
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+}
+.shape-pick--layout .sp-card--beside .sp-pic { width: 12px; height: 12px; }
+
 /* Above — the picture across the top, the words under it.
-   upstream: none, because it is a variant of the miniature above. */
-.look-pick-card--above .look-pick-top { flex-direction: column; align-items: stretch; }
-.look-pick-card--above .look-pick-img { width: 100%; height: 18px; }
-.look-pick-card--above .look-pick-words { flex: 0 0 auto; }
-/* Behind — the picture is the card, the words sit on it and there is no bar
-   to put a label on, which is why that option's editor drops the field that
-   asks for one.
-   upstream: none, because it is a variant of the miniature above. */
-.look-pick-card--behind { position: relative; }
-.look-pick-card--behind .look-pick-img {
+   upstream: none, because it is a variant of the drawing above. */
+.shape-pick--layout .sp-card--above {
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+}
+.shape-pick--layout .sp-card--above .sp-pic { width: 100%; height: 11px; }
+
+/* Behind — the picture is the card, the words sit on it.
+   upstream: none, because it is a variant of the drawing above. */
+.shape-pick--layout .sp-card--behind {
+  position: relative;
+  height: 28px;
+  padding: 0;
+}
+.shape-pick--layout .sp-card--behind .sp-pic {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border-radius: 0;
 }
-.look-pick-card--behind .look-pick-top {
+.shape-pick--layout .sp-words--over {
   position: relative;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
+  align-self: flex-end;
+  padding: 0 3px 3px;
 }
-.look-pick-card--behind .look-pick-words { flex: 0 0 auto; }
-.look-pick-label {
-  display: inline-flex;
+.shape-pick--layout .sp-words--over .sp-line { background: var(--jui-color-gray-white); }
+
+/* The bar that carries the call to action, under the card the way it is on
+   the page. Behind has none: the immersive shape draws an arrow instead of
+   a labelled bar, which is why its editor drops the Button text field. */
+.shape-pick--layout .sp-cta {
+  display: flex;
   align-items: center;
-  gap: 2px;
+  width: 48px;
+  padding: 2px 3px;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--jui-color-blue-50);
+}
+.shape-pick--layout .sp-cta::before {
+  content: '';
+  width: 18px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--jui-color-blue-100);
+}
+
+/* 12 at 500, the Layout picker's own label — one token group's size and
+   another's weight, because nothing else on the scale is 12px. */
+.shape-pick--layout .shape-pick-label {
   font-size: var(--jui-typography-label-small-size);
   font-weight: var(--jui-typography-body-small-medium-weight);
   line-height: var(--jui-typography-label-small-lh);
   letter-spacing: 0.02em;
-  color: var(--jui-color-typography-gray-on-light-subdued);
+  color: var(--jui-color-typography-gray-on-light-default);
 }
-.look-pick-label svg { width: 12px; height: 12px; flex-shrink: 0; }
-.look-pick-item.active .look-pick-label { color: var(--jui-color-typography-gray-on-light-default); }
-.look-pick-item[data-upgrade] .look-pick-label { color: var(--jui-color-typography-upgrade-on-light); }
-
-/* The picture's own row: the control, and the one named thing you can do to
-   it that pressing the picture does not already do. */
-.pic-row {
-  display: flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-m);
-}
-/* Remove is destructive and says so, the way the dialog's own Remove does. */
-.text-action--negative { color: var(--jui-color-actions-negative-rest); }
-
-/* A switch with a line under its label — the only one in this dialog that
-   has to explain itself, because what it changes is what happens after the
-   press rather than what the button looks like.
-
-   upstream: none, because the switch itself is .jui-toggle, the package's
-   own. These two are the words beside it: a label with a line of
-   explanation under it, which Inputs/ToggleButton does not carry. */
-.sheet-toggle-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.sheet-toggle-note {
-  font-size: var(--jui-typography-body-small-regular-size);
-  line-height: var(--jui-typography-body-small-regular-lh);
-  color: var(--jui-color-typography-gray-on-light-subdued);
-}
-
 /* The picture, at the size and radius it has on the card, so the control
    and the thing it changes read as one object — the same argument the
    avatar control makes for the page's own photo. */

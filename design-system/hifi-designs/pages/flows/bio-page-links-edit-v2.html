@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=20ca359">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=20ca359">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=d58ac0e">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=d58ac0e">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=20ca359">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=d58ac0e">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=20ca359"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=d58ac0e"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=20ca359"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=20ca359"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=d58ac0e"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=d58ac0e"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1653,10 +1653,12 @@
          never governed the button's name or where it points, so it has no
          business above those. */
       if (advTarget) {
-        editFields.appendChild(lookRow(kind, advTarget));
-        const sw = inlineRow(advTarget);
-        if (sw) editFields.appendChild(sw);
+        editFields.appendChild(layoutRow(kind, advTarget));
         editFields.appendChild(advancedFields(advTarget));
+        /* Again, now that the whole group is in the dialog: the first paint
+           happens inside layoutRow against a picker that is not yet attached,
+           and the line under it does not exist at that point. */
+        paintLayoutPick(advTarget);
       }
 
       /* Nothing to remove while the thing is still being added, and nothing
@@ -1861,140 +1863,159 @@
       return go;
     }
 
-    /* ══ How this button looks, and what pressing it does ══════════════
-       Four shapes of the same question, then a switch for a different one.
+    /* ── Which shape the button takes ──
+       Figma 17808:67119. Two options, each drawn as the button it makes: a
+       plain bar, or the card with a picture on it.
 
-       The dialog used to ask three-choice questions twice in a row: Layout
-       (Simple / Featured / On the page) and, under it, where the picture
-       sits (Beside / Above / Behind). Two pickers, one above the other,
-       three cells each — and four attempts at restyling the second one all
-       failed the same way, because they were answers to the wrong question.
-       Two sibling pickers do not stop reading as a pair by being drawn
-       differently. There has to be one.
+       It was a switch labelled "Advanced button", and the switch was wrong
+       twice over. A switch says more-or-less of one thing, and these are
+       two shapes, neither of which is the other turned up. And no word on a
+       switch can say what the shapes are, which is why it had to carry a
+       sentence underneath explaining itself — "a bigger button with a
+       picture, a line about it and its own call to action". The drawings
+       say that, so the sentence went with the switch.
 
-       So the shape question is asked once, with its four real answers:
+       The note that is left is the one carrying a fact a drawing cannot:
+       which button is holding the plan's one card. */
+    const LAYOUT_ART = {
+      simple: '<span class="layout-pick-bar"></span>',
+      featured: '<span class="layout-pick-card">'
+        + '<span class="layout-pick-card-pic"></span>'
+        + '<span class="layout-pick-card-cta"></span></span>',
+      /* The same card with three ticks between the picture and the bar —
+         the drawing has to say that something happens inside it, and the
+         only thing it has room to say is "there is a middle now". */
+      inline: '<span class="layout-pick-card">'
+        + '<span class="layout-pick-card-pic"></span>'
+        + '<span class="layout-pick-card-rows">'
+        + '<span></span><span></span><span></span></span>'
+        + '<span class="layout-pick-card-cta"></span></span>',
+    };
 
-         Simple   a bar
-         Beside   a card, picture at the left
-         Above    a card, picture across the top
-         Behind   a card that is the picture, words over it
+    /* Which third option this button gets, if it gets one. A booking can take
+       its times on the page and a form can take its answers; a website link
+       has nothing to finish, so there is no third rung for it to stand on and
+       the picker stays a pair.
 
-       And "On the page" was never a shape at all. It is a different
-       question — does the visitor finish here or on another page — and a
-       yes-or-no question gets a switch, which is a control no picker can be
-       confused with. It also stops being an option that excludes the other
-       shapes: a booking taken on the page still has a picture somewhere, and
-       the old picker made the seller choose between the two.
-
-       Each option draws the card it makes with the seller's own photograph
-       in it. The words inside stay as bars: at 84px across, real text is
-       four pixels tall and is noise, and the thing being chosen is where the
-       picture goes, not what the sentence says. */
-    /* Which third thing this button can do, if it can do one. A booking can
-       take its times on the page and a form can take its answers; a website
-       link has nothing to finish, so it gets no switch. One value, two
-       shapes — the page reads `inline` and draws days or fields from the
-       block's own kind. */
+       One value, two shapes — the page reads `inline` and draws days or
+       fields from the kind. Two separate picker values would be two names for
+       one decision: does the visitor finish here. */
     const INLINE_KIND = { book: 'booking', form: 'form' };
+    /* What the third option is called when it appears. The label names the
+       difference that matters and the note under the picker says what it
+       means for this kind — "On the page" is true of both and short enough
+       to sit in a third of the row. */
     const inlineFor = (b) => (b && INLINE_KIND[b.kind]) || null;
 
-    const LOOK_OPTIONS = [
-      ['simple', 'Simple'],
-      ['beside', 'Beside'],
-      ['above', 'Above'],
-      ['behind', 'Behind'],
-    ];
-
-    /* One miniature, four shapes. Behind has no bar because on the page it
-       has none either — the words sit on the picture and the arrow stands in
-       for the call to action. */
-    function lookArt(value, image) {
-      const card = document.createElement('span');
-      card.className = 'look-pick-card look-pick-card--' + value;
-      if (value === 'simple') {
-        card.innerHTML = '<span class="look-pick-top">'
-          + '<span class="look-pick-words"><span class="look-pick-line"></span></span></span>';
-        return card;
-      }
-      const top = document.createElement('span');
-      top.className = 'look-pick-top';
-      const img = image
-        ? Object.assign(document.createElement('img'), { src: image, alt: '' })
-        : document.createElement('span');
-      img.className = 'look-pick-img';
-      const words = document.createElement('span');
-      words.className = 'look-pick-words';
-      words.innerHTML = '<span class="look-pick-line"></span>'
-        + '<span class="look-pick-line look-pick-line--short"></span>';
-      top.append(img, words);
-      card.appendChild(top);
-      if (value !== 'behind') {
-        const bar = document.createElement('span');
-        bar.className = 'look-pick-bar';
-        card.appendChild(bar);
-      }
-      return card;
-    }
-
-    function lookRow(kind, b) {
+    function layoutRow(kind, b) {
       const wrap = document.createElement('div');
       wrap.className = 'sheet-field sheet-adv';
+
       const label = document.createElement('span');
       label.className = 'sheet-label';
       label.setAttribute('data-inspect-phrase', '');
-      label.textContent = 'How it looks';
+      label.textContent = 'Layout';
       wrap.appendChild(label);
 
       const free = advancedFree(activeBlock);
-      const a = (b && b.advanced) || {};
-      const current = a.on ? (a.layout || 'beside') : 'simple';
 
       const pick = document.createElement('div');
-      pick.className = 'look-pick';
+      pick.className = 'layout-pick';
       pick.id = 'editLayoutPick';
       pick.setAttribute('role', 'radiogroup');
-      pick.setAttribute('aria-label', 'How it looks');
-      pick.setAttribute('data-inspect-label', 'Shape picker');
+      pick.setAttribute('aria-label', 'Layout');
+      pick.setAttribute('data-inspect-label', 'Layout picker');
+      pick.setAttribute('data-inspect-tokens',
+        '[{"prop":"gap","figma":"measurements/size/8","css":"--jui-layout-gap-xs","value":"8px"},'
+        + '{"prop":"padding","figma":"0 / measurements/size/12","css":"--jui-layout-padding-s","value":"12px 0"},'
+        + '{"prop":"border-radius","figma":"style/radius/8","css":"--jui-style-radius-8","value":"8px"},'
+        + '{"prop":"background","figma":"color/gray/50","css":"--jui-color-gray-50","value":"#f8f8f8"},'
+        + '{"prop":"selected","figma":"color/gray/white + 2px color/blue/500","css":"--jui-color-blue-500","value":"#ffffff + #004ced"},'
+        + '{"prop":"label","figma":"label/small 12 / 500","css":"--jui-typography-label-small-size","value":"12px / 500 / 1.66"},'
+        + '{"note":"Figma 17808:67119. Two values not taken verbatim: the 11px label gap (this dialog spaces every field at 8) and the 500 weight (our label-small is the 600 uppercase eyebrow, so the size comes from label-small and the weight from body-small-medium)."}]');
 
-      LOOK_OPTIONS.forEach(([value, text]) => {
+      const inlineKind = inlineFor(b);
+      const options = [['simple', 'Simple'], ['featured', 'Featured']];
+      if (inlineKind) options.push(['inline', 'On the page']);
+      options.forEach(([value, text]) => {
         const isCard = value !== 'simple';
         const locked = isCard && !free;
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'look-pick-item' + (value === current ? ' active' : '');
+        item.className = 'layout-pick-item';
         item.setAttribute('role', 'radio');
         item.setAttribute('data-layout', value);
-        item.setAttribute('aria-checked', String(value === current));
         item.setAttribute('data-no-phrase', '');
         if (locked) item.setAttribute('data-upgrade', '');
-        item.appendChild(lookArt(value, a.image));
-        const cap = document.createElement('span');
-        cap.className = 'look-pick-label';
-        cap.innerHTML = (locked ? CROWN_SVG : '') + text;
-        item.appendChild(cap);
+        item.innerHTML =
+          '<span class="layout-pick-art" aria-hidden="true">' + LAYOUT_ART[value] + '</span>' +
+          '<span class="layout-pick-label">' + (locked ? CROWN_SVG : '') + text + '</span>';
         item.addEventListener('click', () => {
           /* Pressing the one that costs money asks for it. Refusing the
-             press is how a product pretends the option is not there. */
+             press is how a product pretends the option is not there — and
+             asking means saying what it is first, which is the dialog. */
           if (locked) { openUpgrade('featured'); return; }
           if (!b) return;
           /* Off keeps what was written. A seller who switches to the plain
              bar to see it and switches back should not have to type the
              words again — and the plan's slot is released either way,
-             because what holds it is being a card, not having been one. */
+             because what holds it is being a card, not having been one.
+
+             `inline` is the same card with its middle filled, so it shares
+             the slot and the seed; what changes is one flag the page reads.
+             Switching back to Featured clears the flag rather than the card,
+             for the same reason Off keeps the words. */
           if (isCard) {
             b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
-            b.advanced.layout = value;
+            b.advanced.inline = value === 'inline' ? inlineKind : null;
           } else {
             b.advanced = Object.assign({}, b.advanced || {}, { on: false });
           }
-          paintLook(b);
+          paintLayoutPick(b);
           paintAdvancedFields(b);
           refresh();
           split.sync();
         });
         pick.appendChild(item);
       });
+
+      /* A radiogroup of two: arrow keys move the choice, and only the
+         checked option holds the tab stop. */
+      pick.addEventListener('keydown', (e) => {
+        const items = [...pick.querySelectorAll('.layout-pick-item')];
+        const i = items.indexOf(document.activeElement);
+        if (i < 0) return;
+        let to = null;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = items[(i + 1) % items.length];
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = items[(i - 1 + items.length) % items.length];
+        if (!to) return;
+        e.preventDefault();
+        to.focus();
+        to.click();
+      });
+
       wrap.appendChild(pick);
+
+      /* What "on the page" means, for this kind. The label is the same word
+         for a booking and a form because the decision is the same one; the
+         line under it is where the two differ, and it only appears when the
+         option is taken. Said in the visitor's actions rather than ours —
+         what the seller is buying is somebody not having to leave. */
+      if (inlineKind) {
+        const what = document.createElement('p');
+        what.className = 'sheet-adv-note';
+        what.id = 'editLayoutInlineNote';
+        /* Hidden until the painter says otherwise. layoutRow's own paint runs
+           against the picker before this line is in the dialog, so a note
+           that started visible stayed visible under whichever option was
+           already chosen. */
+        what.hidden = true;
+        what.setAttribute('data-inspect-phrase', '');
+        what.textContent = inlineKind === 'booking'
+          ? 'People pick a day and a time on your page, and only leave to pay.'
+          : 'People answer the first questions on your page, without opening anything.';
+        wrap.appendChild(what);
+      }
 
       if (!free) {
         /* Taken, and by which button — a limit that will not say what is
@@ -2003,88 +2024,80 @@
         const note = document.createElement('p');
         note.className = 'sheet-adv-note';
         note.setAttribute('data-inspect-phrase', '');
-        note.textContent = 'Your plan comes with one featured link, and '
-          + (held && held.label ? '\u201c' + held.label + '\u201d' : 'another button') + ' has it.';
+        /* "Featured link" is the name the picker above this line gives the
+           thing, and the name the step before the screen gives it. "Card"
+           was a third word for one object. Which button is holding it stays:
+           a limit that will not say what is using it leaves the seller
+           hunting for it. */
+        note.textContent = 'Your plan comes with one featured link, and ' +
+          (held && held.label ? '\u201c' + held.label + '\u201d' : 'another button') + ' has it.';
         wrap.appendChild(note);
       }
+
+      paintLayoutPick(b, pick);
       return wrap;
     }
 
-    /* Re-marks the shape picker and redraws its miniatures, which carry the
-       seller's picture and so change when the picture does. */
-    function paintLook(b) {
-      const pick = document.getElementById('editLayoutPick');
+    function paintLayoutPick(b, into) {
+      const pick = into || document.getElementById('editLayoutPick');
       if (!pick) return;
-      const a = (b && b.advanced) || {};
-      const current = a.on ? (a.layout || 'beside') : 'simple';
-      pick.querySelectorAll('.look-pick-item').forEach((el) => {
-        const value = el.getAttribute('data-layout');
-        const sel = value === current;
-        el.classList.toggle('active', sel);
+      const on = !!(b && b.advanced && b.advanced.on);
+      const inline = on && !!(b.advanced && b.advanced.inline);
+      const current = !on ? 'simple' : inline ? 'inline' : 'featured';
+      pick.querySelectorAll('.layout-pick-item').forEach((el) => {
+        const sel = el.getAttribute('data-layout') === current;
         el.setAttribute('aria-checked', String(sel));
         el.tabIndex = sel ? 0 : -1;
-        const old = el.querySelector('.look-pick-card');
-        if (old) el.replaceChild(lookArt(value, a.image), old);
+        el.setAttribute('data-inspect-label',
+          sel ? 'Layout option — selected' : 'Layout option — resting');
       });
+      const note = document.getElementById('editLayoutInlineNote');
+      if (note) note.hidden = current !== 'inline';
     }
 
-    /* ── Does the visitor finish here ──
-       A switch, because it is a yes-or-no about what happens when the button
-       is pressed, and because nothing else in this dialog is one. It used to
-       be a third cell in the shape picker, which made it exclude the shapes:
-       a booking taken on the page still has a picture somewhere. */
-    function inlineRow(b) {
-      const kindOf = inlineFor(b);
-      if (!kindOf) return null;
-      const a = (b && b.advanced) || {};
-      const row = document.createElement('div');
-      /* .sheet-toggle alone, the way the Visible row does it. .sheet-field is
-         a column, so the two together stacked the switch under its own label
-         and centred both. */
-      row.className = 'sheet-toggle';
-      const copy = document.createElement('span');
-      copy.className = 'sheet-toggle-copy';
-      const label = document.createElement('span');
-      label.className = 'sheet-toggle-label';
-      label.setAttribute('data-inspect-phrase', '');
-      label.textContent = kindOf === 'booking'
-        ? 'Take the booking on your page'
-        : 'Take the answers on your page';
-      const note = document.createElement('span');
-      note.className = 'sheet-toggle-note';
-      note.setAttribute('data-inspect-phrase', '');
-      note.textContent = kindOf === 'booking'
-        ? 'People pick a day and a time without leaving, and only go on to pay.'
-        : 'People answer the first questions without opening anything.';
-      copy.append(label, note);
+    /* What the card is made of, revealed by picking Featured above. The
+       picture comes first because it is what the shape is mostly buying —
+       the rest the plain button already had in some form.
 
-      /* The same toggle the Visible row uses, because it is the same kind of
-         answer and this dialog should not own two. */
-      const sw = document.createElement('span');
-      sw.className = 'jui-toggle';
-      sw.innerHTML =
-        '<input type="checkbox" aria-label="' + label.textContent + '">' +
-        '<span class="jui-toggle-indicator"><span class="jui-toggle-circle">' +
-        '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        '<path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>' +
-        '</svg></span></span>';
-      const input = sw.querySelector('input');
-      input.checked = !!a.inline;
-      input.addEventListener('change', () => {
-        if (!b) return;
-        b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
-        b.advanced.inline = input.checked ? kindOf : null;
-        paintLook(b);
-        paintAdvancedFields(b);
-        refresh();
-        split.sync();
-      });
-      row.append(copy, sw);
-      return row;
-    }
+       No Headline. The card's headline is the button's label, which the
+       field above already asks for; asking twice produced two fields
+       holding the same words, free to drift apart with nothing to say which
+       one the page would use.
 
-    /* The box the card's own fields live in, so the shape picker above can
-       empty and refill it without touching the rest of the dialog. */
+       The CTA icon is not here: it is read off what the button points at, a
+       calendar for a booking and nothing for the rest. Letting a seller pick
+       a calendar for a link to a shop is a way to promise a schedule that
+       does not exist. */
+    /* ── The three shapes, in the Layout picker's language ──
+       These were flat grey rects on a white card: a different drawing style
+       from the Simple / Featured pair directly above them, in the same
+       dialog, answering the next question about the same object. Two visual
+       languages for one decision.
+
+       So they are built the way that pair is built — a tinted frame, the
+       picture in blue-300, the words and the call to action in the lighter
+       blues — and the card they sit on takes the same grey ground and the
+       same blue edge. The only thing that differs between the three is where
+       the picture goes, which is the whole of what is being chosen.
+
+       Spans rather than SVG, for the same reason the Layout picker uses
+       them: the parts are rectangles with radii, and a box model draws
+       those without a viewBox to keep in step. */
+    const SHAPE_ART = {
+      beside: '<span class="sp-card sp-card--beside">'
+        + '<span class="sp-pic"></span>'
+        + '<span class="sp-words"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
+        + '</span><span class="sp-cta"></span>',
+      above: '<span class="sp-card sp-card--above">'
+        + '<span class="sp-pic"></span>'
+        + '<span class="sp-words"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
+        + '</span><span class="sp-cta"></span>',
+      behind: '<span class="sp-card sp-card--behind">'
+        + '<span class="sp-pic"></span>'
+        + '<span class="sp-words sp-words--over"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
+        + '</span>',
+    };
+
     function advancedFields(b) {
       const box = document.createElement('div');
       box.className = 'sheet-adv-fields';
@@ -2101,71 +2114,87 @@
       if (box.hidden) { box.innerHTML = ''; return; }
       box.innerHTML = '';
 
-      /* ── The picture, and nothing else ──
-         An ordinary image control: the picture, and the two things you can
-         do to a picture. Where it sits moved up into the shape picker, which
-         is where the decision actually lives — this field spent four
-         revisions carrying a second three-choice question and never stopped
-         looking like the first one.
-
-         The thumbnail is the control. Pressing it is how a picture gets
-         added or changed, which is what pressing a picture means everywhere
-         else; Remove is a named action beside it rather than a second press
-         on the same spot. */
+      /* 80 square at radius 8, which is the picture's own size on the card
+         — the control and the thing it changes read as one object. */
       const pic = document.createElement('div');
       pic.className = 'sheet-field';
       const picLabel = document.createElement('span');
       picLabel.className = 'sheet-label';
       picLabel.textContent = 'Picture';
-
-      const picRow = document.createElement('div');
-      picRow.className = 'pic-row';
-
       const picBtn = document.createElement('button');
       picBtn.type = 'button';
       picBtn.className = 'pic-upload';
       picBtn.id = 'editAdvImage';
       picBtn.setAttribute('data-inspect-label', 'Picture upload');
+      picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
       picBtn.setAttribute('data-no-phrase', '');
-
-      const picDrop = document.createElement('button');
-      picDrop.type = 'button';
-      picDrop.className = 'text-action text-action--negative';
-      picDrop.setAttribute('data-inspect-phrase', '');
-      picDrop.textContent = 'Remove';
-
       const paintPic = () => {
         picBtn.innerHTML =
-          (a.image
-            ? '<img class="pic-upload-img" src="' + a.image + '" alt="">'
-            : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
+          (a.image ? '<img class="pic-upload-img" src="' + a.image + '" alt="">' : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
           '<span class="pic-upload-badge" aria-hidden="true">' + (a.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
         picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
-        picDrop.hidden = !a.image;
       };
       paintPic();
-
       /* No file dialog in a prototype — the one picture this page has stands
-         in for whichever the seller would choose. Both repaint the shape
-         picker too: its four options carry this picture. */
+         in for whichever the seller would choose, and pressing again takes
+         it off so the empty state stays reachable. */
       picBtn.addEventListener('click', () => {
-        a.image = SAMPLE_PICTURE;
+        a.image = a.image ? '' : SAMPLE_PICTURE;
         paintPic();
-        paintLook(b);
         refresh();
         split.sync();
       });
-      picDrop.addEventListener('click', () => {
-        a.image = '';
-        paintPic();
-        paintLook(b);
-        refresh();
-        split.sync();
-      });
-
-      picRow.append(picBtn, picDrop);
-      pic.append(picLabel, picRow);
+      pic.append(picLabel, picBtn);
       box.appendChild(pic);
+
+      /* Three shapes, and the whole of the difference between them is where
+         the picture sits — so that is what they are called. Beside the
+         words, above them, or behind them with the words on top.
+
+         A segmented control rather than a dropdown: three options the
+         seller should be able to compare at a glance, on a choice they will
+         want to flick between while watching the preview. */
+      const style = document.createElement('div');
+      style.className = 'sheet-field';
+      const styleLabel = document.createElement('span');
+      styleLabel.className = 'sheet-label';
+      /* Named for the answer it takes, not for the thing it is about: the
+         upload above it is already called Picture, and two fields under one
+         word is a dialog that cannot be read down its left edge. */
+      styleLabel.textContent = 'Where the picture sits';
+      const seg = document.createElement('div');
+      seg.className = 'shape-pick shape-pick--layout';
+      seg.id = 'editAdvLayout';
+      seg.setAttribute('role', 'radiogroup');
+      seg.setAttribute('aria-label', 'Where the picture sits');
+      [['beside', 'Beside'], ['above', 'Above'], ['behind', 'Behind']].forEach(([value, text]) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'shape-pick-item' + ((a.layout || 'beside') === value ? ' active' : '');
+        item.setAttribute('role', 'radio');
+        item.setAttribute('data-adv-layout', value);
+        item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
+        item.setAttribute('data-inspect-phrase', '');
+        /* The option is a drawing of the button it makes. Three words naming
+           positions ask the seller to picture three cards and then pick one
+           from memory; the card is the thing being chosen, so the card is
+           what the option shows. The word stays under it — the drawings are
+           small, and two of them differ only by where one block sits. */
+        item.innerHTML =
+          '<span class="shape-pick-art" aria-hidden="true">' + SHAPE_ART[value] + '</span>' +
+          '<span class="shape-pick-label">' + text + '</span>';
+        item.addEventListener('click', () => {
+          a.layout = value;
+          /* Repainted, not just re-marked: behind the words there is no bar
+             to put a label on, so the field that asks for one goes. */
+          paintAdvancedFields(b);
+          refresh();
+          split.sync();
+        });
+        seg.appendChild(item);
+      });
+      style.append(styleLabel, seg);
+      box.appendChild(style);
 
       const fieldSet = [['Description', 'meta', 'One line about it', '']];
       /* The immersive shape draws an arrow where the others draw a labelled
