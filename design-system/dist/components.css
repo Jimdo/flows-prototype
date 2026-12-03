@@ -8701,6 +8701,10 @@ body {
    taking the room the title gives up. */
 .sheet-head:has(.sheet-type-icon) { gap: var(--jui-layout-gap-xs); }
 
+/* A row, not a button. The box used to be the control, with a text link and
+   a pencil on it — three ways to press one thing, and a surface that is also
+   a button with a button on it is a surface nobody can aim at. The named
+   action on the right is the only control; the box is what it acts on. */
 .sheet-ref {
   display: flex;
   align-items: center;
@@ -8711,12 +8715,26 @@ body {
   border-radius: var(--jui-style-radius-8);
   background: var(--jui-color-gray-50);
   text-align: left;
-  cursor: pointer;
 }
-.sheet-ref:hover { background: var(--jui-color-gray-100); }
-.sheet-ref:focus-visible {
+/* scr-477 and scr-478 still build this box as a <button>, with the type on
+   the second line and a pencil at the end. They keep the states that belong
+   to a pressable surface; the v2 box is a div and matches neither selector. */
+button.sheet-ref { cursor: pointer; }
+button.sheet-ref:hover { background: var(--jui-color-gray-100); }
+button.sheet-ref:focus-visible {
   outline: 2px solid var(--jui-color-actions-primary-rest);
   outline-offset: 2px;
+}
+.sheet-ref-action { flex-shrink: 0; }
+/* What the thing is, when it knows something the name does not. Body/Small
+   subdued, the same as any second line under a name in this product. */
+.sheet-ref-detail {
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* .sheet-ref--flat has no users left. A website page is the website's and
    there is nothing of ours to edit in it, which is why this box used to sit
