@@ -311,8 +311,8 @@
     font-family: var(--bio-font-body);
   }
   .bio-page[data-theme] .bio-rich-btn-meta { color: var(--bio-ink-dim); }
-  .bio-page[data-theme] .bio-rich-btn-info,
-  .bio-page[data-theme] .bio-rich-btn-cta { background: var(--bio-surface); }
+  /* The card, not its halves — the ground is one surface now. */
+  .bio-page[data-theme] .bio-rich-btn { background: var(--bio-surface); }
 
   /* No per-theme button override. One existed to force the label to the
      page colour while the surface was a solid block of ink; with the
@@ -847,18 +847,15 @@
   .bio-page[data-header="aurora"] .bio-link-btn,
   .bio-page[data-header="aurora"] .bio-contact-btn,
   .bio-page[data-header="aurora"] .bio-info-map,
-  .bio-page[data-header="aurora"] .bio-rich-btn-info,
-  .bio-page[data-header="aurora"] .bio-rich-btn-cta,
+  .bio-page[data-header="aurora"] .bio-rich-btn,
   .bio-page[data-header="dots"] .bio-link-btn,
   .bio-page[data-header="dots"] .bio-contact-btn,
   .bio-page[data-header="dots"] .bio-info-map,
-  .bio-page[data-header="dots"] .bio-rich-btn-info,
-  .bio-page[data-header="dots"] .bio-rich-btn-cta,
+  .bio-page[data-header="dots"] .bio-rich-btn,
   .bio-page[data-header="arch"] .bio-link-btn,
   .bio-page[data-header="arch"] .bio-contact-btn,
   .bio-page[data-header="arch"] .bio-info-map,
-  .bio-page[data-header="arch"] .bio-rich-btn-info,
-  .bio-page[data-header="arch"] .bio-rich-btn-cta {
+  .bio-page[data-header="arch"] .bio-rich-btn {
     background: color-mix(in srgb, var(--bio-ink) var(--bio-surface-lift), transparent);
     /* saturate as well as blur: glass that only blurs is a grey panel. */
     backdrop-filter: blur(16px) saturate(180%);
@@ -1294,10 +1291,23 @@
      row (CTA label + arrow), separated by a 1px gap so the dark page bg
      shows through as a thin divider. Shared visual style across variants
      (book / pay / promo); differentiated purely by content. */
+  /* ── One card, not two blocks and a seam ──
+     It was an info block and a bar with a 1px gap between them, each
+     carrying half the card's corners. The gap let the page through, so at a
+     glance the card read as two objects stacked — and the call to action,
+     which is the point of the whole thing, read as a separate button that
+     happened to be underneath.
+
+     One surface now. The ground belongs to the card, the parts sit on it,
+     and the call to action is a row inside rather than a thing attached to
+     the bottom. The line between them is a hairline of the card's own ink:
+     enough to say where the reading stops and the pressing starts, which is
+     all the gap was ever doing. */
   .bio-rich-btn {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--bio-ink) 15%, transparent);
     border-radius: var(--bio-card-radius);
   }
 
@@ -1348,8 +1358,6 @@
   .bio-rich-btn-info {
     display: flex;
     align-items: stretch;
-    background: color-mix(in srgb, var(--bio-ink) 15%, transparent);
-    border-radius: 16px 16px 6px 6px;
   }
 
   .bio-rich-btn-img {
@@ -1432,9 +1440,8 @@
     justify-content: center;
     gap: 8px;
     min-height: 48px;
-    padding: 16px 20px;
-    background: color-mix(in srgb, var(--bio-ink) 15%, transparent);
-    border-radius: 6px 6px 16px 16px;
+    padding: 14px 20px;
+    border-top: 1px solid color-mix(in srgb, var(--bio-ink) 12%, transparent);
   }
 
   .bio-rich-btn-cta-label {
@@ -1477,12 +1484,9 @@
     flex-direction: column;
     gap: 10px;
     padding: 14px 16px;
-    background: color-mix(in srgb, var(--bio-ink) 8%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--bio-ink) 12%, transparent);
   }
   .bio-rich-btn-inline[hidden] { display: none; }
-  /* The card's middle, so it keeps square corners on both edges — the info
-     zone above it and the bar below it own the outer radii. */
-  .bio-rich-btn > .bio-rich-btn-inline ~ .bio-rich-btn-cta { border-radius: 6px 6px 16px 16px; }
 
   .bio-slot-row {
     display: flex;
@@ -1984,9 +1988,9 @@
                 transform 150ms ease-out;
   }
 
-  /* Rich-button halves animate bg in sync so the card reads as one unit */
-  .bio-rich-btn-info,
-  .bio-rich-btn-cta {
+  /* One ground, one transition. The halves used to animate their own
+     backgrounds in step to read as one card; they are one card. */
+  .bio-rich-btn {
     transition: background-color 180ms ease-out;
   }
 
@@ -2022,8 +2026,7 @@
     .bio-link-btn:hover {
       background: color-mix(in srgb, var(--bio-ink) 20%, transparent);
     }
-    .bio-rich-btn:hover .bio-rich-btn-info,
-    .bio-rich-btn:hover .bio-rich-btn-cta {
+    .bio-rich-btn:hover {
       background: color-mix(in srgb, var(--bio-ink) 20%, transparent);
     }
     .bio-info-row:hover,

@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=92aa31e">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=92aa31e">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=9374cb6">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=9374cb6">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=92aa31e">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=9374cb6">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=92aa31e"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=9374cb6"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=92aa31e"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=92aa31e"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=9374cb6"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=9374cb6"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1582,7 +1582,6 @@
           addDraft = { label: activeMake.label, kind: activeMake.kind, advanced: null };
           advTarget = addDraft;
         }
-        if (advTarget) editFields.appendChild(layoutRow(kind, advTarget));
       }
 
       if (!t.noLabel) {
@@ -1632,14 +1631,32 @@
         });
       }
 
-      /* What the card needs beyond a label and a link: the picture first,
-         then where it sits and what the bar under it says. Under the fields
-         it adds to rather than above them — the button's own answers come
-         first whichever shape it is, and these arrive when Featured is
-         picked and go when it is not. */
-      if (advTarget) editFields.appendChild(advancedFields(advTarget));
-
+      /* Whether it is on the page at all, with the button's own answers
+         rather than after the card's. It was last, under fields that only
+         exist for a featured one — so the plainest fact about the button
+         sat at the bottom of a group it has nothing to do with, and moved
+         up and down the dialog depending on a choice made elsewhere. */
       editFields.appendChild(visibleRow(kind, b));
+
+      /* ── How it looks, as one group ──
+         The picker and the fields it governs, adjacent. The picker used to
+         open the dialog and its fields arrived near the end of it, with the
+         label and the address in between: you pressed a control, read two
+         unrelated questions, and then found what the control had changed.
+
+         It still sits above the form it shapes — a question that decides
+         what is asked under it belongs over that, not halfway down it. What
+         changed is which form. It governs the picture and the bar, and it
+         never governed the button's name or where it points, so it has no
+         business above those. */
+      if (advTarget) {
+        editFields.appendChild(layoutRow(kind, advTarget));
+        editFields.appendChild(advancedFields(advTarget));
+        /* Again, now that the whole group is in the dialog: the first paint
+           happens inside layoutRow against a picker that is not yet attached,
+           and the line under it does not exist at that point. */
+        paintLayoutPick(advTarget);
+      }
 
       /* Nothing to remove while the thing is still being added, and nothing
          to be done with — the dialog is where it gets filled in, and the
@@ -1974,6 +1991,11 @@
         const what = document.createElement('p');
         what.className = 'sheet-adv-note';
         what.id = 'editLayoutInlineNote';
+        /* Hidden until the painter says otherwise. layoutRow's own paint runs
+           against the picker before this line is in the dialog, so a note
+           that started visible stayed visible under whichever option was
+           already chosen. */
+        what.hidden = true;
         what.setAttribute('data-inspect-phrase', '');
         what.textContent = inlineKind === 'booking'
           ? 'People pick a day and a time on your page, and only leave to pay.'
