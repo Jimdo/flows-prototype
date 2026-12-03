@@ -1454,6 +1454,117 @@
   }
 
   /* ══════════════════════════════════════════════════════════════════════
+     Rich button — THE PART THAT FINISHES HERE
+
+     A featured card is a picture and a promise with a bar that sends the
+     visitor somewhere else to do the thing. Between the two there is now
+     room for the thing itself: three days and three times for a booking,
+     or the first few questions of a form.
+
+     Why it is worth the room. A bio page is read on a phone, usually from
+     a profile link, usually once. Every screen between seeing the offer
+     and finishing it is a screen someone can leave on, and the one this
+     removes is the most expensive: the jump to another page, where the
+     visitor arrives having already decided and has to decide again. The
+     page is where the intent is; this is the thing it can spend it on.
+
+     It sits inside the card rather than under it because what it belongs
+     to is one offer. A row of times floating under a page's buttons is a
+     schedule for nothing in particular.
+     ══════════════════════════════════════════════════════════════════════ */
+  .bio-rich-btn-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--bio-ink) 8%, transparent);
+  }
+  .bio-rich-btn-inline[hidden] { display: none; }
+  /* The card's middle, so it keeps square corners on both edges — the info
+     zone above it and the bar below it own the outer radii. */
+  .bio-rich-btn > .bio-rich-btn-inline ~ .bio-rich-btn-cta { border-radius: 6px 6px 16px 16px; }
+
+  .bio-slot-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bio-slot-row::-webkit-scrollbar { display: none; }
+  /* A day is two lines because a date is two facts — which day of the week,
+     and which number. One line of "Sat 10 May" in a 64px chip wraps into
+     something nobody reads at a glance. */
+  .bio-slot-day {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-width: 54px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bio-ink) 10%, transparent);
+    color: color-mix(in srgb, var(--bio-ink) 72%, transparent);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .bio-slot-day-name { font-size: 11px; line-height: 1.2; letter-spacing: 0.02em; }
+  .bio-slot-day-num { font-size: 15px; font-weight: 600; line-height: 1.2; }
+  .bio-slot-time {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bio-ink) 10%, transparent);
+    color: color-mix(in srgb, var(--bio-ink) 72%, transparent);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  /* Chosen is the page's own ink on the page's own ground, which is the
+     strongest pair this card has and the only one that does not need a
+     colour the seller never picked. */
+  .bio-slot-day[aria-pressed="true"],
+  .bio-slot-time[aria-pressed="true"] {
+    background: var(--bio-ink);
+    color: var(--bio-bg);
+  }
+
+  /* The form, at the length a phone will actually finish. Fields are drawn
+     rather than live: this is a preview of a page, and a visitor typing
+     into it would be typing into nothing. */
+  .bio-rich-btn-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bio-field-line {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bio-ink) 10%, transparent);
+    color: color-mix(in srgb, var(--bio-ink) 55%, transparent);
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .bio-field-line--area { min-height: 62px; align-items: flex-start; padding-top: 10px; }
+  /* What the card is not showing. A form with six questions on a bio page is
+     a wall, so three are drawn and the rest are counted — the visitor learns
+     the size of the ask before they start it, which is the one thing a long
+     form must not hide. */
+  .bio-field-more {
+    font-size: 12px;
+    line-height: 1.3;
+    color: color-mix(in srgb, var(--bio-ink) 50%, transparent);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
      Rich button — VARIATIONS
      Each variant unlocks a use case the default layout handles poorly.
      All share the base .bio-rich-btn outer (flex-column gap 1px + radius 16).
@@ -2827,6 +2938,110 @@
         syncMap();
       }
 
+      /* ── The part of a featured card that finishes on the page ──
+         Built rather than cloned: what goes in it is a list whose length the
+         host decides, and a prototype node would be a node per possible
+         length. The markup it produces is the markup documented beside the
+         CSS above.
+
+         Two shapes, one slot. A booking gets days and times; a form gets its
+         first questions. Nothing else gets anything — a website link has no
+         thing to finish, and a card that offered one would be promising a
+         page that does not exist. */
+      var SLOT_FALLBACK = [
+        { day: 'Sat', num: '10', times: ['09:00', '11:30', '14:00'] },
+        { day: 'Sun', num: '11', times: ['10:00', '13:00'] },
+        { day: 'Tue', num: '13', times: ['09:00', '14:00', '17:30'] },
+      ];
+
+      function buildInline(a) {
+        var kind = a && a.inline;
+        if (kind !== 'booking' && kind !== 'form') return null;
+        var box = document.createElement('div');
+        box.className = 'bio-rich-btn-inline';
+
+        if (kind === 'booking') {
+          var slots = (Array.isArray(a.slots) && a.slots.length) ? a.slots : SLOT_FALLBACK;
+          var days = document.createElement('div');
+          days.className = 'bio-slot-row';
+          var times = document.createElement('div');
+          times.className = 'bio-slot-row';
+
+          /* The times redraw when the day changes, because a Tuesday's hours
+             are not a Saturday's. Pressing a time is what the bar then
+             commits to, so the bar is written here too — a button that says
+             "Book" next to a chosen 14:00 is asking the visitor to trust that
+             it heard them. */
+          var paint = function (di, ti) {
+            days.innerHTML = '';
+            slots.forEach(function (sl, i) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'bio-slot-day';
+              b.setAttribute('aria-pressed', String(i === di));
+              b.innerHTML = '<span class="bio-slot-day-name">' + sl.day + '</span>' +
+                            '<span class="bio-slot-day-num">' + sl.num + '</span>';
+              b.addEventListener('click', function () { paint(i, 0); });
+              days.appendChild(b);
+            });
+            times.innerHTML = '';
+            (slots[di].times || []).forEach(function (t, i) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'bio-slot-time';
+              b.setAttribute('aria-pressed', String(i === ti));
+              b.textContent = t;
+              b.addEventListener('click', function () { paint(di, i); });
+              times.appendChild(b);
+            });
+            var label = box.parentNode && box.parentNode.querySelector('.bio-rich-btn-cta-label');
+            if (label) {
+              var t = (slots[di].times || [])[ti];
+              label.textContent = t ? 'Book ' + slots[di].day + ' ' + t : (a.cta || 'Book');
+              label.classList.remove('bio-sample-text');
+              label.hidden = false;
+            }
+          };
+          box.appendChild(days);
+          box.appendChild(times);
+          box.__paint = paint;
+          return box;
+        }
+
+        var fields = Array.isArray(a.fields) ? a.fields : [];
+        if (!fields.length) fields = [{ label: 'Name' }, { label: 'Email' }, { label: 'Your message', type: 'textarea' }];
+        var list = document.createElement('div');
+        list.className = 'bio-rich-btn-fields';
+        fields.slice(0, 3).forEach(function (f) {
+          var row = document.createElement('div');
+          row.className = 'bio-field-line' + (f.type === 'textarea' ? ' bio-field-line--area' : '');
+          row.textContent = f.label || '';
+          list.appendChild(row);
+        });
+        box.appendChild(list);
+        if (fields.length > 3) {
+          var more = document.createElement('p');
+          more.className = 'bio-field-more';
+          var n = fields.length - 3;
+          more.textContent = n === 1 ? '1 more question' : n + ' more questions';
+          box.appendChild(more);
+        }
+        return box;
+      }
+
+      /* Put it between the two halves of the card, and let the booking write
+         its own bar once it is there — paint reaches up through the parent. */
+      function fitInline(card, a) {
+        var old = card.querySelector('.bio-rich-btn-inline');
+        if (old) old.remove();
+        var box = buildInline(a);
+        if (!box) return;
+        var bar = card.querySelector('.bio-rich-btn-cta');
+        if (bar) card.insertBefore(box, bar);
+        else card.appendChild(box);
+        if (box.__paint) box.__paint(0, 0);
+      }
+
       if (d.offer) {
         var offer = document.getElementById('bio-offer');
         if (offer) {
@@ -2853,6 +3068,12 @@
           // would be claiming a schedule they do not have.
           var icon = document.getElementById('bio-offer-icon');
           if (icon) icon.style.display = kind === 'book' ? '' : 'none';
+          /* The onboarding steps show one card and nothing else, so they get
+             the same middle the list cards get. */
+          fitInline(offer, {
+            inline: d.offer.inline, slots: d.offer.slots,
+            fields: d.offer.fields, cta: d.offer.cta,
+          });
           // Chosen but not set up: shown, dimmed, and marked — see .bio-pending.
           if ('pending' in d.offer) {
             offer.setAttribute('data-pending', d.offer.pending ? 'true' : 'false');
@@ -2976,6 +3197,11 @@
                   if (wrap) wrap.classList.add('bio-sample-img');
                 }
               }
+              /* Last, because the booking's own bar is written from the slot
+                 it opens on — a cta put in by `put` above would be overwritten
+                 a line later, and a seller reading the code would not know
+                 which of the two the page shows. */
+              fitInline(card, a);
               group.appendChild(card);
               return;
             }

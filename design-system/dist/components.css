@@ -8911,6 +8911,25 @@ body {
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-300);
 }
+/* Three lines between the picture and the bar: the middle the third option
+   adds. The drawing cannot show a calendar or a form at 48px across, and it
+   does not need to — what the seller is choosing is whether the card has a
+   middle at all, and the note under the picker says which kind they get.
+
+   upstream: none, because it is a part of the drawing above. */
+.layout-pick-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+.layout-pick-card-rows > span {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--jui-color-blue-100);
+}
+.layout-pick-card-rows > span:last-child { width: 62%; }
+
 .layout-pick-card-cta { padding: 3px; }
 .layout-pick-card-cta::before {
   content: '';

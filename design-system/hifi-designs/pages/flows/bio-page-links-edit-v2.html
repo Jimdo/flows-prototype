@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=b73b542">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=b73b542">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=a368dff">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=a368dff">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=b73b542">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=a368dff">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=b73b542"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=a368dff"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=b73b542"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=b73b542"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=a368dff"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=a368dff"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1164,6 +1164,17 @@
         price: b.advanced.price || '',
         image: b.advanced.image || '',
         kind: b.kind,
+        /* What the card finishes on the page, and what it needs to do it.
+           The form's own questions travel with it — the card draws three of
+           them and counts the rest, so the visitor sees the size of the ask
+           before they start. A booking has no slots in this prototype: the
+           seller's calendar is what supplies them in production, and the
+           page falls back to a plausible three days so the shape is
+           judgeable. */
+        inline: b.advanced.inline || null,
+        fields: Array.isArray(b.fields)
+          ? b.fields.map((f) => ({ label: f.label, type: f.type }))
+          : null,
       };
     }
 
@@ -1840,7 +1851,30 @@
       featured: '<span class="layout-pick-card">'
         + '<span class="layout-pick-card-pic"></span>'
         + '<span class="layout-pick-card-cta"></span></span>',
+      /* The same card with three ticks between the picture and the bar —
+         the drawing has to say that something happens inside it, and the
+         only thing it has room to say is "there is a middle now". */
+      inline: '<span class="layout-pick-card">'
+        + '<span class="layout-pick-card-pic"></span>'
+        + '<span class="layout-pick-card-rows">'
+        + '<span></span><span></span><span></span></span>'
+        + '<span class="layout-pick-card-cta"></span></span>',
     };
+
+    /* Which third option this button gets, if it gets one. A booking can take
+       its times on the page and a form can take its answers; a website link
+       has nothing to finish, so there is no third rung for it to stand on and
+       the picker stays a pair.
+
+       One value, two shapes — the page reads `inline` and draws days or
+       fields from the kind. Two separate picker values would be two names for
+       one decision: does the visitor finish here. */
+    const INLINE_KIND = { book: 'booking', form: 'form' };
+    /* What the third option is called when it appears. The label names the
+       difference that matters and the note under the picker says what it
+       means for this kind — "On the page" is true of both and short enough
+       to sit in a third of the row. */
+    const inlineFor = (b) => (b && INLINE_KIND[b.kind]) || null;
 
     function layoutRow(kind, b) {
       const wrap = document.createElement('div');
@@ -1869,8 +1903,11 @@
         + '{"prop":"label","figma":"label/small 12 / 500","css":"--jui-typography-label-small-size","value":"12px / 500 / 1.66"},'
         + '{"note":"Figma 17808:67119. Two values not taken verbatim: the 11px label gap (this dialog spaces every field at 8) and the 500 weight (our label-small is the 600 uppercase eyebrow, so the size comes from label-small and the weight from body-small-medium)."}]');
 
-      [['simple', 'Simple'], ['featured', 'Featured']].forEach(([value, text]) => {
-        const isCard = value === 'featured';
+      const inlineKind = inlineFor(b);
+      const options = [['simple', 'Simple'], ['featured', 'Featured']];
+      if (inlineKind) options.push(['inline', 'On the page']);
+      options.forEach(([value, text]) => {
+        const isCard = value !== 'simple';
         const locked = isCard && !free;
         const item = document.createElement('button');
         item.type = 'button';
@@ -1891,9 +1928,18 @@
           /* Off keeps what was written. A seller who switches to the plain
              bar to see it and switches back should not have to type the
              words again — and the plan's slot is released either way,
-             because what holds it is being a card, not having been one. */
-          if (isCard) b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
-          else b.advanced = Object.assign({}, b.advanced || {}, { on: false });
+             because what holds it is being a card, not having been one.
+
+             `inline` is the same card with its middle filled, so it shares
+             the slot and the seed; what changes is one flag the page reads.
+             Switching back to Featured clears the flag rather than the card,
+             for the same reason Off keeps the words. */
+          if (isCard) {
+            b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
+            b.advanced.inline = value === 'inline' ? inlineKind : null;
+          } else {
+            b.advanced = Object.assign({}, b.advanced || {}, { on: false });
+          }
           paintLayoutPick(b);
           paintAdvancedFields(b);
           refresh();
@@ -1918,6 +1964,22 @@
       });
 
       wrap.appendChild(pick);
+
+      /* What "on the page" means, for this kind. The label is the same word
+         for a booking and a form because the decision is the same one; the
+         line under it is where the two differ, and it only appears when the
+         option is taken. Said in the visitor's actions rather than ours —
+         what the seller is buying is somebody not having to leave. */
+      if (inlineKind) {
+        const what = document.createElement('p');
+        what.className = 'sheet-adv-note';
+        what.id = 'editLayoutInlineNote';
+        what.setAttribute('data-inspect-phrase', '');
+        what.textContent = inlineKind === 'booking'
+          ? 'People pick a day and a time on your page, and only leave to pay.'
+          : 'People answer the first questions on your page, without opening anything.';
+        wrap.appendChild(what);
+      }
 
       if (!free) {
         /* Taken, and by which button — a limit that will not say what is
@@ -1944,13 +2006,17 @@
       const pick = into || document.getElementById('editLayoutPick');
       if (!pick) return;
       const on = !!(b && b.advanced && b.advanced.on);
+      const inline = on && !!(b.advanced && b.advanced.inline);
+      const current = !on ? 'simple' : inline ? 'inline' : 'featured';
       pick.querySelectorAll('.layout-pick-item').forEach((el) => {
-        const sel = (el.getAttribute('data-layout') === 'featured') === on;
+        const sel = el.getAttribute('data-layout') === current;
         el.setAttribute('aria-checked', String(sel));
         el.tabIndex = sel ? 0 : -1;
         el.setAttribute('data-inspect-label',
           sel ? 'Layout option — selected' : 'Layout option — resting');
       });
+      const note = document.getElementById('editLayoutInlineNote');
+      if (note) note.hidden = current !== 'inline';
     }
 
     /* What the card is made of, revealed by picking Featured above. The

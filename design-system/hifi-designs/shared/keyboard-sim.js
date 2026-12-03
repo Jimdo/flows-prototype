@@ -57,7 +57,7 @@
 
   var CSS = [
     '.device-frame .browser-chrome-top { position: relative; z-index: 2; }',
-    '.device-frame iframe#viewport { transition: transform 250ms cubic-bezier(.2,.8,.2,1); }',
+    '.device-frame iframe#viewport { transition: transform 250ms cubic-bezier(.2,.8,.2,1), height 250ms cubic-bezier(.2,.8,.2,1); }',
     '.kbsim { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: ' + KEYBOARD_H + 'px;',
     '  transform: translateY(100%); transition: transform 250ms cubic-bezier(.2,.8,.2,1);',
     '  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;',
@@ -271,25 +271,50 @@
     opts.viewport.style.transform = px ? 'translateY(' + (-px) + 'px)' : '';
   }
 
-  // iOS keeps the focused field above the keyboard: scroll first, then pan
-  // the whole page for whatever scrolling couldn't cover.
+  // Keep the focused field above the keyboard: scroll first, then pan the whole page for whatever
+  // scrolling could not cover.
+  //
+  // Ported back from Jimdo/ai-prototyping-starter (src/hub/keyboard-sim.js), which adapted this
+  // file and noted the change as one "the workbench would want too". Two parts:
+  //   - the field is centred in the space left above the keyboard, which is what
+  //     scrollIntoView({ block: 'center' }) does and what every iOS workaround recommends;
+  //   - the scroll is animated rather than assigned, so moving between fields with ‹ › glides
+  //     instead of snapping. The pan already had a 250ms transition.
+  // Panning stays a last resort: it only makes up the part scrolling could not reach, because
+  // panning is what pushes the page's header off screen.
   function ensureVisible(el) {
     var overlap = KEYBOARD_H - opts.chromeBottom;
-    var visibleH = opts.viewport.clientHeight - overlap;
+    // A host that animates the viewport's height has to say what it is animating towards, or the
+    // field gets centred against whatever height the transition happens to be passing through.
+    var height = opts.visibleHeight ? opts.visibleHeight() : opts.viewport.clientHeight;
+    var visibleH = height - overlap;
     var scroller = scrollParent(el);
     var rect = el.getBoundingClientRect();
-    // Focus is preventScroll, so a field above the fold (K, ‹) comes down first.
-    if (rect.top < FIELD_MARGIN) {
-      scroller.scrollTop += rect.top - FIELD_MARGIN;
-      rect = el.getBoundingClientRect();
+
+    // Where the field's top should end up: centred in the band above the keyboard.
+    var centred = Math.max(FIELD_MARGIN, (visibleH - rect.height) / 2);
+    var wanted = rect.top - centred;
+
+    // The page's scroll range has to be measured against the height the viewport is going to have.
+    // A page that exactly fits the full viewport has no scroll range yet, and measuring now would
+    // decide that the field cannot be moved — leaving it behind the keyboard.
+    var doc = el.ownerDocument;
+    var isRoot = scroller === doc.scrollingElement || scroller === doc.documentElement || scroller === doc.body;
+    var scrollerH = isRoot ? visibleH : scroller.clientHeight;
+    var maxScroll = Math.max(0, scroller.scrollHeight - scrollerH);
+    var from = scroller.scrollTop;
+    var to = Math.max(0, Math.min(maxScroll, from + wanted));
+    var scrolled = to - from;
+
+    if (Math.abs(scrolled) > 1) {
+      if (scroller.scrollTo) scroller.scrollTo({ top: to, behavior: 'smooth' });
+      else scroller.scrollTop = to;
     }
-    var need = rect.bottom + FIELD_MARGIN - visibleH;
-    if (need > 0) {
-      scroller.scrollTop += need;
-      rect = el.getBoundingClientRect();
-      need = rect.bottom + FIELD_MARGIN - visibleH;
-    }
-    var pan = Math.max(0, Math.min(need, overlap, rect.top - FIELD_MARGIN));
+
+    // Scrolling moves the field by `scrolled`; work out what is still hidden from there.
+    var top = rect.top - scrolled;
+    var hidden = top + rect.height + FIELD_MARGIN - visibleH;
+    var pan = Math.min(hidden, overlap, top - FIELD_MARGIN);
     setPan(pan > 0 ? Math.round(pan) : 0);
   }
 
@@ -423,6 +448,13 @@
       }
       syncButton();
     },
+    // Call after changing the viewport's height while the keyboard is open. ensureVisible measures
+    // the viewport, so a host that shrinks it has to ask for the field to be placed again.
+    reposition: function () {
+      if (state.open && state.field) ensureVisible(state.field);
+    },
+    // The keyboard's own height, so a host sizing around it cannot drift from this file.
+    height: KEYBOARD_H,
     // Call when the device or the Normal/Inspect mode changes.
     sync: function () {
       if (!opts) return;

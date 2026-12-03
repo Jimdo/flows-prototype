@@ -226,6 +226,9 @@ export function initSetupSplit(options) {
   function setState(name) {
     shell.setAttribute('data-drawer', name);
     shell.setAttribute('data-grip', name);
+    /* The column just got taller or shorter, so what counts as the end of
+       it has moved. Deferred until the drawer has finished its transition. */
+    window.setTimeout(function () { if (shell.__syncStepBtn) shell.__syncStepBtn(); }, 420);
     form.style.height = '';
     shell.style.removeProperty('--bp-scale');
     // At the peek only the question shows, so a scrolled list would come
@@ -505,6 +508,109 @@ export function initSetupSplit(options) {
       if (fields) new ResizeObserver(keepFieldClear).observe(fields);
     }
     shell.__keepFieldClear = keepFieldClear;
+  }
+
+  /* ── Stepping down the column ──
+     The pinned button is the only control guaranteed to be on screen once
+     the keyboard is up, and while it says Continue the quickest thing a
+     seller can do is leave a step whose last block they have not seen. So
+     it does not say Continue until they have.
+
+     Next scrolls the next block that is not fully in view up into it.
+     When there is nothing left below, the button becomes Continue and the
+     click is allowed through to prototype-nav.js, which reads the
+     data-nav-to that was on it all along — the journey graph scrapes that
+     attribute statically, so it has to stay in the markup either way. */
+  const stepBtn = opts.stepThrough === true
+    ? shell.querySelector('[data-step-next]')
+    : null;
+  const stepScroller = shell.querySelector('.setup-split-fields--scroll')
+    || shell.querySelector('.setup-split-fields');
+
+  function stepAtEnd() {
+    if (!stepScroller) return true;
+    const slack = stepScroller.scrollHeight - stepScroller.clientHeight;
+    if (slack <= 1) return true;                  /* nothing to scroll past */
+    return stepScroller.scrollTop >= slack - 2;
+  }
+
+  function syncStepBtn() {
+    if (!stepBtn) return;
+    const end = stepAtEnd();
+    stepBtn.classList.toggle('btn-primary', end);
+    stepBtn.classList.toggle('btn-secondary', !end);
+    const label = stepBtn.querySelector('.step-next-label');
+    if (label) label.textContent = end ? 'Continue' : 'Next';
+    const arrow = stepBtn.querySelector('.step-next-arrow');
+    if (arrow) arrow.style.display = end ? 'none' : '';
+    stepBtn.setAttribute('data-inspect-phrase', end ? 'questionaire.cta' : 'questionaire.nextCta');
+    /* Only the last state is the one that leaves, so only it is the
+       primary call to action. */
+    if (end) stepBtn.setAttribute('data-trigger', 'primary-cta');
+    else stepBtn.removeAttribute('data-trigger');
+  }
+
+  function stepDown() {
+    if (!stepScroller) return;
+    const viewBottom = stepScroller.getBoundingClientRect().bottom;
+    const blocks = Array.prototype.filter.call(stepScroller.children, function (el) {
+      return !el.hidden && el.getBoundingClientRect().height > 2;
+    });
+    let next = null;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i].getBoundingClientRect().bottom > viewBottom + 1) { next = blocks[i]; break; }
+    }
+    if (!next) { stepScroller.scrollTop = stepScroller.scrollHeight; syncStepBtn(); return; }
+    /* Bring its foot to the foot of the column, with the same 12 a focused
+       field is given. A block taller than the column is paged instead, or
+       it would never come fully into view and Next would stop moving. */
+    const r = next.getBoundingClientRect();
+    const by = (r.height > stepScroller.clientHeight)
+      ? Math.round(stepScroller.clientHeight * 0.8)
+      : Math.round(r.bottom - viewBottom + 12);
+    stepScroller.scrollTo({ top: stepScroller.scrollTop + by, behavior: 'smooth' });
+  }
+
+  if (stepBtn) {
+    /* Capture, so this runs before prototype-nav.js sees the click on
+       document: while there is more below, Next moves rather than leaves. */
+    stepBtn.addEventListener('click', function (e) {
+      if (stepAtEnd()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stepDown();
+    }, true);
+
+    if (stepScroller) {
+      stepScroller.addEventListener('scroll', syncStepBtn, { passive: true });
+      /* ResizeObserver on the column alone is not enough, and this cost an
+         hour: it fires on the observed element's own box, and when the
+         tagline suggestion appears the column's height does not change —
+         only what it contains does. The button went on saying Continue with
+         82px of suggestion below the fold.
+
+         So: the column for its own size, every child for theirs, a mutation
+         observer for children arriving, leaving or being unhidden, and
+         transitionend for the ones that animate their height open. */
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(syncStepBtn);
+        ro.observe(stepScroller);
+        const watchChildren = function () {
+          Array.prototype.forEach.call(stepScroller.children, function (el) { ro.observe(el); });
+        };
+        watchChildren();
+        if (window.MutationObserver) {
+          new MutationObserver(function () { watchChildren(); syncStepBtn(); })
+            .observe(stepScroller, { childList: true, subtree: true, attributes: true,
+                                     attributeFilter: ['hidden', 'data-shown', 'data-state', 'style', 'class'] });
+        }
+      }
+      stepScroller.addEventListener('transitionend', syncStepBtn);
+      stepScroller.addEventListener('animationend', syncStepBtn);
+    }
+    window.addEventListener('resize', syncStepBtn);
+    syncStepBtn();
+    shell.__syncStepBtn = syncStepBtn;
   }
 
   if (previewClose) {
