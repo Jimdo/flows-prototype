@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=808c3d3">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=808c3d3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=1f4449d">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=1f4449d">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=808c3d3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=1f4449d">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=808c3d3"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=1f4449d"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=808c3d3"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=808c3d3"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=1f4449d"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=1f4449d"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -990,14 +990,12 @@
          it already says which thing; a second line repeating its type told
          the seller nothing and left the pencil beside it to carry the whole
          of "this is a control". */
-      /* `ref` is the verb on the reference row's one control. It was a
-         sentence — "Edit booking", "Pick a different page" — back when the
-         whole box was the button and the line had to say what pressing it
-         would do. The field is labelled now, and a verb beside a named thing
-         under a label that says Opens needs no second noun. */
-      offer:    { type: 'Booking',           kind: 'book', ref: 'Edit' },
-      form:     { type: 'Form',              kind: 'form', ref: 'Edit' },
-      page:     { type: 'Your Jimdo page',   kind: 'page', ref: 'Change' },
+      /* `ref` is now only a flag: does this kind have something behind it
+         worth opening. The sentence it used to hold lives in REF_LINK, with
+         the handler that uses it. */
+      offer:    { type: 'Booking',           kind: 'book', ref: true },
+      form:     { type: 'Form',              kind: 'form', ref: true },
+      page:     { type: 'Your Jimdo page',   kind: 'page', ref: true },
       mainlink: { type: 'Link',         kind: 'link',
                   fields: [['Address', 'url', 'https://claraandstone.com']] },
       whatsapp: { type: 'WhatsApp',     kind: 'link',
@@ -1608,14 +1606,9 @@
       }
 
       if (t.ref) {
-        // What this button points at. Opening it is how the thing behind the
-        // button gets changed, which is a different dialog from this one.
-        /* A form knows its own size, and that is the one thing about it the
-           name does not say. A booking knows nothing about itself here. */
-        const detail = kind === 'form' && b && Array.isArray(b.fields)
-          ? (b.fields.length === 1 ? '1 question' : b.fields.length + ' questions')
-          : '';
-        editFields.appendChild(refBox(b ? b.label : t.type, t.ref, kind, blockKey, detail));
+        // Opening it is how the thing behind the button gets changed, which
+        // is a different dialog from this one.
+        editFields.appendChild(refBox(kind, blockKey));
         // Under the box it is about: the note describes the page behind the
         // button, which is what that box opens.
         if (b && b.review) editFields.appendChild(reviewNote(kind));
@@ -1826,86 +1819,37 @@
        kind of thing it is, and a pencil. A chevron was there first and said
        the wrong thing — it reads as going down a level, and what happens is
        that the thing behind the button opens for editing. */
-    /* ── What this button opens ──
-       It read as a duplicate. The box showed the booking's name directly
-       under a field holding the button's label, and the two are the same
-       string until somebody renames one — so a seller met "Free intro call"
-       twice with nothing saying why, and then a blue "Edit booking" line, a
-       pencil, and a whole box that were three ways to press one thing.
+    /* ── What this button is wired to ──
+       One link. It was a labelled field holding a box holding the linked
+       thing's name — and the name is the button's own label until somebody
+       renames one of them, so the dialog showed the same string twice with a
+       field label between them trying to explain the difference. Three
+       labels were tried on that field and all three were answers to a
+       question nobody asked: the seller does not need telling that a Booking
+       editor is attached to a booking. What they need is a way into it.
 
-       The shape every tool that has this problem converges on: the field is
-       labelled with the relationship, the chosen thing is a row, and the
-       actions are named controls on that row rather than the row itself.
-       (Surveyed: ServiceNow's reference field, an admin-kit single reference
-       with Replace beside Remove, a form widget with Open next to Choose and
-       Clear.) So:
+       So the whole field is the way in, and the only thing it says is where
+       it goes. The name goes because it is already on screen, one field up,
+       in the box the seller types it into.
 
-         Form linked                  ← the relationship, which is the one
-         ┌──────────────────────────┐    thing neither string was saying
-         │ Private class enquiry Edit│
-         │ 4 questions              │ ← only when there is something to add
-         └──────────────────────────┘
+       The cost, stated: rename the button and the link stops naming which
+       booking it opens. That is a real loss and it is the right trade here,
+       because the dialog is open on one button and there is only ever one
+       thing behind it. If the editor ever lets a button be re-pointed, the
+       name comes back. */
+    const REF_LINK = {
+      offer: 'Edit linked booking',
+      form: 'Edit linked form',
+      page: 'Change linked page',
+    };
 
-       The label names the kind and the relationship, in that order, and
-       nothing else. Two shorter attempts failed on the way:
-
-         "Opens"             a verb with its subject missing, so the reader
-                             has to work out what opens what before the row
-                             underneath means anything — and not always true:
-                             the third layout puts the booking's times on the
-                             page, and nothing opens.
-         "Behind this button" true, but a riddle. It says where the thing is
-                             rather than what it is, and a seller scanning
-                             the left edge of the dialog for "the form" does
-                             not find it.
-
-       "Form linked" says both. The dialog's title repeating the word is a
-       price worth paying: the title says which editor this is, the field
-       says which thing this button is wired to, and "linked" is the fact
-       the seller is actually reading for.
-
-       The second line is there only when it says something the name does
-       not. A form knows how many questions it asks; a booking in this
-       prototype knows nothing about itself, so it gets no line rather than
-       a line repeating its type. */
-    const REF_LABEL = { offer: 'Booking linked', form: 'Form linked', page: 'Page linked' };
-
-    function refBox(title, action, kind, blockKey, detail) {
-      const wrap = document.createElement('div');
-      wrap.className = 'sheet-field';
-
-      const label = document.createElement('span');
-      label.className = 'sheet-label';
-      label.setAttribute('data-inspect-phrase', '');
-      label.textContent = REF_LABEL[kind] || 'Linked';
-      wrap.appendChild(label);
-
-      const box = document.createElement('div');
-      box.className = 'sheet-ref';
-      box.setAttribute('data-inspect-label', 'Reference — what this button opens');
-
-      const copy = document.createElement('span');
-      copy.className = 'sheet-ref-copy';
-      const name = document.createElement('span');
-      name.className = 'sheet-ref-title';
-      name.textContent = title;
-      copy.appendChild(name);
-      if (detail) {
-        const d = document.createElement('span');
-        d.className = 'sheet-ref-detail';
-        d.setAttribute('data-inspect-phrase', '');
-        d.textContent = detail;
-        copy.appendChild(d);
-      }
-      box.appendChild(copy);
-
-      /* One control, named. The box is a container now — a surface that is
-         also a button, with a button on it, is a surface nobody can aim at. */
+    function refBox(kind, blockKey) {
       const go = document.createElement('button');
       go.type = 'button';
-      go.className = 'text-action sheet-ref-action';
+      go.className = 'text-action sheet-ref-link';
+      go.setAttribute('data-inspect-label', 'Link to the thing behind this button');
       go.setAttribute('data-inspect-phrase', '');
-      go.textContent = action;
+      go.textContent = REF_LINK[kind] || 'Edit linked';
       // A booking opens its own fields; a form opens the form it made. A
       // website page is the CMS's, and what is ours is which one this points
       // at — so that one goes back to the list it was chosen from.
@@ -1916,9 +1860,7 @@
       } else {
         go.addEventListener('click', () => { openEdit(false); openAdd(); openPicker('pages'); });
       }
-      box.appendChild(go);
-      wrap.appendChild(box);
-      return wrap;
+      return go;
     }
 
     /* ── Which shape the button takes ──
@@ -2172,87 +2114,107 @@
       if (box.hidden) { box.innerHTML = ''; return; }
       box.innerHTML = '';
 
-      /* 80 square at radius 8, which is the picture's own size on the card
-         — the control and the thing it changes read as one object. */
+      /* ── The picture, and where it sits ──
+         Three attempts at this field, and the first two failed in opposite
+         directions. A labelled picker of three drawings beside the upload
+         was a second three-up grid of blue abstractions under the Layout
+         one — two different questions in one costume. Shrinking it to three
+         44px chips fixed the costume and broke the control: an 80px picture
+         next to three tiny marks with no words, where the picture is not
+         even the thing being decided.
+
+         What is actually here is one subject with two questions about it,
+         and they are not the same weight. Which picture is a file; where it
+         sits is a choice between three named arrangements. So: the file is a
+         thumbnail at 56 — big enough to recognise the photograph, small
+         enough not to outrank the decision beside it, and the card itself is
+         on the phone two feet away so this does not have to be a preview.
+         The arrangement is a segmented control with words in it, which is
+         the control this design system already uses for "one of these three"
+         and looks nothing like the Layout picker above.
+
+         And the file's own verbs come out of the thumbnail. Pressing a
+         picture to remove it is a thing a seller does once by accident and
+         never trusts again. */
       const pic = document.createElement('div');
       pic.className = 'sheet-field';
       const picLabel = document.createElement('span');
       picLabel.className = 'sheet-label';
       picLabel.textContent = 'Picture';
-      const picBtn = document.createElement('button');
-      picBtn.type = 'button';
-      picBtn.className = 'pic-upload';
-      picBtn.id = 'editAdvImage';
-      picBtn.setAttribute('data-inspect-label', 'Picture upload');
-      picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
-      picBtn.setAttribute('data-no-phrase', '');
+
+      const picRow = document.createElement('div');
+      picRow.className = 'pic-row';
+
+      const thumb = document.createElement('span');
+      thumb.className = 'pic-thumb';
+      thumb.id = 'editAdvImage';
+      thumb.setAttribute('data-inspect-label', 'Picture');
+      thumb.setAttribute('aria-hidden', 'true');
+
+      const sits = document.createElement('div');
+      sits.className = 'seg-control pic-sits';
+      sits.setAttribute('role', 'radiogroup');
+      sits.setAttribute('aria-label', 'Where the picture sits');
+      [['beside', 'Beside'], ['above', 'Above'], ['behind', 'Behind']].forEach(([value, text]) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'seg-control-item' + ((a.layout || 'beside') === value ? ' active' : '');
+        item.setAttribute('role', 'radio');
+        item.setAttribute('data-adv-layout', value);
+        item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
+        item.setAttribute('data-inspect-phrase', '');
+        item.textContent = text;
+        item.addEventListener('click', () => {
+          a.layout = value;
+          /* Repainted, not just re-marked: behind the words there is no bar
+             to put a label on, so the field that asks for one goes. */
+          paintAdvancedFields(b);
+          refresh();
+          split.sync();
+        });
+        sits.appendChild(item);
+      });
+
+      const picActs = document.createElement('div');
+      picActs.className = 'pic-actions';
+      const picSwap = document.createElement('button');
+      picSwap.type = 'button';
+      picSwap.className = 'text-action';
+      picSwap.setAttribute('data-inspect-phrase', '');
+      const picDrop = document.createElement('button');
+      picDrop.type = 'button';
+      picDrop.className = 'text-action text-action--negative';
+      picDrop.setAttribute('data-inspect-phrase', '');
+      picDrop.textContent = 'Remove';
+
       const paintPic = () => {
-        picBtn.innerHTML =
-          (a.image ? '<img class="pic-upload-img" src="' + a.image + '" alt="">' : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
-          '<span class="pic-upload-badge" aria-hidden="true">' + (a.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
-        picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
+        thumb.className = 'pic-thumb' + (a.image ? '' : ' pic-thumb--empty');
+        thumb.innerHTML = a.image ? '<img src="' + a.image + '" alt="">' : '';
+        picSwap.textContent = a.image ? 'Change picture' : 'Add a picture';
+        picDrop.hidden = !a.image;
       };
       paintPic();
+
       /* No file dialog in a prototype — the one picture this page has stands
-         in for whichever the seller would choose, and pressing again takes
-         it off so the empty state stays reachable. */
-      picBtn.addEventListener('click', () => {
-        a.image = a.image ? '' : SAMPLE_PICTURE;
+         in for whichever the seller would choose. */
+      picSwap.addEventListener('click', () => {
+        a.image = SAMPLE_PICTURE;
         paintPic();
         refresh();
         split.sync();
       });
-      /* ── Where it sits, inside the field it is about ──
-         It was a labelled field of its own, three cells wide, each holding a
-         small blue drawing of a card with a word under it — which is exactly
-         what the Layout picker two fields above is. Two different questions
-         in one costume: the dialog had two three-up pickers of abstractions
-         stacked, and the only way to tell them apart was to read their
-         labels, which is the thing a picture control is supposed to save you
-         from.
+      picDrop.addEventListener('click', () => {
+        a.image = '';
+        paintPic();
+        refresh();
+        split.sync();
+      });
+      picActs.append(picSwap, picDrop);
 
-         They are not the same rank either. Layout decides what kind of
-         button this is, changes what the dialog asks for next, and costs
-         money. Where the picture sits is an arrangement inside one of those
-         kinds, and it means nothing at all until there is a picture. So it
-         goes inside Picture, beside the picture, at the size of a refinement
-         rather than a decision. One labelled field fewer, and the only
-         three-up card picker left in the dialog is the one that earns it.
-
-         Chips, not cards: the drawing with no word under it, because the
-         thing it is beside is the thing it is about. The label the words
-         carried moves to the title attribute and the aria-label. */
-      const sits = document.createElement('div');
-      sits.className = 'pic-sits';
-      sits.id = 'editAdvLayout';
-      sits.setAttribute('role', 'radiogroup');
-      sits.setAttribute('aria-label', 'Where the picture sits');
-      [['beside', 'Beside the words'], ['above', 'Above the words'], ['behind', 'Behind the words']]
-        .forEach(([value, text]) => {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'pic-sits-item' + ((a.layout || 'beside') === value ? ' active' : '');
-          item.setAttribute('role', 'radio');
-          item.setAttribute('data-adv-layout', value);
-          item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
-          item.setAttribute('aria-label', text);
-          item.title = text;
-          item.setAttribute('data-no-phrase', '');
-          item.innerHTML = '<span class="pic-sits-art" aria-hidden="true">' + SHAPE_ART[value] + '</span>';
-          item.addEventListener('click', () => {
-            a.layout = value;
-            /* Repainted, not just re-marked: behind the words there is no bar
-               to put a label on, so the field that asks for one goes. */
-            paintAdvancedFields(b);
-            refresh();
-            split.sync();
-          });
-          sits.appendChild(item);
-        });
-
-      const picRow = document.createElement('div');
-      picRow.className = 'pic-row';
-      picRow.append(picBtn, sits);
+      const picCol = document.createElement('div');
+      picCol.className = 'pic-col';
+      picCol.append(sits, picActs);
+      picRow.append(thumb, picCol);
       pic.append(picLabel, picRow);
       box.appendChild(pic);
 
