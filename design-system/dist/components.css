@@ -3522,7 +3522,14 @@ body {
 }
 
 @media (max-width: 767px) {
-  .setup-split-actions .btn-primary { flex: 1 1 auto; }
+  /* The stepping button is one button in two states, so it holds one
+     footprint across the swap. Without naming it here it is only full width
+     while it says Continue: .btn-primary is listed and .btn-secondary is not,
+     so it shrank as it became Next and grew back as it became Continue, in
+     place, in front of the seller. On the step that carries Skip beside it
+     the pair still shares the row. */
+  .setup-split-actions .btn-primary,
+  .setup-split-actions [data-step-next] { flex: 1 1 auto; }
 }
 
 /* Fields in the edit column keep the 48px Figma height and never shrink
