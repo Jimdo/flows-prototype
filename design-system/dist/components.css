@@ -9221,54 +9221,156 @@ button.sheet-ref:focus-visible {
   letter-spacing: 0.02em;
   color: var(--jui-color-typography-gray-on-light-default);
 }
-/* ── The picture, and where it sits ──
-   One subject, two questions about it, and they are not the same weight.
-   Which picture is a file; where it sits is a choice between three named
-   arrangements. The file is a 56px thumbnail — big enough to recognise the
-   photograph, small enough not to outrank the decision beside it, and the
-   card itself is on the phone two feet away so this does not have to be a
-   preview of anything. The arrangement is the segmented control this design
-   system already uses for one-of-three, which has words in it and looks
-   nothing like the Layout picker above.
+/* ── Where the picture sits, shown rather than named ──
+   Three tries at this field were three ways of naming an outcome instead of
+   showing it. Words in a segmented control — Beside, Above, Behind — are
+   unknowable until the seller has pressed all three and watched the phone;
+   small blue marks were worse, because they were abstractions nobody could
+   decode either. And the field that carried them had six things to press in
+   130px of height: a photograph, three options, and two links.
 
-   Two earlier shapes failed in opposite directions: a labelled picker of
-   three drawings was a second three-up grid of abstractions under the Layout
-   one, and shrinking it to 44px chips fixed the costume and broke the
-   control — an 80px picture next to three tiny marks with no words, where
-   the picture is not even the thing being decided.
+   So the options are the pictures. Each one is the card at a twelfth of its
+   size with the seller's own photograph in it, in the place that option puts
+   it. The words stay as bars — at 84px across, real text is four pixels tall
+   and is noise — but the photograph is real, and the photograph is the thing
+   being arranged. That is the whole of what makes this legible: you are not
+   reading three position names, you are looking at your own picture in three
+   places.
 
-   upstream: none, because it is a row pairing this screen's own image
-   control with its own three arrangements. Nothing in @jimdo/ui pairs them.
-*/
-.pic-row {
+   The thumbnail goes with them. It was the loudest thing in a field where it
+   was not the decision, and the picture is now in all three options anyway.
+   What is left under the row is the file: change it, or take it off.
+
+   upstream: none, because it is three miniatures of this product's own
+   featured card. Nothing in @jimdo/ui draws a bio page. */
+.pic-pick {
   display: flex;
-  align-items: flex-start;
-  gap: var(--jui-layout-gap-s);
+  gap: var(--jui-layout-gap-xs);
 }
-.pic-col {
+.pic-pick-item {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--jui-layout-gap-xs);
-  min-width: 0;
+  padding: var(--jui-layout-padding-xs);
+  border: 2px solid transparent;
+  border-radius: var(--jui-style-radius-12);
+  background: var(--jui-color-gray-50);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
-.pic-thumb {
+.pic-pick-item:hover { border-color: var(--jui-color-blue-100); }
+.pic-pick-item:focus-visible {
+  outline: var(--jui-style-stroke-width-large) solid var(--jui-color-stroke-primary-actionable);
+  outline-offset: 2px;
+}
+.pic-pick-item.active {
+  background: var(--jui-color-gray-white);
+  border-color: var(--jui-color-blue-500);
+}
+
+/* The card, at a fixed 96 across whatever the column is. Proportional to the
+   column it would redraw itself every time the dialog resized, and three
+   miniatures that change shape with the viewport are three different answers
+   to the same question. One surface with the parts on it, which is what the
+   real card became — so the miniature cannot tell a lie the card does not
+   also tell. */
+.pic-pick-card {
+  width: 100%;
+  max-width: 96px;
+  /* One height for the three. They are three versions of one card, and a row
+     where each is as tall as its own contents reads as three different
+     objects — the eye takes the difference in height for part of the answer.
+     On a phone the column is narrower than 96, so the card gives width and
+     keeps the height. */
+  height: 51px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--jui-style-radius-4);
+  background: var(--jui-color-gray-300);
+}
+.pic-pick-top {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+}
+.pic-pick-img {
   flex-shrink: 0;
   display: block;
-  width: 56px;
-  height: 56px;
-  overflow: hidden;
-  /* 8 inside the dialog's own 12, which is what every other nested corner in
-     this sheet does. */
-  border-radius: var(--jui-style-radius-8);
-  background: var(--jui-color-background-primary-light);
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--jui-color-gray-400);
 }
-.pic-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* No picture yet. A tint rather than an icon: the row beside it already says
-   "Add a picture" in words, and a glyph repeating that is a second label. */
-.pic-thumb--empty { background: var(--jui-color-gray-100); }
+.pic-pick-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+/* The words, at the weight words have against a picture — not a white bar.
+   Two lines, the second shorter, which is what a title over a line of detail
+   looks like from across a room. */
+.pic-pick-line {
+  height: 3px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--jui-color-gray-white) 85%, transparent);
+}
+.pic-pick-line--short { width: 55%; }
+.pic-pick-bar {
+  flex: 0 0 11px;
+  border-top: 1px solid color-mix(in srgb, var(--jui-color-gray-white) 35%, transparent);
+  background: var(--jui-color-gray-200);
+}
 
-.pic-sits { display: inline-flex; }
+/* Beside — the picture at the left, the words to its right.
+   upstream: none, because it is a variant of the miniature above. */
+.pic-pick-card--beside .pic-pick-img { width: 22px; height: 22px; }
+/* Above — the picture across the top, the words under it.
+   upstream: none, because it is a variant of the miniature above. */
+.pic-pick-card--above .pic-pick-top { flex-direction: column; align-items: stretch; }
+.pic-pick-card--above .pic-pick-img { width: 100%; height: 22px; }
+.pic-pick-card--above .pic-pick-words { flex: 0 0 auto; }
+/* Behind — the picture is the card, the words sit on it and there is no bar
+   to put a label on, which is why that option's editor drops the field that
+   asks for one.
+   upstream: none, because it is a variant of the miniature above. */
+.pic-pick-card--behind { position: relative; }
+.pic-pick-card--behind .pic-pick-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.pic-pick-card--behind .pic-pick-top {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  height: 100%;
+}
+.pic-pick-card--behind .pic-pick-words { flex: 0 0 auto; }
+
+.pic-pick-label {
+  font-size: var(--jui-typography-label-small-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-label-small-lh);
+  letter-spacing: 0.02em;
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+.pic-pick-item.active .pic-pick-label {
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
 .pic-actions {
   display: flex;
   align-items: center;

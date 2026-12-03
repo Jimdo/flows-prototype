@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=1f4449d">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=1f4449d">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f28482f">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f28482f">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=1f4449d">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f28482f">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=1f4449d"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f28482f"></iframe>
             </div>
           </div>
         </div>
@@ -875,8 +875,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=1f4449d"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=1f4449d"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f28482f"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f28482f"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -2114,56 +2114,77 @@
       if (box.hidden) { box.innerHTML = ''; return; }
       box.innerHTML = '';
 
-      /* ── The picture, and where it sits ──
-         Three attempts at this field, and the first two failed in opposite
-         directions. A labelled picker of three drawings beside the upload
-         was a second three-up grid of blue abstractions under the Layout
-         one — two different questions in one costume. Shrinking it to three
-         44px chips fixed the costume and broke the control: an 80px picture
-         next to three tiny marks with no words, where the picture is not
-         even the thing being decided.
+      /* ── Where the picture sits, shown rather than named ──
+         Three tries at this field were three ways of naming an outcome
+         instead of showing it. Beside / Above / Behind in a segmented
+         control are unknowable until the seller has pressed all three and
+         watched the phone; the small blue marks before them were worse. And
+         the field carrying them had six things to press in 130px: a
+         photograph, three options and two links.
 
-         What is actually here is one subject with two questions about it,
-         and they are not the same weight. Which picture is a file; where it
-         sits is a choice between three named arrangements. So: the file is a
-         thumbnail at 56 — big enough to recognise the photograph, small
-         enough not to outrank the decision beside it, and the card itself is
-         on the phone two feet away so this does not have to be a preview.
-         The arrangement is a segmented control with words in it, which is
-         the control this design system already uses for "one of these three"
-         and looks nothing like the Layout picker above.
+         The options are the pictures now. Each is the card at a twelfth of
+         its size with the seller's own photograph in the place that option
+         puts it. The words stay as bars — at 84px across, real text is four
+         pixels tall and is noise — but the photograph is real, and the
+         photograph is the thing being arranged. You are not reading three
+         position names; you are looking at your own picture in three places.
 
-         And the file's own verbs come out of the thumbnail. Pressing a
-         picture to remove it is a thing a seller does once by accident and
-         never trusts again. */
+         The thumbnail goes with them: it was the loudest thing in a field
+         where it was not the decision, and the picture is in all three
+         options anyway. What is left under the row is the file. */
       const pic = document.createElement('div');
       pic.className = 'sheet-field';
       const picLabel = document.createElement('span');
       picLabel.className = 'sheet-label';
       picLabel.textContent = 'Picture';
 
-      const picRow = document.createElement('div');
-      picRow.className = 'pic-row';
+      const pick = document.createElement('div');
+      pick.className = 'pic-pick';
+      pick.id = 'editAdvLayout';
+      pick.setAttribute('role', 'radiogroup');
+      pick.setAttribute('aria-label', 'Where the picture sits');
 
-      const thumb = document.createElement('span');
-      thumb.className = 'pic-thumb';
-      thumb.id = 'editAdvImage';
-      thumb.setAttribute('data-inspect-label', 'Picture');
-      thumb.setAttribute('aria-hidden', 'true');
+      /* One miniature, three arrangements. The behind one has no bar,
+         because on the page it has none either — the words sit on the
+         picture and the arrow stands in for the call to action. */
+      const miniature = (value) => {
+        const card = document.createElement('span');
+        card.className = 'pic-pick-card pic-pick-card--' + value;
+        const top = document.createElement('span');
+        top.className = 'pic-pick-top';
+        const img = a.image
+          ? Object.assign(document.createElement('img'), { src: a.image, alt: '' })
+          : document.createElement('span');
+        img.className = 'pic-pick-img';
+        const words = document.createElement('span');
+        words.className = 'pic-pick-words';
+        words.innerHTML = '<span class="pic-pick-line"></span>'
+          + '<span class="pic-pick-line pic-pick-line--short"></span>';
+        top.append(img, words);
+        card.appendChild(top);
+        if (value !== 'behind') {
+          const bar = document.createElement('span');
+          bar.className = 'pic-pick-bar';
+          card.appendChild(bar);
+        }
+        return card;
+      };
 
-      const sits = document.createElement('div');
-      sits.className = 'seg-control pic-sits';
-      sits.setAttribute('role', 'radiogroup');
-      sits.setAttribute('aria-label', 'Where the picture sits');
       [['beside', 'Beside'], ['above', 'Above'], ['behind', 'Behind']].forEach(([value, text]) => {
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'seg-control-item' + ((a.layout || 'beside') === value ? ' active' : '');
+        item.className = 'pic-pick-item' + ((a.layout || 'beside') === value ? ' active' : '');
         item.setAttribute('role', 'radio');
         item.setAttribute('data-adv-layout', value);
         item.setAttribute('aria-checked', String((a.layout || 'beside') === value));
-        item.setAttribute('data-inspect-phrase', '');
-        item.textContent = text;
+        item.setAttribute('data-inspect-label',
+          (a.layout || 'beside') === value ? 'Picture position — selected' : 'Picture position — resting');
+        item.appendChild(miniature(value));
+        const cap = document.createElement('span');
+        cap.className = 'pic-pick-label';
+        cap.setAttribute('data-inspect-phrase', '');
+        cap.textContent = text;
+        item.appendChild(cap);
         item.addEventListener('click', () => {
           a.layout = value;
           /* Repainted, not just re-marked: behind the words there is no bar
@@ -2172,7 +2193,7 @@
           refresh();
           split.sync();
         });
-        sits.appendChild(item);
+        pick.appendChild(item);
       });
 
       const picActs = document.createElement('div');
@@ -2181,41 +2202,31 @@
       picSwap.type = 'button';
       picSwap.className = 'text-action';
       picSwap.setAttribute('data-inspect-phrase', '');
+      picSwap.textContent = a.image ? 'Change picture' : 'Add a picture';
       const picDrop = document.createElement('button');
       picDrop.type = 'button';
       picDrop.className = 'text-action text-action--negative';
       picDrop.setAttribute('data-inspect-phrase', '');
       picDrop.textContent = 'Remove';
-
-      const paintPic = () => {
-        thumb.className = 'pic-thumb' + (a.image ? '' : ' pic-thumb--empty');
-        thumb.innerHTML = a.image ? '<img src="' + a.image + '" alt="">' : '';
-        picSwap.textContent = a.image ? 'Change picture' : 'Add a picture';
-        picDrop.hidden = !a.image;
-      };
-      paintPic();
-
+      picDrop.hidden = !a.image;
       /* No file dialog in a prototype — the one picture this page has stands
-         in for whichever the seller would choose. */
+         in for whichever the seller would choose. Both repaint the whole
+         field, because the picture is in all three options. */
       picSwap.addEventListener('click', () => {
         a.image = SAMPLE_PICTURE;
-        paintPic();
+        paintAdvancedFields(b);
         refresh();
         split.sync();
       });
       picDrop.addEventListener('click', () => {
         a.image = '';
-        paintPic();
+        paintAdvancedFields(b);
         refresh();
         split.sync();
       });
       picActs.append(picSwap, picDrop);
 
-      const picCol = document.createElement('div');
-      picCol.className = 'pic-col';
-      picCol.append(sits, picActs);
-      picRow.append(thumb, picCol);
-      pic.append(picLabel, picRow);
+      pic.append(picLabel, pick, picActs);
       box.appendChild(pic);
 
       const fieldSet = [['Description', 'meta', 'One line about it', '']];
