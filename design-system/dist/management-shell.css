@@ -1070,9 +1070,11 @@ jimdo-companion { display: contents; }
   z-index: 3;
 }
 .ia-shell[data-companion="full"] .ia-companion-resize { display: none; }
-[data-ia-companion-shrink] { display: none; }
-.ia-shell[data-companion="full"] [data-ia-companion-full] { display: none; }
-.ia-shell[data-companion="full"] [data-ia-companion-shrink] { display: flex; }
+/* One of the pair at a time, and the class these carry sets display, which
+   out-ranks a bare attribute selector — so the state rules carry it too. */
+.ia-companion-close[data-ia-companion-shrink] { display: none; }
+.ia-shell[data-companion="full"] .ia-companion-close[data-ia-companion-full] { display: none; }
+.ia-shell[data-companion="full"] .ia-companion-close[data-ia-companion-shrink] { display: flex; }
 
 .ia-companion-panel {
   position: relative;
@@ -1124,47 +1126,45 @@ jimdo-companion { display: contents; }
 .ia-shell[data-companion-resizing] .ia-companion-resize-overlay { display: block; }
 
 /* ── The panel's own chrome ──
-   @jimdo/ia suppresses its Companion/BETA bar when the host supplies the
-   panel's content, which the real remote does: what you see is this header.
-   New chat and history at the left, the Chat/Tips switch in the middle, the
-   full-width toggle and Hide at the right. */
+   Figma 6nhXk3oOEpH7TbMAr430tN 18028:42076 "AI Panel / Top Bar", read with
+   get_variable_defs. An earlier pass built this from Jimdo/ai-frontend's
+   shipping sidebar instead — new-chat and history buttons, a centred tray
+   of plain secondary/subtle tabs, a 32px close — and got every one of those
+   wrong against the frame. The frame has the switch at one end and the
+   close at the other, and the chosen tab is a SMART button: white, a blue
+   stroke, and its label painted with the Companion gradient. */
 .ia-companion-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--jui-layout-gap-xs);
   flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--jui-layout-padding-s) 0;
+  padding: var(--jui-layout-padding-xs) 0;
   background: var(--jui-color-background-gray-light);
 }
-/* Equal sides keep the switch centred whether or not both ends are filled. */
-.ia-companion-head-side {
-  display: flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-xs);
-  flex: 1;
-  min-width: 0;
-}
-.ia-companion-head-side--end { justify-content: flex-end; }
 
-/* PillTabs — a gray-dark tray at radius-m holding two text buttons. The
-   chosen one is a raised secondary, the other subtle. */
+/* The tray is a capsule on the canvas grey, 4 of padding, 4 between. */
 .ia-pill-tabs {
   display: flex;
   gap: var(--jui-layout-gap-xxs);
   flex-shrink: 0;
   padding: var(--jui-layout-padding-xxs);
-  border-radius: var(--jui-style-radius-m);
-  background: var(--jui-color-background-gray-dark);
+  border-radius: 100px;
+  background: var(--jui-color-background-gray-canvas);
 }
 /* primitive-override */
 .ia-pill-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jui-layout-gap-xs);
   width: auto;
   height: var(--jui-layout-dimension-s);
-  padding: 0 var(--jui-layout-padding-s);
-  border: 0;
+  padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
+  border: 1px solid transparent;
   border-radius: var(--jui-component-button-radius);
   background: transparent;
   color: var(--jui-color-typography-gray-on-light-default);
@@ -1172,13 +1172,63 @@ jimdo-companion { display: contents; }
   font-size: var(--jui-typography-body-small-medium-size);
   font-weight: var(--jui-typography-body-small-medium-weight);
   line-height: var(--jui-typography-body-small-medium-lh);
+  letter-spacing: var(--jui-typography-link-small-ls);
   cursor: pointer;
 }
+.ia-pill-tab jimdo-icon { display: flex; flex-shrink: 0; }
+.ia-pill-tab jimdo-icon svg { width: 16px; height: 16px; }
+
+/* The chosen one is @jimdo/ui's `smart` secondary: white inside, the
+   gradient outside, and the label clipped out of the same gradient. The
+   stroke is drawn as two backgrounds — a white padding-box over a gradient
+   border-box — which is how the package draws it. */
 .ia-pill-tab[aria-selected="true"] {
-  background: var(--jui-color-background-gray-light);
-  box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
+  border-color: transparent;
+  border-radius: 100px;
+  background-image:
+    linear-gradient(var(--jui-color-background-gray-light), var(--jui-color-background-gray-light)),
+    linear-gradient(121deg, var(--jui-color-blue-500) 4%, var(--jui-color-red-300) 110%, var(--jui-color-yellow-300) 162%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: var(--jui-color-actions-primary-rest);
+}
+.ia-pill-tab[aria-selected="true"] .ia-pill-label {
+  background-image: linear-gradient(121deg, var(--jui-color-blue-500) 4%, var(--jui-color-red-300) 110%, var(--jui-color-yellow-300) 162%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
 }
 .ia-pill-tab:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+
+/* The frame puts the switch at one end and the close at the other, so the
+   sides do not need equal weight to keep anything centred. */
+.ia-companion-head-side {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  flex-shrink: 0;
+}
+.ia-companion-head-side--end { justify-content: flex-end; }
+
+/* A 40px disc on the canvas grey, not a 32px subtle square. */
+.ia-companion-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-m);
+  height: var(--jui-layout-dimension-m);
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: var(--jui-color-background-gray-canvas);
+  color: var(--jui-color-typography-gray-on-light-default);
+  cursor: pointer;
+}
+.ia-companion-close:hover { background: var(--jui-color-gray-100); }
+.ia-companion-close jimdo-icon { display: flex; }
+.ia-companion-close jimdo-icon svg { width: 16px; height: 16px; }
+.ia-companion-close:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
 
 .ia-companion-body {
   display: flex;
@@ -1441,37 +1491,49 @@ jimdo-companion { display: contents; }
 .ia-tips-more jimdo-icon svg { width: 16px; height: 16px; }
 
 /* ── The composer ──
-   CompanionKit .Companion/Input: a white card with a 1px border, the text on
-   top and the action row under it. */
-/* Outside both views, because production renders one under the chat and
-   under the tips alike — the same component in the same place. Capped and
-   centred like the columns above it. */
+   Figma 18028:42077 "AI Panel / Chat Bar". A 56px capsule, not a 12-radius
+   card: white on a gray-200 stroke, with the Companion's own blue-tinted
+   drop shadow under it, 20 of room on the left where the text starts and
+   the send disc sitting 12 inside the right. "AI can make mistakes" is
+   centred 8 under it. The earlier version of this was built from the
+   shipping ChatInput instead, which is the square-cornered one.
+
+   The frame's bar sits on a 1% white over a 50px backdrop blur, for content
+   scrolling beneath it. On this panel the ground underneath is already
+   white, so it is drawn as white and the blur left out rather than spending
+   a filter on a difference nobody can see. */
 .ia-composer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
   width: 100%;
   max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
+  margin: auto auto 0;
   flex-shrink: 0;
-  margin-top: auto;
-  margin-bottom: var(--jui-layout-gap-xs);
-  padding-top: var(--jui-layout-padding-xs);
+  padding: var(--jui-layout-padding-xs) 0;
+  background: var(--jui-color-background-gray-light);
 }
 .ia-composer-box {
   display: flex;
-  flex-direction: column;
-  padding: var(--jui-layout-padding-s);
-  border: 1px solid var(--jui-color-stroke-gray-default);
-  border-radius: var(--jui-style-radius-m);
+  align-items: center;
+  gap: var(--jui-layout-gap-m);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--jui-layout-padding-s) var(--jui-layout-padding-s) var(--jui-layout-padding-s) var(--jui-measurements-size-20);
+  border: 1px solid var(--jui-color-gray-200);
+  border-radius: 100px;
   background: var(--jui-color-background-gray-light);
+  /* Local/Companion Input Blue — blue-500 at 8%, 8 down, 16 of blur. */
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--jui-color-blue-500) 8%, transparent);
   transition: border-color 150ms ease-out;
 }
-.ia-composer-box:hover { border-color: var(--jui-color-gray-200); }
+.ia-composer-box:hover { border-color: var(--jui-color-gray-300); }
 .ia-composer-field {
-  width: 100%;
-  min-height: var(--jui-layout-dimension-xs);
-  /* TextArea's own padding inside the card's 12 — upstream's
-     `> textarea { padding: $jui-layout-padding-xs }`. */
-  padding: var(--jui-layout-padding-xs);
+  flex: 1 0 0;
+  min-width: 0;
+  max-height: 104px;
+  padding: 0;
   border: 0;
   background: none;
   resize: none;
@@ -1480,9 +1542,8 @@ jimdo-companion { display: contents; }
   line-height: var(--jui-typography-body-medium-regular-lh);
   color: var(--jui-color-typography-gray-on-light-default);
 }
-.ia-composer-field::placeholder { color: var(--jui-color-typography-gray-on-light-subdued); }
+.ia-composer-field::placeholder { color: var(--jui-color-gray-400); }
 .ia-composer-field:focus { outline: none; }
-.ia-composer-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--jui-layout-gap-xxs); }
 /* primitive-override */
 .ia-composer-send {
   display: flex;
@@ -1492,24 +1553,25 @@ jimdo-companion { display: contents; }
   height: var(--jui-layout-dimension-s);
   flex-shrink: 0;
   border: 0;
-  /* ChatInput.module.scss .actions .sendButton — a circle, not the button
-     radius. Changed to 8 on a guess in an earlier pass; the stylesheet says
-     50%, and the Stop button that swaps in for it is the same shape. */
   border-radius: 50%;
   background: var(--jui-color-actions-primary-rest);
   color: var(--jui-color-gray-white);
   cursor: pointer;
 }
+.ia-composer-send jimdo-icon { display: flex; }
 .ia-composer-send jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
 .ia-composer-send:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+/* Nothing to send yet — the frame's resting state, a gray-300 disc. */
+.ia-composer-send[disabled] {
+  background: var(--jui-color-gray-300);
+  color: var(--jui-color-gray-white);
+  cursor: default;
+}
 
-/* The line every assistant has to carry. Centred under the input, quiet. */
 .ia-disclaimer {
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+  margin: 0;
   flex-shrink: 0;
-  padding: var(--jui-layout-padding-xs) 0;
   text-align: center;
   font-size: var(--jui-typography-body-small-regular-size);
   line-height: var(--jui-typography-body-small-regular-lh);
@@ -1538,13 +1600,6 @@ jimdo-companion { display: contents; }
    which is upstream's AnimatePresence exit. */
 .ia-tips-list.is-expanded > .ia-tip { position: relative; inset: auto; translate: none; z-index: auto; }
 .ia-tips-more[hidden] { display: none; }
-
-/* Send has nothing to send until something is typed. */
-.ia-composer-send[disabled] {
-  background: var(--jui-color-background-gray-dark);
-  color: var(--jui-color-typography-gray-on-light-subdued);
-  cursor: default;
-}
 
 
 /* ═══════════════════════════════════════════════════════

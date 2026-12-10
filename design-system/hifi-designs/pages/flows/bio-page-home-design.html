@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the design editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=61df830">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=61df830">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=61df830">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f91626a">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f91626a">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=f91626a">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=61df830">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=61df830"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f91626a">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=f91626a"></script>
 <style>
   /* ─── Screen overrides ───
      The frame is the setup split in editor mode, same as the link editor.
@@ -863,7 +863,10 @@
   }
   .bp-share-url:hover { background: var(--jui-color-background-gray-canvas); }
   .bp-share-url jimdo-icon { display: flex; flex-shrink: 0; }
-  .bp-share-url > jimdo-icon svg { width: 16px; height: 16px; color: var(--jui-color-typography-gray-on-light-subdued); }
+  .bp-share-url > jimdo-icon svg { width: 16px; height: 16px; color: var(--jui-color-actions-primary-rest); }
+  /* The address is the thing the menu exists to hand over, and the row is
+     the control that hands it over — so it is drawn in the action colour
+     rather than as a line of body text sitting inside a menu. */
   .bp-share-url-text {
     flex: 1 1 auto;
     min-width: 0;
@@ -872,7 +875,8 @@
     white-space: nowrap;
     font-size: var(--jui-typography-body-small-medium-size);
     font-weight: var(--jui-typography-body-small-medium-weight);
-    color: var(--jui-color-typography-gray-on-light-default);
+    letter-spacing: var(--jui-typography-link-small-ls);
+    color: var(--jui-color-actions-primary-rest);
   }
   .bp-share[data-copied="true"] .bp-share-url-text { color: var(--jui-color-typography-positive-on-light); }
   .bp-share-url-copy { flex-shrink: 0; }
@@ -1161,18 +1165,22 @@
     <!-- The way in for anything the tips did not think of. A field, not a
          button: by the time a seller looks over here the question is
          already a sentence. -->
+    <!-- Figma 18028:42077 "AI Panel / Chat Bar": a 56px capsule with the
+         send disc inside it, and the line every assistant has to carry
+         centred 8 under. Outside both views, because the frame keeps one
+         bar under the chat and the tips alike. -->
     <div class="ia-composer">
-      <div class="ia-composer-box">
+      <div class="ia-composer-box"
+        data-inspect-label="Business Assistant Input — Figma I18028:42077;6740:8932"
+        data-inspect-tokens='[{"prop":"height","figma":"56","value":"56px"},{"prop":"border-radius","figma":"100","value":"100px"},{"prop":"border","figma":"color/gray/200","css":"--jui-color-gray-200","value":"1px #d5d5d5"},{"prop":"shadow","figma":"Local/Companion Input Blue","value":"0 8px 16px #004ced14"},{"prop":"padding-left","figma":"measurements/size/20","value":"20px"}]'>
         <textarea class="ia-composer-field" rows="1" data-no-phrase
-          placeholder="Ask about your page…" aria-label="Ask Companion about your page"></textarea>
-        <div class="ia-composer-row">
-          <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase disabled>
-            <jimdo-icon name="arrow-up-02"></jimdo-icon>
-          </button>
-        </div>
+          placeholder="Ask anything" aria-label="Ask Companion anything"></textarea>
+        <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase disabled>
+          <jimdo-icon name="arrow-up-02"></jimdo-icon>
+        </button>
       </div>
+      <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">AI can make mistakes</p>
     </div>
-    <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">Companion can make mistakes. Check anything that matters.</p>
   </jimdo-companion>
 
   <main class="ia-main">
@@ -1262,7 +1270,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=61df830"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f91626a"></iframe>
             </div>
             <!-- On the stage rather than inside the frame: the frame is
                  scaled to fit, and a mark inside it would shrink with the
@@ -1604,8 +1612,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=61df830"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=61df830"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f91626a"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f91626a"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
 

@@ -1188,20 +1188,24 @@ class JimdoCompanion extends HTMLElement {
         <div class="ia-companion-clip">
           <div class="ia-companion-panel">
             <div class="ia-companion-head">
-              <div class="ia-companion-head-side">
-                ${iconBtn('plus-sign', 'New chat')}
-                ${iconBtn('clock-01', 'Chat history')}
-              </div>
               <div class="ia-pill-tabs" role="tablist" aria-label="Companion">
                 <button type="button" class="ia-pill-tab" role="tab" aria-selected="true"
-                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">Chat</button>
+                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">${iconTag('bubble-chat')}<span class="ia-pill-label">Chat</span></button>
                 <button type="button" class="ia-pill-tab" role="tab" aria-selected="false"
-                  data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">Tips</button>
+                  data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">${iconTag('idea')}<span class="ia-pill-label">Tips</span></button>
               </div>
               <div class="ia-companion-head-side ia-companion-head-side--end">
-                ${iconBtn('arrow-expand-diagonal-01', 'Companion at full width', 'data-ia-companion-full')}
-                ${iconBtn('arrow-shrink-01', 'Show the page again', 'data-ia-companion-shrink')}
-                ${iconBtn('cancel-01', 'Close Companion', 'data-ia-companion-close')}
+                <!-- The frame draws one control at this end, the close. The
+                     full-width toggle is kept because the behaviour exists
+                     and is otherwise unreachable, and it takes the close's
+                     shape so the pair reads as one group rather than as a
+                     bare glyph beside a disc. -->
+                <button type="button" class="ia-companion-close" data-ia-companion-full
+                  aria-label="Companion at full width" data-no-phrase>${iconTag('arrow-expand-diagonal-01')}</button>
+                <button type="button" class="ia-companion-close" data-ia-companion-shrink
+                  aria-label="Show the page again" data-no-phrase>${iconTag('arrow-shrink-01')}</button>
+                <button type="button" class="ia-companion-close" data-ia-companion-close
+                  aria-label="Close Companion" data-no-phrase>${iconTag('cancel-01')}</button>
               </div>
             </div>
             <div class="ia-companion-body">${tips}</div>
