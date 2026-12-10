@@ -1312,6 +1312,9 @@ jimdo-companion { display: contents; }
    3D stack the collapsed list makes.
    ═══════════════════════════════════════════════════════ */
 
+/* display:flex outranks the hidden attribute, so each view has to say it. */
+.ia-tips[hidden], .ia-start[hidden] { display: none; }
+
 .ia-tips {
   display: flex;
   flex-direction: column;
@@ -1440,7 +1443,14 @@ jimdo-companion { display: contents; }
 /* ── The composer ──
    CompanionKit .Companion/Input: a white card with a 1px border, the text on
    top and the action row under it. */
+/* Outside both views, because production renders one under the chat and
+   under the tips alike — the same component in the same place. Capped and
+   centred like the columns above it. */
 .ia-composer {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
   flex-shrink: 0;
   margin-top: auto;
   margin-bottom: var(--jui-layout-gap-xs);
@@ -1495,6 +1505,9 @@ jimdo-companion { display: contents; }
 
 /* The line every assistant has to carry. Centred under the input, quiet. */
 .ia-disclaimer {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
   flex-shrink: 0;
   padding: var(--jui-layout-padding-xs) 0;
   text-align: center;
@@ -1517,4 +1530,115 @@ jimdo-companion { display: contents; }
   font-size: var(--jui-typography-body-small-regular-size);
   line-height: var(--jui-typography-body-small-regular-lh);
   color: var(--jui-color-typography-gray-on-light-subdued);
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   THE COMPANION'S CHAT TAB — the start screen
+   Jimdo/ai-frontend CompanionStartScreen + SuggestionRow. What the panel
+   shows in production the moment it opens on a conversation that has not
+   started: a greeting, a caption, and a labelled list of things it can do.
+   The first port left this a stub, which is most of why the panel did not
+   look like the one that ships.
+   ═══════════════════════════════════════════════════════ */
+
+.ia-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-m);
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+  padding-top: var(--jui-layout-padding-l);
+}
+.ia-start-greeting { display: flex; flex-direction: column; gap: var(--jui-layout-gap-xxs); }
+.ia-start-title {
+  margin: 0;
+  font-size: var(--jui-typography-sub-headline-medium-size);
+  font-weight: var(--jui-typography-sub-headline-medium-weight);
+  line-height: var(--jui-typography-sub-headline-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-start-caption {
+  margin: 0;
+  font-size: var(--jui-typography-body-medium-regular-size);
+  font-weight: var(--jui-typography-body-medium-regular-weight);
+  line-height: var(--jui-typography-body-medium-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-start-group { display: flex; flex-direction: column; gap: var(--jui-layout-gap-m); }
+.ia-start-label {
+  margin: 0;
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+.ia-start-list { display: flex; flex-direction: column; gap: var(--jui-layout-gap-s); }
+
+/* UnstyledButton with a focus outline: no ground, no border, the icon's
+   tile is the only painted thing until the row is hovered. */
+.ia-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-s);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--jui-typography-body-medium-regular-size);
+  font-weight: var(--jui-typography-body-medium-regular-weight);
+  line-height: var(--jui-typography-body-medium-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+  text-align: left;
+  cursor: pointer;
+}
+.ia-suggestion:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+/* 28 square, a 16 glyph centred in it — SuggestionRow.module.scss states
+   both and derives the padding from the difference. */
+.ia-suggestion-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--jui-style-radius-s);
+  background: var(--jui-color-background-primary-light);
+  color: var(--jui-color-decorative-primary);
+}
+.ia-suggestion-icon jimdo-icon { display: flex; }
+.ia-suggestion-icon jimdo-icon svg { width: 16px; height: 16px; }
+.ia-suggestion:hover .ia-suggestion-icon { background: var(--jui-color-background-primary-medium); }
+.ia-suggestion-label { min-width: 0; }
+.ia-suggestion-tag {
+  flex-shrink: 0;
+  padding: 0 var(--jui-layout-padding-xs);
+  border-radius: var(--jui-style-radius-xs);
+  background: var(--jui-color-background-primary-light);
+  color: var(--jui-color-typography-primary-on-light);
+  font-size: var(--jui-typography-label-small-size);
+  font-weight: var(--jui-typography-label-small-weight);
+  letter-spacing: var(--jui-typography-label-small-ls);
+  line-height: var(--jui-typography-label-small-lh);
+}
+
+/* ── Expanded tips ──
+   Show all stops the stack: every card is in flow and the control goes,
+   which is upstream's AnimatePresence exit. */
+.ia-tips-list.is-expanded > .ia-tip { position: relative; inset: auto; translate: none; z-index: auto; }
+.ia-tips-more[hidden] { display: none; }
+
+/* Send has nothing to send until something is typed. */
+.ia-composer-send[disabled] {
+  background: var(--jui-color-background-gray-dark);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+  cursor: default;
 }

@@ -1227,19 +1227,102 @@ class JimdoCompanion extends HTMLElement {
     this.querySelector('[data-ia-companion-full]')?.addEventListener('click', () => set('full'));
     this.querySelector('[data-ia-companion-shrink]')?.addEventListener('click', () => set('open'));
 
-    /* The two tabs. Chat is a stub here — the real one is a remote module —
-       so the switch says what the panel would hold rather than pretending. */
-    this.querySelectorAll('[data-companion-tab]').forEach(tab => {
-      tab.addEventListener('click', () => {
-        this.querySelectorAll('[data-companion-tab]').forEach(t =>
-          t.setAttribute('aria-selected', String(t === tab)));
-        this.querySelectorAll('[data-companion-view]').forEach(v => {
-          v.hidden = v.dataset.companionView !== tab.dataset.companionTab;
-        });
+    this.#wireTabs();
+    this.#wireTips();
+    this.#wireComposer();
+    this.#wireResize(shell);
+  }
+
+  /* PillTabs: a tablist with roving tabindex, so Tab reaches the chosen tab
+     and the arrows move between them — upstream's handleKeyDown. */
+  #wireTabs() {
+    const tabs = [...this.querySelectorAll('[data-companion-tab]')];
+    const select = (tab) => {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      this.querySelectorAll('[data-companion-view]').forEach(v => {
+        v.hidden = v.dataset.companionView !== tab.dataset.companionTab;
+      });
+    };
+    tabs.forEach((tab, i) => {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
       });
     });
 
-    this.#wireResize(shell);
+    /* A suggestion is a prompt: pressing one puts it in the composer and
+       hands the seller the cursor, rather than firing a request they have
+       not read. */
+    const field = this.querySelector('.ia-composer-field');
+    this.querySelectorAll('.ia-suggestion').forEach(row => {
+      row.addEventListener('click', () => {
+        if (!field) return;
+        field.value = row.dataset.prompt || row.textContent.trim();
+        field.dispatchEvent(new Event('input'));
+        field.focus();
+      });
+    });
+  }
+
+  /* Show all opens the stack: every card comes into flow and the control
+     goes with the collapsed state. Other tips puts it back and scrolls to
+     the top, which is what upstream's refresh does. */
+  #wireTips() {
+    const list = this.querySelector('.ia-tips-list');
+    const more = this.querySelector('.ia-tips-more');
+    const scroll = this.querySelector('.ia-tips-scroll');
+    const refresh = this.querySelector('[data-ia-tips-refresh]');
+    if (!list) return;
+    const setExpanded = (on) => {
+      list.classList.toggle('is-expanded', on);
+      list.querySelectorAll('.ia-tip').forEach(c => {
+        c.classList.toggle('is-visible', on || c === list.firstElementChild);
+        if (on) c.removeAttribute('aria-hidden');
+        else if (c !== list.firstElementChild) c.setAttribute('aria-hidden', 'true');
+      });
+      if (more) more.hidden = on;
+    };
+    more?.addEventListener('click', () => setExpanded(true));
+    refresh?.addEventListener('click', () => {
+      setExpanded(false);
+      if (scroll) scroll.scrollTop = 0;
+      /* The deck turns over rather than fetching: the card at the front
+         goes to the back, so pressing it repeatedly walks the stack. */
+      list.appendChild(list.firstElementChild);
+      setExpanded(false);
+    });
+  }
+
+  /* The composer: the field grows with what is typed up to the height
+     upstream caps it at, Enter sends and Shift+Enter does not, and Send is
+     disabled until there is something to send. */
+  #wireComposer() {
+    const field = this.querySelector('.ia-composer-field');
+    const send = this.querySelector('.ia-composer-send');
+    if (!field || !send) return;
+    const MAX = 104;   // ChatInput maxHeight
+    const sync = () => {
+      field.style.height = 'auto';
+      field.style.height = Math.min(field.scrollHeight, MAX) + 'px';
+      field.style.overflowY = field.scrollHeight > MAX ? 'auto' : 'hidden';
+      send.disabled = field.value.trim() === '';
+    };
+    field.addEventListener('input', sync);
+    field.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      e.preventDefault();
+      if (!send.disabled) send.click();
+    });
+    sync();
   }
 
   /* The window-splitter gesture. Upstream animates nothing while dragging —

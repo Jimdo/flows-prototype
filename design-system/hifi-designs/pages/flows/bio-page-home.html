@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f75b0b2">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f75b0b2">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=f75b0b2">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=dfb1ae4">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=dfb1ae4">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=dfb1ae4">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f75b0b2">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=f75b0b2"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=dfb1ae4">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=dfb1ae4"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -123,30 +123,9 @@
     color: var(--jui-color-typography-gray-on-light-subdued);
   }
 
-  /* ─── The two states of the list ───
-     The head carries the name of the state and the way to the other one.
-     Each state's half is hidden by an attribute on the shell, so nothing
-     is rebuilt and the scroll position of the column survives the switch. */
-  .edit-page-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--jui-layout-gap-s);
-  }
-  .edit-page-head .edit-page-title { margin: 0; }
-  /* primitive-override */
-  .edit-stats-toggle {
-    width: auto;
-    height: var(--jui-layout-dimension-s);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--jui-layout-gap-xs);
-    padding: 0 var(--jui-layout-padding-s);
-    font-size: var(--jui-typography-body-small-medium-size);
-  }
-  .edit-stats-toggle jimdo-icon { display: flex; }
-  .edit-stats-toggle jimdo-icon svg { width: 16px; height: 16px; }
-
+  /* ─── The two states of the column ───
+     Each state's half is hidden by an attribute on the shell, so nothing is
+     rebuilt and the scroll position survives the switch. */
   #shell[data-stats="off"] [data-stats-only="on"],
   #shell[data-stats="on"]  [data-stats-only="off"] { display: none !important; }
   /* The whole editing half steps aside, not just the rows: the add button,
@@ -483,7 +462,7 @@
     <div class="ia-tips" data-companion-view="tips">
       <div class="ia-tips-head">
         <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
-        <button type="button" class="icon-btn subtle" aria-label="Other tips" data-no-phrase>
+        <button type="button" class="icon-btn subtle" data-ia-tips-refresh aria-label="Other tips" data-no-phrase>
           <jimdo-icon name="exchange-01"></jimdo-icon>
         </button>
       </div>
@@ -516,26 +495,64 @@
         <button type="button" class="btn btn-subtle ia-tips-more" data-inspect-phrase="companion.tips.showAll"><jimdo-icon name="chevron-down"></jimdo-icon>Show all tips</button>
       </div>
 
-      <!-- The way in for anything the tips did not think of. A field, not a
-           button: by the time a seller looks over here the question is
-           already a sentence. -->
-      <div class="ia-composer">
-        <div class="ia-composer-box">
-          <textarea class="ia-composer-field" rows="1" data-no-phrase
-            placeholder="Ask about your page…" aria-label="Ask Companion about your page"></textarea>
-          <div class="ia-composer-row">
-            <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase>
-              <jimdo-icon name="arrow-up-02"></jimdo-icon>
-            </button>
-          </div>
-        </div>
-      </div>
-      <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">Companion can make mistakes. Check anything that matters.</p>
     </div>
 
-    <div class="ia-chat-stub" data-companion-view="chat" hidden>
-      The conversation lives in Jimdo’s assistant, which this prototype does not run.
+    <!-- ── The Chat tab ──
+         Jimdo/ai-frontend's CompanionStartScreen: what the panel shows the
+         moment it opens on a conversation nobody has started. A greeting, a
+         line about what it is for, and a labelled list of things it can do —
+         some of them picked from what the seller's own site is missing, some
+         fixed. The suggestions here are the Flows-shaped ones; in production
+         the dynamic half comes from the wayfinder. -->
+    <div class="ia-start" data-companion-view="chat" hidden>
+      <div class="ia-start-greeting">
+        <h2 class="ia-start-title" data-inspect-phrase="businessAssistant.companionStartScreen.greetingTitleNamed">Hi Clara, how can I help you today?</h2>
+        <p class="ia-start-caption" data-inspect-phrase="businessAssistant.companionStartScreen.greetingCaption">Ask me anything or get a task done for your website or business</p>
+      </div>
+
+      <div class="ia-start-group">
+        <h3 class="ia-start-label" data-inspect-phrase="businessAssistant.companionStartScreen.suggestedLabel">Suggested</h3>
+        <div class="ia-start-list">
+          <button type="button" class="ia-suggestion" data-prompt="Reorder the buttons on my bio page">
+            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="orthogonal-edge"></jimdo-icon></span>
+            <span class="ia-suggestion-label" data-inspect-phrase="">Reorder the buttons on my page</span>
+          </button>
+          <button type="button" class="ia-suggestion" data-prompt="Write a tagline for my bio page">
+            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="text-font"></jimdo-icon></span>
+            <span class="ia-suggestion-label" data-inspect-phrase="">Write a new tagline for me</span>
+          </button>
+          <button type="button" class="ia-suggestion" data-prompt="Create a bookable event">
+            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="calendar-02"></jimdo-icon></span>
+            <span class="ia-suggestion-label" data-inspect-phrase="businessAssistant.companionStartScreen.featuredEvent">Create a bookable event</span>
+            <span class="ia-suggestion-tag" data-inspect-phrase="businessAssistant.companionStartScreen.newTag">New</span>
+          </button>
+          <button type="button" class="ia-suggestion" data-prompt="Fill in my legal pages">
+            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="shield"></jimdo-icon></span>
+            <span class="ia-suggestion-label" data-inspect-phrase="">Fill in my legal pages</span>
+          </button>
+          <button type="button" class="ia-suggestion" data-prompt="How do I use Companion?">
+            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="help-circle"></jimdo-icon></span>
+            <span class="ia-suggestion-label" data-inspect-phrase="businessAssistant.companionStartScreen.helpLabel">Help using Companion</span>
+          </button>
+        </div>
+      </div>
     </div>
+
+    <!-- The way in for anything the tips did not think of. A field, not a
+         button: by the time a seller looks over here the question is
+         already a sentence. -->
+    <div class="ia-composer">
+      <div class="ia-composer-box">
+        <textarea class="ia-composer-field" rows="1" data-no-phrase
+          placeholder="Ask about your page…" aria-label="Ask Companion about your page"></textarea>
+        <div class="ia-composer-row">
+          <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase disabled>
+            <jimdo-icon name="arrow-up-02"></jimdo-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+    <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">Companion can make mistakes. Check anything that matters.</p>
   </jimdo-companion>
 
   <main class="ia-main">
@@ -563,11 +580,18 @@
       <div class="seg-control seg-control--header" role="tablist" aria-label="What to edit"
         data-inspect-label="Segmented Control — what to edit"
         data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-gray-dark","css":"--jui-color-background-gray-dark","value":"#f8f8f8"},{"prop":"border-radius","figma":"$jui-style-radius-m","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","figma":"$jui-layout-padding-xxs","css":"--jui-layout-padding-xxs","value":"4px"},{"prop":"item","figma":"Secondary / Subtle, Size=Small","css":"--jui-layout-dimension-s","value":"32px, radius 8"}]'>
-        <button type="button" class="seg-control-item active" role="tab" aria-selected="true" aria-pressed="true"
-          data-inspect-phrase="biopage.editor.links"><span>Links</span></button>
+        <button type="button" class="seg-control-item" role="tab" aria-selected="true" aria-pressed="true"
+          data-seg="links" data-inspect-phrase="biopage.editor.links"><span>Links</span></button>
         <button type="button" class="seg-control-item" role="tab" aria-selected="false" aria-pressed="false"
           data-nav-to="flows/bio-page-home-design.html" data-nav-screen-id="scr-493"
           data-inspect-phrase="biopage.editor.design"><span>Design</span></button>
+        <!-- The third thing you can look at about a page, beside what is on
+             it and what it looks like: how it has done. It was a toggle on
+             the list's own heading, which put a second switch on a screen
+             that already had one and made the numbers read as a mode of the
+             link list rather than as a view of the page. -->
+        <button type="button" class="seg-control-item" role="tab" aria-selected="false" aria-pressed="false"
+          data-seg="stats" data-inspect-phrase="biopage.editor.statistics"><span>Statistics</span></button>
       </div>
 
       <!-- Add has left this row. It used to ride the switch's line, which
@@ -635,7 +659,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f75b0b2"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=dfb1ae4"></iframe>
             </div>
           </div>
         </div>
@@ -697,28 +721,13 @@
                ends. The suggestions keep their own label: they are not on the
                page yet, which is the whole difference. -->
 
-          <!-- ── Two ways to look at one list ──
-               The counts were on the rows. They did not work: a figure at
-               the end of every row is a second thing to read on a line whose
-               job is to be dragged, renamed or opened, and the one list was
-               doing two jobs badly. So the list has a state. Editing is the
-               one it rests in and it carries nothing but the page; the
-               numbers are a press away and have the column to themselves.
-
-               One control, not a second segmented switch: the bar above
-               already carries one, and two trays of tabs on a screen is a
-               screen that has stopped saying which choice is the big one. -->
-          <div class="edit-page-head" data-view-only="list">
-            <p class="edit-section-title edit-page-title" data-stats-only="off"
-              data-inspect-phrase="">On your page</p>
-            <p class="edit-section-title edit-page-title" data-stats-only="on"
-              data-inspect-phrase="">Clicks per link</p>
-            <button type="button" class="btn btn-subtle edit-stats-toggle" data-stats-toggle data-stats-only="off"
-              data-inspect-label="Toggle — the list's numbers"
-              data-inspect-phrase=""><jimdo-icon name="analytics-01"></jimdo-icon>Numbers</button>
-            <button type="button" class="btn btn-subtle edit-stats-toggle" data-stats-toggle data-stats-only="on"
-              data-inspect-phrase=""><jimdo-icon name="pencil-edit-01"></jimdo-icon>Edit</button>
-          </div>
+          <!-- The column says which of the three the switch above is on.
+               It used to carry its own toggle; the segment carries the
+               state now, so this is a label again. -->
+          <p class="edit-section-title edit-page-title" data-view-only="list" data-stats-only="off"
+            data-inspect-phrase="">On your page</p>
+          <p class="edit-section-title edit-page-title" data-view-only="list" data-stats-only="on"
+            data-inspect-phrase="">Clicks per link</p>
 
           <!-- ── The numbers ──
                The page's own pair first, because "did anyone come" comes
@@ -1497,8 +1506,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f75b0b2"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f75b0b2"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=dfb1ae4"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=dfb1ae4"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -5220,13 +5229,23 @@
         }).join('');
       }
 
-      document.querySelectorAll('[data-stats-toggle]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var on = shellEl.dataset.stats === 'on';
-          shellEl.dataset.stats = on ? 'off' : 'on';
-          if (!on) renderBars();
+      /* Links and Statistics are two views of this screen, so the switch
+         changes the view rather than the page. Design is the one segment
+         that is somewhere else, and it keeps its data-nav-to. */
+      function showSeg(name) {
+        shellEl.dataset.stats = name === 'stats' ? 'on' : 'off';
+        if (name === 'stats') renderBars();
+        document.querySelectorAll('[data-seg]').forEach(function (b) {
+          var on = b.dataset.seg === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+          b.setAttribute('aria-pressed', String(on));
         });
+      }
+      document.querySelectorAll('[data-seg]').forEach(function (btn) {
+        btn.addEventListener('click', function () { showSeg(btn.dataset.seg); });
       });
+      showSeg('links');
 
 
       /* The panel rests open, because the whole argument of this screen is
@@ -5248,6 +5267,12 @@
       if (q.get('rail') === 'pinned' || q.get('rail') === 'collapsed') {
         shell.dataset.rail = q.get('rail');
       }
+      if (q.get('tab') === 'chat' || q.get('tab') === 'tips') {
+        window.addEventListener('load', function () {
+          var t = document.querySelector('[data-companion-tab="' + q.get('tab') + '"]');
+          if (t) t.click();
+        });
+      }
       if (q.get('share') === 'open') {
         window.addEventListener('load', function () {
           var w = document.getElementById('shareMenu');
@@ -5258,10 +5283,7 @@
          and runs while the document parses, the editor's is a module and
          runs after it. Reading the rows now would find none. */
       if (q.get('stats') === 'on') {
-        window.addEventListener('load', function () {
-          shellEl.dataset.stats = 'on';
-          renderBars();
-        });
+        window.addEventListener('load', function () { showSeg('stats'); });
       }
 
       /* Below 768 the rail is a drawer and this is the only way to it. */
