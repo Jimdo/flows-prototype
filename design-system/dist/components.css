@@ -8876,8 +8876,12 @@ button.sheet-ref:focus-visible {
    largest thing in a column of 48-high rows. */
 .sheet-ref-thumb {
   flex: 0 0 auto;
-  width: var(--jui-layout-dimension-s);
-  height: var(--jui-layout-dimension-s);
+  /* 24, not 32. At 32 it sat 8 from the top and bottom of a 48 row whose
+     every other child sits 12 from both — the one thing in the row on a
+     different inset, which is what reads as a padding that was never
+     decided. At the pencil's size the row has one. */
+  width: var(--jui-layout-dimension-xs);
+  height: var(--jui-layout-dimension-xs);
   overflow: hidden;
   border-radius: var(--jui-style-radius-8);
   background: var(--jui-color-blue-10);
