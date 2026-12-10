@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8835141">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8835141">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8835141">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=87a8ab9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=87a8ab9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=87a8ab9">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8835141">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8835141"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=87a8ab9">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=87a8ab9"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -159,18 +159,15 @@
     color: var(--jui-color-typography-gray-on-light-default);
   }
 
+  /* The label over each block is .edit-section-title, the same component
+     the Links and Design panels use for theirs. It was body-medium-medium
+     in sentence case here, which made Statistics look like a different
+     screen from its own two siblings. */
   .bp-bars-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--jui-layout-gap-s);
-  }
-  .bp-bars-title {
-    margin: 0;
-    font-size: var(--jui-typography-body-medium-medium-size);
-    font-weight: var(--jui-typography-body-medium-medium-weight);
-    line-height: var(--jui-typography-body-medium-medium-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
   }
   .bp-bars-note {
     flex-shrink: 0;
@@ -501,45 +498,79 @@
 
     </div>
 
-    <!-- ── The Chat tab ──
-         Jimdo/ai-frontend's CompanionStartScreen: what the panel shows the
-         moment it opens on a conversation nobody has started. A greeting, a
-         line about what it is for, and a labelled list of things it can do —
-         some of them picked from what the seller's own site is missing, some
-         fixed. The suggestions here are the Flows-shaped ones; in production
-         the dynamic half comes from the wayfinder. -->
-    <div class="ia-start" data-companion-view="chat" hidden>
-      <div class="ia-start-greeting">
-        <h2 class="ia-start-title" data-inspect-phrase="businessAssistant.companionStartScreen.greetingTitleNamed">Hi Clara, how can I help you today?</h2>
-        <p class="ia-start-caption" data-inspect-phrase="businessAssistant.companionStartScreen.greetingCaption">Ask me anything or get a task done for your website or business</p>
+    <!-- ── The Chat view ──
+         Figma 6nhXk3oOEpH7TbMAr430tN 18028:42051 ".Thread" — the panel as it
+         opens for a seller whose page has just gone live. Five things in the
+         order Companion earns the right to say them: what it did, what that
+         moved, what it means, the one thing to do about it, and what is
+         still open. Diagnosis before prescription, and the prescription is
+         one item rather than a list.
+
+         This replaces the generic start screen the first port took from
+         Jimdo/ai-frontend's CompanionStartScreen — that one is what the
+         assistant shows anywhere in Jimdo with no conversation running;
+         this is what it shows on this screen, about this page. -->
+    <div class="ia-thread" data-companion-view="chat" hidden>
+
+      <!-- What was done, to what, and when. -->
+      <div class="ia-status">
+        <span class="ia-status-mark" aria-hidden="true"><jimdo-icon name="tick-02"></jimdo-icon></span>
+        <span class="ia-status-done" data-inspect-phrase="companion.status.done">Done</span>
+        <span class="ia-status-what" data-inspect-phrase="">Bio Page live</span>
+        <span class="ia-status-time" data-no-phrase>10:04</span>
       </div>
 
-      <div class="ia-start-group">
-        <h3 class="ia-start-label" data-inspect-phrase="businessAssistant.companionStartScreen.suggestedLabel">Suggested</h3>
-        <div class="ia-start-list">
-          <button type="button" class="ia-suggestion" data-prompt="Reorder the buttons on my bio page">
-            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="orthogonal-edge"></jimdo-icon></span>
-            <span class="ia-suggestion-label" data-inspect-phrase="">Reorder the buttons on my page</span>
-          </button>
-          <button type="button" class="ia-suggestion" data-prompt="Write a tagline for my bio page">
-            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="text-font"></jimdo-icon></span>
-            <span class="ia-suggestion-label" data-inspect-phrase="">Write a new tagline for me</span>
-          </button>
-          <button type="button" class="ia-suggestion" data-prompt="Create a bookable event">
-            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="calendar-02"></jimdo-icon></span>
-            <span class="ia-suggestion-label" data-inspect-phrase="businessAssistant.companionStartScreen.featuredEvent">Create a bookable event</span>
-            <span class="ia-suggestion-tag" data-inspect-phrase="businessAssistant.companionStartScreen.newTag">New</span>
-          </button>
-          <button type="button" class="ia-suggestion" data-prompt="Fill in my legal pages">
-            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="shield"></jimdo-icon></span>
-            <span class="ia-suggestion-label" data-inspect-phrase="">Fill in my legal pages</span>
-          </button>
-          <button type="button" class="ia-suggestion" data-prompt="How do I use Companion?">
-            <span class="ia-suggestion-icon" aria-hidden="true"><jimdo-icon name="help-circle"></jimdo-icon></span>
-            <span class="ia-suggestion-label" data-inspect-phrase="businessAssistant.companionStartScreen.helpLabel">Help using Companion</span>
-          </button>
-        </div>
+      <!-- What it moved. The ring carries the score; the pill carries the
+           change, which is the only number on this panel with a colour,
+           because it is the only one that went up. -->
+      <button type="button" class="ia-reading"
+        data-inspect-label="Reading — Figma 18028:42053"
+        data-inspect-tokens='[{"prop":"border-radius","figma":"style/radius/16","css":"--jui-style-radius-l","value":"16px"},{"prop":"padding","figma":"py $jui-layout-padding-xs · pl xs · pr $jui-layout-padding-s","value":"8 12 8 8"},{"prop":"gain background","figma":"$jui-color-background-positive-medium","value":"#e0faeb"}]'>
+        <span class="ia-ring" aria-hidden="true">
+          <!-- The score, and how far along it is. Not an icon — a drawing
+               with its own geometry, so it carries its own stroke width
+               rather than the icon registry's 1.5. The arc starts at 135°
+               because the frame rotates the track by that much
+               (Figma I18028:42054;5271:49353 `rotate-135`). -->
+          <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="22" cy="22" r="20" stroke="var(--jui-color-gray-100)" stroke-width="3"/>
+            <circle cx="22" cy="22" r="20" stroke="var(--jui-color-actions-notice-rest)" stroke-width="3"
+              stroke-linecap="round" stroke-dasharray="13 112.6" transform="rotate(135 22 22)"/>
+          </svg>
+          <span class="ia-ring-value" data-no-phrase>20</span>
+        </span>
+        <span class="ia-reading-body">
+          <span class="ia-gain" data-inspect-phrase="">Visibility +2</span>
+        </span>
+        <span class="ia-reading-go" aria-hidden="true"><jimdo-icon name="chevron-right"></jimdo-icon></span>
+      </button>
+
+      <!-- What it means, in a sentence with nothing drawn around it. -->
+      <p class="ia-say" data-inspect-phrase="">Your page is live — that’s +2 on your visibility.</p>
+
+      <!-- The one thing to do next. -->
+      <button type="button" class="ia-item" data-inspect-label="List item — Figma .Companion/List item">
+        <span class="ia-item-label" data-inspect-phrase="">Visibility: Paste the link into your bio</span>
+      </button>
+
+      <!-- And what is still open, gathered rather than listed one by one
+           down the thread — these are not this turn's work. -->
+      <div class="ia-record"
+        data-inspect-label="Record card · next — Figma 18028:42063"
+        data-inspect-tokens='[{"prop":"border-radius","figma":"style/radius/12","css":"--jui-style-radius-m","value":"12px"},{"prop":"padding","figma":"$jui-layout-padding-m","value":"16px"},{"prop":"gap","figma":"$jui-layout-padding-s","value":"12px"}]'>
+        <p class="ia-record-title" data-inspect-phrase="">Still open on your page</p>
+        <button type="button" class="ia-item">
+          <span class="ia-item-label" data-inspect-phrase="">Connect payments</span>
+        </button>
+        <button type="button" class="ia-item">
+          <span class="ia-item-label" data-inspect-phrase="">Review your legal pages</span>
+        </button>
       </div>
+
+      <div class="ia-handoff">
+        <button type="button" class="ia-handoff-link" data-inspect-phrase="">Back to Get found</button>
+      </div>
+    </div>
     </div>
 
     <!-- The way in for anything the tips did not think of. A field, not a
@@ -663,7 +694,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8835141"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=87a8ab9"></iframe>
             </div>
           </div>
         </div>
@@ -748,6 +779,7 @@
                earning nothing. -->
           <div class="bp-analytics" data-stats-only="on">
             <section class="bp-analytics-block">
+            <p class="edit-section-title" data-inspect-phrase="">Your page</p>
             <div class="bp-stats"
               data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
               data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-medium-size","value":"20/500"}]'>
@@ -773,7 +805,7 @@
 
             <section class="bp-analytics-block">
             <div class="bp-bars-head">
-              <p class="bp-bars-title" data-inspect-phrase="">Clicks per link</p>
+              <p class="edit-section-title" data-inspect-phrase="">Clicks per link</p>
               <span class="bp-bars-note" data-inspect-phrase="">Most pressed first</span>
             </div>
             <!-- Busiest first, which is the opposite of the edit list's page
@@ -1537,8 +1569,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8835141"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8835141"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=87a8ab9"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=87a8ab9"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';

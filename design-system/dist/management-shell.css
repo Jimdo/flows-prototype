@@ -1313,7 +1313,7 @@ jimdo-companion { display: contents; }
    ═══════════════════════════════════════════════════════ */
 
 /* display:flex outranks the hidden attribute, so each view has to say it. */
-.ia-tips[hidden], .ia-start[hidden] { display: none; }
+.ia-tips[hidden], .ia-thread[hidden] { display: none; }
 
 .ia-tips {
   display: flex;
@@ -1533,103 +1533,6 @@ jimdo-companion { display: contents; }
 }
 
 
-/* ═══════════════════════════════════════════════════════
-   THE COMPANION'S CHAT TAB — the start screen
-   Jimdo/ai-frontend CompanionStartScreen + SuggestionRow. What the panel
-   shows in production the moment it opens on a conversation that has not
-   started: a greeting, a caption, and a labelled list of things it can do.
-   The first port left this a stub, which is most of why the panel did not
-   look like the one that ships.
-   ═══════════════════════════════════════════════════════ */
-
-.ia-start {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jui-layout-gap-m);
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  overflow: hidden auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
-  padding-top: var(--jui-layout-padding-l);
-}
-.ia-start-greeting { display: flex; flex-direction: column; gap: var(--jui-layout-gap-xxs); }
-.ia-start-title {
-  margin: 0;
-  font-size: var(--jui-typography-sub-headline-medium-size);
-  font-weight: var(--jui-typography-sub-headline-medium-weight);
-  line-height: var(--jui-typography-sub-headline-medium-lh);
-  color: var(--jui-color-typography-gray-on-light-default);
-}
-.ia-start-caption {
-  margin: 0;
-  font-size: var(--jui-typography-body-medium-regular-size);
-  font-weight: var(--jui-typography-body-medium-regular-weight);
-  line-height: var(--jui-typography-body-medium-regular-lh);
-  color: var(--jui-color-typography-gray-on-light-default);
-}
-.ia-start-group { display: flex; flex-direction: column; gap: var(--jui-layout-gap-m); }
-.ia-start-label {
-  margin: 0;
-  font-size: var(--jui-typography-body-small-medium-size);
-  font-weight: var(--jui-typography-body-small-medium-weight);
-  line-height: var(--jui-typography-body-small-medium-lh);
-  color: var(--jui-color-typography-gray-on-light-subdued);
-}
-.ia-start-list { display: flex; flex-direction: column; gap: var(--jui-layout-gap-s); }
-
-/* UnstyledButton with a focus outline: no ground, no border, the icon's
-   tile is the only painted thing until the row is hovered. */
-.ia-suggestion {
-  display: flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-s);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: var(--jui-typography-body-medium-regular-size);
-  font-weight: var(--jui-typography-body-medium-regular-weight);
-  line-height: var(--jui-typography-body-medium-regular-lh);
-  color: var(--jui-color-typography-gray-on-light-default);
-  text-align: left;
-  cursor: pointer;
-}
-.ia-suggestion:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
-/* 28 square, a 16 glyph centred in it — SuggestionRow.module.scss states
-   both and derives the padding from the difference. */
-.ia-suggestion-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--jui-style-radius-s);
-  background: var(--jui-color-background-primary-light);
-  color: var(--jui-color-decorative-primary);
-}
-.ia-suggestion-icon jimdo-icon { display: flex; }
-.ia-suggestion-icon jimdo-icon svg { width: 16px; height: 16px; }
-.ia-suggestion:hover .ia-suggestion-icon { background: var(--jui-color-background-primary-medium); }
-.ia-suggestion-label { min-width: 0; }
-.ia-suggestion-tag {
-  flex-shrink: 0;
-  padding: 0 var(--jui-layout-padding-xs);
-  border-radius: var(--jui-style-radius-xs);
-  background: var(--jui-color-background-primary-light);
-  color: var(--jui-color-typography-primary-on-light);
-  font-size: var(--jui-typography-label-small-size);
-  font-weight: var(--jui-typography-label-small-weight);
-  letter-spacing: var(--jui-typography-label-small-ls);
-  line-height: var(--jui-typography-label-small-lh);
-}
-
 /* ── Expanded tips ──
    Show all stops the stack: every card is in flow and the control goes,
    which is upstream's AnimatePresence exit. */
@@ -1642,3 +1545,209 @@ jimdo-companion { display: contents; }
   color: var(--jui-color-typography-gray-on-light-subdued);
   cursor: default;
 }
+
+
+/* ═══════════════════════════════════════════════════════
+   THE COMPANION'S CHAT VIEW — a turn, not a start screen
+   Figma 6nhXk3oOEpH7TbMAr430tN 18028:42051 ".Thread", read with
+   get_variable_defs. What the panel holds when it opens on a seller whose
+   page has just gone live: what Companion did, what that moved, what it
+   says about it, the one thing to do next, and what is still open.
+
+   The literal radius variables the frame binds (style/radius/8, /12, /16)
+   match our pixels exactly, so no divergence to work around — but note the
+   frame's SEMANTIC $jui-style-radius-m resolves to 8 there and 12 here, so
+   the literals are what these rules follow.
+   ═══════════════════════════════════════════════════════ */
+
+.ia-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-s);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+  padding: var(--jui-layout-padding-m) 0;
+}
+
+/* ── Status line ──
+   What was done, what it was done to, and when. The tick is positive ink,
+   the subject is subdued, the time is pushed to the end. */
+.ia-status {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-xxs) 0;
+}
+.ia-status-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--jui-color-typography-positive-on-light);
+}
+.ia-status-mark svg { width: 12px; height: 12px; }
+.ia-status-done {
+  flex-shrink: 0;
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  letter-spacing: var(--jui-typography-link-small-ls);
+  color: var(--jui-color-typography-positive-on-light);
+}
+.ia-status-what {
+  flex: 1 0 0;
+  min-width: 0;
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+.ia-status-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+
+/* ── The reading ──
+   A ring carrying the score, the move it just made, and a way into it.
+   8 on the left where the ring sits, 12 on the right where the chevron
+   does: the frame gives the ring less room than the arrow because the ring
+   is a drawing with its own margin and the arrow is a glyph. */
+.ia-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  width: 100%;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-xs) var(--jui-layout-padding-s) var(--jui-layout-padding-xs) var(--jui-layout-padding-xs);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-l);
+  background: var(--jui-color-background-gray-light);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ia-reading:hover { background: var(--jui-color-background-gray-canvas); }
+.ia-ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+.ia-ring svg { display: block; width: 44px; height: 44px; }
+.ia-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-sub-headline-small-weight);
+  line-height: 1.25;
+  letter-spacing: -0.33px;
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-reading-body { flex: 1 0 0; min-width: 0; }
+/* The gain, in the positive family — the one place on this panel a number
+   is coloured, because it is the one number that went up. */
+.ia-gain {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-xs);
+  border-radius: var(--jui-style-radius-s);
+  background: var(--jui-color-background-positive-medium);
+  color: var(--jui-color-typography-positive-on-light);
+  font-size: var(--jui-typography-body-medium-semibold-size);
+  font-weight: var(--jui-typography-body-medium-semibold-weight);
+  line-height: var(--jui-typography-body-medium-semibold-lh);
+}
+.ia-reading-go { display: flex; flex-shrink: 0; color: var(--jui-color-typography-gray-on-light-subdued); }
+.ia-reading-go svg { width: 16px; height: 16px; }
+
+/* ── What Companion says ──
+   Body/Medium/Regular and nothing around it. The message is the one thing
+   on the panel that is prose, so it is the one thing with no ground. */
+.ia-say {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: var(--jui-typography-body-medium-regular-size);
+  font-weight: var(--jui-typography-body-medium-regular-weight);
+  line-height: var(--jui-typography-body-medium-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
+/* ── List item ──
+   The frame's .Companion/List item: a gray-50 block at radius 8 with 12 all
+   round. Semibold at body-small, which is not on our scale — the size and
+   line height come from body-small and the 600 from body-medium-semibold,
+   the same borrow components.css already makes elsewhere. */
+.ia-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-s);
+  border: 0;
+  border-radius: var(--jui-style-radius-s);
+  background: var(--jui-color-background-gray-dark);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ia-item:hover { background: var(--jui-color-gray-100); }
+.ia-item-label {
+  font-size: var(--jui-typography-body-small-regular-size);
+  font-weight: var(--jui-typography-body-medium-semibold-weight);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
+/* ── Record card ──
+   The same list items, gathered under a heading, in a white card at
+   radius 12 with 16 all round and 12 between its children. */
+.ia-record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-s);
+  width: 100%;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-m);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-m);
+  background: var(--jui-color-background-gray-light);
+}
+.ia-record-title {
+  margin: 0;
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  line-height: var(--jui-typography-body-medium-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
+/* ── Hand-off ──
+   A standalone link, 4 clear of the card above it and nothing below. */
+.ia-handoff {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-xxs) 0 0;
+}
+.ia-handoff-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  letter-spacing: var(--jui-typography-link-small-ls);
+  color: var(--jui-color-actions-primary-rest);
+  cursor: pointer;
+}
+.ia-handoff-link:hover { text-decoration: underline; }
