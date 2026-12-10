@@ -710,3 +710,444 @@
     background: rgba(0,0,0,0.32);
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════
+   COLLAPSIBLE IA — the rail, and the Companion docked beside it
+
+   A port of @jimdo/ia 16.9.8's chrome under its two rollout flags:
+   `collapsible-ia` (the rail replaces the topbar + 296px sidebar) and
+   `companion-contextual-tips` (the Companion takes layout space instead of
+   sliding over the page). Every number below was read off the package's own
+   compiled CSS — node_modules/@jimdo/ia/dist/index.css, Sidebar-module_*,
+   CompanionSidebar-module_* and Frame-module_* — and then mapped to the
+   nearest --jui-* token, so this cannot drift from upstream silently: a
+   changed value shows up as a mismatch against that file.
+
+   Reference captures of the running components are in .context/ia-live/.
+
+   HTML:
+     body.app-shell.ia-shell[data-rail][data-companion]
+       .ia-topbar                 (mobile only — J mark + menu)
+       .ia-rail                   (64 collapsed · 296 pinned · 296 floating)
+         .ia-rail-collapsed       the icon-only column
+         .ia-rail-full            header + nav + upgrade + user footer
+       main.ia-main               the working area
+       .ia-companion              the docked panel (a width transition)
+       .ia-companion-fab          shown when the panel is closed
+   ═══════════════════════════════════════════════════════ */
+
+.ia-shell {
+  flex-direction: row;
+  background: var(--jui-color-background-gray-light);
+}
+
+/* The two custom elements are wrappers with no job of their own. Left as
+   boxes they become the flex items and the rail and the panel inside them
+   stop being measured by the row — which is how the phone layout collapsed
+   the first time: an unknown element is display:inline, blockified into a
+   shrinkable flex item, and the 296px aside inside it was free to be
+   squeezed to nothing. display:contents removes the wrapper from the box
+   tree so .ia-rail and .ia-companion are the items the row sizes. */
+jimdo-rail,
+jimdo-companion { display: contents; }
+
+/* ── The rail ──
+   Upstream positions it `fixed` and pushes the content with a margin. A flex
+   row lands the same geometry with one less thing to keep in sync, and the
+   float state is the only one that has to leave the flow. */
+.ia-rail {
+  position: relative;
+  z-index: 40;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--jui-color-background-gray-light);
+  border-right: 1px solid var(--jui-color-stroke-gray-default);
+  /* Both widths animate on the same curve upstream uses for the accordion. */
+  transition: width 150ms ease-out;
+}
+
+.ia-shell[data-rail="pinned"] .ia-rail { width: 296px; margin-right: var(--jui-layout-gap-m); }
+.ia-shell[data-rail="collapsed"] .ia-rail { width: 64px; }
+
+/* Hovering the collapsed rail floats it open over the page rather than
+   reflowing the editor underneath — the whole point of the collapsed mode is
+   that reaching the nav costs the content nothing. Upstream does this on a
+   100ms timer in JS; hover and focus-within are the same two triggers. */
+.ia-shell[data-rail="collapsed"] .ia-rail:hover,
+.ia-shell[data-rail="collapsed"] .ia-rail:focus-within {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 296px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+}
+
+/* One rail, two contents. Which one shows is the same question as which
+   width the rail is at, so it is answered by the same selectors. */
+.ia-rail-full { display: none; flex-direction: column; flex: 1; min-height: 0; }
+.ia-rail-collapsed { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 64px; }
+
+.ia-shell[data-rail="pinned"] .ia-rail-full,
+.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
+.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-full { display: flex; }
+
+.ia-shell[data-rail="pinned"] .ia-rail-collapsed,
+.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-collapsed,
+.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-collapsed { display: none; }
+
+/* ── Rail header — the mark, and the control that pins or unpins ── */
+.ia-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-m);
+  background: var(--jui-color-background-gray-light);
+}
+
+.ia-mark { display: block; width: 36px; height: 36px; flex-shrink: 0; }
+
+.ia-rail-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--jui-style-radius-xs);
+  background: transparent;
+  color: var(--jui-color-typography-gray-on-light-default);
+  cursor: pointer;
+}
+.ia-rail jimdo-icon,
+.ia-companion jimdo-icon,
+.ia-companion-fab jimdo-icon { display: flex; }
+.ia-rail-toggle jimdo-icon svg { width: 20px; height: 20px; }
+.ia-rail-toggle:hover { background: var(--jui-color-background-gray-dark); }
+.ia-rail-toggle:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+
+/* The collapsed rail hides its toggle until the rail is reached for, so the
+   64px column is nothing but the marks. */
+.ia-rail-collapsed .ia-rail-header { justify-content: center; padding: var(--jui-layout-padding-m) 0; }
+
+/* ── Nav ── */
+.ia-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 0 var(--jui-layout-padding-xs);
+  list-style: none;
+}
+.ia-nav::-webkit-scrollbar { display: none; }
+.ia-rail-collapsed .ia-nav { padding: var(--jui-layout-padding-m) 0 0; }
+
+.ia-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-s);
+  width: 100%;
+  height: var(--jui-layout-dimension-m);
+  margin: var(--jui-layout-gap-xxs) 0;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: var(--jui-style-radius-s);
+  background: none;
+  font-family: inherit;
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  line-height: var(--jui-typography-body-medium-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+.ia-nav-item jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); flex-shrink: 0; }
+.ia-nav-item:hover { background: var(--jui-color-background-gray-dark); }
+.ia-nav-item:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+.ia-nav-item[aria-current="page"],
+.ia-nav-item[aria-expanded="true"] { background: var(--jui-color-background-primary-light); }
+
+/* Dimmed rather than removed: the entry is still the way in, it is just not
+   set up yet — which is what upstream's disabled sidebar item says. */
+.ia-nav-item[data-muted] { color: var(--jui-color-typography-gray-on-light-subdued); }
+
+.ia-nav-label { flex: 1; min-width: 0; }
+
+.ia-nav-chevron { display: flex; flex-shrink: 0; transition: transform 150ms ease-out; }
+.ia-nav-chevron svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-nav-item[aria-expanded="false"] .ia-nav-chevron { transform: rotate(-90deg); }
+
+/* The accordion — children indented to clear the parent's icon, exactly the
+   28px upstream uses. */
+.ia-subnav { margin: 0 0 0 28px; padding: 0; list-style: none; }
+.ia-nav-item[aria-expanded="false"] + .ia-subnav { display: none; }
+
+/* ── Collapsed rail items ── */
+.ia-rail-collapsed .ia-nav-item {
+  justify-content: center;
+  width: var(--jui-layout-dimension-m);
+  margin: var(--jui-layout-gap-xxs) auto;
+  padding: 0;
+}
+.ia-rail-collapsed .ia-nav-item[aria-current="page"] { background: var(--jui-color-background-gray-dark); }
+
+/* ── Upgrade ── */
+.ia-upgrade {
+  flex-shrink: 0;
+  margin: auto var(--jui-layout-padding-xs) var(--jui-layout-padding-xs);
+  padding: var(--jui-layout-padding-m) var(--jui-layout-padding-xxs) var(--jui-layout-padding-xxs);
+  border-radius: var(--jui-style-radius-m);
+  background: var(--jui-color-purple-100);
+}
+.ia-upgrade-text {
+  display: block;
+  padding-bottom: var(--jui-layout-padding-m);
+  color: var(--jui-color-typography-upgrade-on-light);
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  line-height: var(--jui-typography-body-medium-medium-lh);
+  text-align: center;
+}
+.ia-upgrade .btn-upgrade { width: 100%; }
+
+.ia-upgrade-collapsed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: var(--jui-layout-dimension-m);
+  height: var(--jui-layout-dimension-m);
+  flex-shrink: 0;
+  margin: auto 0 var(--jui-layout-gap-xs);
+  border: none;
+  border-radius: var(--jui-style-radius-s);
+  background: var(--jui-color-actions-upgrade-rest);
+  color: var(--jui-color-purple-10);
+  cursor: pointer;
+}
+.ia-upgrade-collapsed jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-upgrade-collapsed:hover { background: var(--jui-color-purple-600); }
+.ia-upgrade-collapsed:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+
+/* ── User footer ── */
+.ia-user {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-s);
+  width: 100%;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-m) var(--jui-layout-padding-s) var(--jui-layout-padding-m) var(--jui-layout-padding-m);
+  border: none;
+  border-top: 1px solid var(--jui-color-background-gray-dark);
+  background: var(--jui-color-background-gray-light);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ia-user:hover { background: var(--jui-color-background-gray-canvas); }
+.ia-user:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: -2px; }
+
+.ia-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
+  min-width: var(--jui-layout-dimension-s);
+  border-radius: 50%;
+  background: var(--jui-color-background-gray-dark);
+  color: var(--jui-color-typography-gray-on-light-default);
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+}
+.ia-user-email {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--jui-typography-body-small-regular-size);
+  font-weight: var(--jui-typography-body-small-regular-weight);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-user-more { display: flex; flex-shrink: 0; color: var(--jui-color-typography-gray-on-light-subdued); }
+.ia-user-more svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+
+.ia-rail-collapsed .ia-user { justify-content: center; padding: var(--jui-layout-padding-m) 0; }
+
+/* ── The working area ── */
+.ia-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── The Companion, docked ──
+   Upstream opens it by animating a wrapper from 0 to 360 and leaves the panel
+   itself at a fixed 360 inside, so the content slides rather than reflowing
+   mid-transition. Same construction here. */
+.ia-companion {
+  flex-shrink: 0;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  contain: layout paint;
+  transition: width 300ms ease-out;
+}
+.ia-shell[data-companion="open"] .ia-companion { width: 360px; }
+
+.ia-companion-panel {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 100%;
+  background: var(--jui-color-background-gray-light);
+  border-left: 1px solid var(--jui-color-stroke-gray-default);
+}
+
+.ia-companion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-m);
+}
+.ia-companion-brand { display: flex; align-items: center; gap: var(--jui-layout-gap-xs); }
+.ia-companion-logo { display: block; width: auto; height: 16px; }
+
+.ia-companion-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--jui-layout-padding-m) var(--jui-layout-padding-m);
+}
+
+/* ── The button that opens it ──
+   Upstream's own placement: fixed, 24 from both edges, above the page. */
+.ia-companion-fab {
+  position: fixed;
+  right: var(--jui-layout-padding-l);
+  bottom: var(--jui-layout-padding-l);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  height: var(--jui-layout-dimension-l);
+  padding: 0 var(--jui-layout-padding-m);
+  border: none;
+  border-radius: 999px;
+  background: var(--jui-color-actions-primary-rest);
+  color: var(--jui-color-gray-white);
+  font-family: inherit;
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+}
+.ia-companion-fab jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-shell[data-companion="open"] .ia-companion-fab { display: none; }
+
+/* ── The mobile top bar ──
+   Only below 768 does upstream draw a bar at all; the rail becomes a drawer
+   behind it. 64 tall, the mark at 16 from the left, a 40px menu button. */
+.ia-topbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 64px;
+  padding: 0 var(--jui-layout-padding-xs) 0 var(--jui-layout-padding-m);
+  background: var(--jui-color-background-gray-light);
+  border-bottom: 1px solid var(--jui-color-stroke-gray-default);
+}
+.ia-topbar-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-m);
+  height: var(--jui-layout-dimension-m);
+  border: none;
+  border-radius: var(--jui-style-radius-xs);
+  background: transparent;
+  color: var(--jui-color-typography-gray-on-light-default);
+  cursor: pointer;
+}
+.ia-topbar-menu jimdo-icon { display: flex; }
+.ia-topbar-menu jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-topbar-menu:hover { background: var(--jui-color-background-gray-dark); }
+
+/* ── Below the dock ──
+   @jimdo/ia docks the Companion only from 1400 and draws it as a floating
+   card between 768 and 1399, then as a bottom sheet below that. The card and
+   the sheet are reproduced here, including the way upstream hides them —
+   translated off their own edge rather than removed, so the panel slides
+   rather than appearing. The width the dock starts at is the screen's own
+   decision; see the screen.
+
+   Out of flow at both sizes, which it has to be: in the column the shell
+   becomes on a phone, a panel with height:100% claims the whole viewport and
+   leaves the working area nothing. */
+@media (max-width: 1199px) {
+  .ia-companion {
+    position: fixed;
+    inset: auto var(--jui-layout-padding-l) var(--jui-layout-padding-l) auto;
+    z-index: 70;
+    width: 360px;
+    height: min(600px, 100vh - 120px);
+    border-radius: var(--jui-style-radius-l);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
+    transform: translateX(calc(100% + 20px));
+    transition: transform 300ms ease-out;
+  }
+  .ia-shell[data-companion="open"] .ia-companion { width: 360px; transform: none; }
+  .ia-companion-panel { border-left: 0; border-radius: inherit; }
+}
+
+@media (max-width: 767px) {
+  .ia-shell { flex-direction: column; }
+  .ia-topbar { display: flex; }
+
+  /* The rail is a drawer on a phone — off-canvas until the menu asks for it.
+     Width and position both have to out-specify the desktop state rules,
+     which carry an attribute selector a media query does nothing to outrank. */
+  .ia-shell[data-rail] .ia-rail {
+    position: fixed;
+    top: 64px;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
+    width: 296px;
+    height: auto;
+    margin-right: 0;
+    transform: translateX(-100%);
+    transition: transform 200ms ease-out;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+  }
+  .ia-shell[data-rail="open"] .ia-rail { transform: translateX(0); }
+  .ia-shell[data-rail] .ia-rail-full { display: flex; }
+  .ia-shell[data-rail] .ia-rail-collapsed { display: none; }
+  .ia-rail-header { display: none; }
+
+  .ia-companion {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: 60vh;
+    border-radius: var(--jui-style-radius-l) var(--jui-style-radius-l) 0 0;
+    transform: translateY(100%);
+  }
+  .ia-shell[data-companion="open"] .ia-companion { width: 100%; }
+  .ia-companion-fab { right: var(--jui-layout-padding-m); bottom: var(--jui-layout-padding-m); }
+}

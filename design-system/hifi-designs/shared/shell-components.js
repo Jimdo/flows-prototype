@@ -956,3 +956,212 @@ class FlowsCompanionInput extends HTMLElement {
 }
 
 customElements.define('flows-companion-input', FlowsCompanionInput);
+
+
+/* ─── Collapsible IA chrome ────────────────────────────────────────────────
+   <jimdo-rail> and <jimdo-companion> are the static-HTML port of @jimdo/ia
+   16.9.8 under its `collapsible-ia` and `companion-contextual-tips` flags —
+   the same components the React prototypes get from the package. The CSS is
+   in management-shell.css (.ia-*); every value there was read off the
+   package's compiled stylesheet. Reference captures: .context/ia-live/.
+
+   upstream: @jimdo/ia Frame + Sidebar + CompanionSidebar. Ported rather than
+   imported because these screens are static HTML with no React runtime; the
+   package stays the source of truth for the numbers.
+
+   Usage:
+     <body class="app-shell ia-shell" data-rail="collapsed" data-companion="open">
+       <jimdo-rail active="flows-bio" expanded="flows"></jimdo-rail>
+       <main class="ia-main"> … </main>
+       <jimdo-companion> …body… </jimdo-companion>
+
+   jimdo-rail attributes:
+     active    — nav id marked aria-current
+     expanded  — parent nav id whose accordion is open
+     email     — the address in the user footer
+     initials  — the two letters in the avatar
+
+   The rail toggles the shell's data-rail between "collapsed" and "pinned";
+   the Companion's close button and the FAB toggle data-companion. Both are
+   the shell's state, not the component's, because the working area's width
+   is what they actually change.
+   ─────────────────────────────────────────────────────────────────────── */
+
+/* Order and labels follow the Jimdo dashboard a Flows seller lands in —
+   the same list JIMDO_NAV above carries, with the Flows children the
+   product-level rail used to hold as a separate screen. */
+const IA_RAIL_NAV = [
+  { id: 'dashboard',   label: 'Dashboard',  phrase: 'core.main-nav.dashboard',  iconName: 'home-11' },
+  { id: 'website',     label: 'Website',    phrase: 'core.main-nav.website-builder', iconName: 'layout-grid' },
+  { id: 'flows',       label: 'Flows',      phrase: 'core.main-nav.flows',      iconName: 'orthogonal-edge',
+    children: [
+      { id: 'flows-bio',     label: 'Bio Page',          phrase: 'biosite.productName', screen: 'flows/bio-page-home.html' },
+      { id: 'flows-pages',   label: 'Action Pages',      phrase: 'nav.actionPages',     screen: 'flows/solo-pages.html' },
+      { id: 'flows-planner', label: 'Social media planner', phrase: 'nav.planner' },
+      { id: 'flows-legal',   label: 'Legal & Privacy',   phrase: 'legalPages.heading',  screen: 'flows/legal-privacy.html', muted: true },
+    ] },
+  { id: 'store',       label: 'Store',       phrase: 'core.main-nav.store',       iconName: 'store-02' },
+  { id: 'bookings',    label: 'Bookings',    phrase: 'core.main-nav.bookings',    iconName: 'calendar-02' },
+  { id: 'smart-forms', label: 'Smart Forms', phrase: 'core.main-nav.smart-forms', iconName: 'file-lines', muted: true },
+  { id: 'statistics',  label: 'Statistics',  phrase: 'core.main-nav.statistics',  iconName: 'analytics-01' },
+  { id: 'marketing',   label: 'Marketing',   phrase: 'core.main-nav.marketing',   iconName: 'megaphone-03' },
+  { id: 'contacts',    label: 'Contacts',    phrase: 'core.main-nav.contacts',    iconName: 'contact-01' },
+  { id: 'email',       label: 'Email',       phrase: 'core.main-nav.email',       iconName: 'mail' },
+];
+
+/* @jimdo/ia Sidebar/JimdoMark.tsx — a 32-unit square at radius 8, drawn here
+   at the 36 SIDEBAR_LOGO_SIZE sets. Not a generic icon, so it stays inline
+   the way the topbar's two logos do. */
+const IA_MARK = `
+  <svg class="ia-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Jimdo">
+    <rect width="32" height="32" rx="8" fill="var(--jui-color-blue-800)"/>
+    <path d="M22.4504 7.08011H17.9774L17.9788 17.9123C17.9788 19.6385 16.5795 21.0392 14.8519 21.0392C13.1256 21.0392 11.7249 19.6399 11.7249 17.9123H7.25195C7.25195 22.1089 10.6539 25.5122 14.8519 25.5122C19.0485 25.5122 22.4517 22.1103 22.4517 17.9123L22.4504 7.08011Z" fill="var(--jui-color-gray-white)"/>
+  </svg>`;
+
+const IA_CHEVRON = `<span class="ia-nav-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></span>`;
+
+class JimdoRail extends HTMLElement {
+  connectedCallback() {
+    const active = this.getAttribute('active') || '';
+    const expanded = this.getAttribute('expanded') || '';
+    const email = this.getAttribute('email') || 'clara@clara-and-stone.de';
+    const initials = this.getAttribute('initials') || 'CS';
+
+    const navTo = (item) => item.screen ? ` data-nav-to="${item.screen}"` : '';
+    const muted = (item) => item.muted ? ' data-muted' : '';
+
+    const leaf = (item) => `
+      <li>
+        <button type="button" class="ia-nav-item"${item.id === active ? ' aria-current="page"' : ''}${muted(item)}${navTo(item)}
+          data-inspect-phrase="${item.phrase || ''}">
+          <span class="ia-nav-label">${item.label}</span>
+        </button>
+      </li>`;
+
+    const branch = (item) => {
+      const open = item.id === expanded;
+      return `
+        <li>
+          <button type="button" class="ia-nav-item" data-ia-accordion="${item.id}"
+            aria-expanded="${open}" data-inspect-phrase="${item.phrase || ''}">
+            ${iconTag(item.iconName)}
+            <span class="ia-nav-label">${item.label}</span>
+            ${IA_CHEVRON}
+          </button>
+          <ul class="ia-subnav">${item.children.map(leaf).join('')}</ul>
+        </li>`;
+    };
+
+    const top = (item) => item.children ? branch(item) : `
+      <li>
+        <button type="button" class="ia-nav-item"${item.id === active ? ' aria-current="page"' : ''}${muted(item)}
+          data-inspect-phrase="${item.phrase || ''}">
+          ${iconTag(item.iconName)}
+          <span class="ia-nav-label">${item.label}</span>
+        </button>
+      </li>`;
+
+    /* The collapsed column carries the top level only. A child is reached by
+       floating the rail open — upstream opens the submenu on click there too,
+       because a 64px column has nowhere to put a second level. */
+    const collapsedItem = (item) => `
+      <li>
+        <button type="button" class="ia-nav-item"${item.id === active || (item.children && item.id === expanded) ? ' aria-current="page"' : ''}${muted(item)}
+          aria-label="${item.label}" data-inspect-phrase="${item.phrase || ''}">
+          ${iconTag(item.iconName)}
+        </button>
+      </li>`;
+
+    this.innerHTML = `
+      <aside class="ia-rail" id="iaRail">
+        <div class="ia-rail-collapsed">
+          <div class="ia-rail-header">${IA_MARK}</div>
+          <ul class="ia-nav" aria-label="Jimdo">
+            ${IA_RAIL_NAV.map(collapsedItem).join('')}
+          </ul>
+          <button type="button" class="ia-upgrade-collapsed" aria-label="Unlock all features"
+            data-inspect-phrase="upgrade.ctaPrimary">${iconTag('start-up-02')}</button>
+          <button type="button" class="ia-user" aria-label="Account">
+            <span class="ia-avatar" aria-hidden="true">${initials}</span>
+          </button>
+        </div>
+
+        <div class="ia-rail-full">
+          <div class="ia-rail-header">
+            ${IA_MARK}
+            <button type="button" class="ia-rail-toggle" data-ia-rail-toggle
+              aria-label="Collapse the menu">${iconTag('sidebar-left')}</button>
+          </div>
+          <ul class="ia-nav" aria-label="Jimdo">
+            ${IA_RAIL_NAV.map(top).join('')}
+          </ul>
+          <div class="ia-upgrade">
+            <span class="ia-upgrade-text" data-inspect-phrase="upgrade.teaser.title">Unlock all features</span>
+            <button type="button" class="btn btn-primary btn-upgrade"
+              data-inspect-phrase="upgrade.ctaPrimary">Upgrade now</button>
+          </div>
+          <button type="button" class="ia-user" aria-label="Account">
+            <span class="ia-avatar" aria-hidden="true">${initials}</span>
+            <span class="ia-user-email" data-no-phrase>${email}</span>
+            <span class="ia-user-more" aria-hidden="true">${iconTag('more-vertical')}</span>
+          </button>
+        </div>
+      </aside>`;
+
+    const shell = this.closest('.ia-shell') || document.querySelector('.ia-shell');
+
+    this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', () => {
+      if (!shell) return;
+      shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+    });
+
+    /* The collapsed rail's marks pin it rather than floating it away the
+       moment the pointer lands on the content — a click is a decision. */
+    this.querySelectorAll('.ia-rail-collapsed .ia-nav-item').forEach(btn => {
+      btn.addEventListener('click', () => { if (shell) shell.dataset.rail = 'pinned'; });
+    });
+
+    this.querySelectorAll('[data-ia-accordion]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.setAttribute('aria-expanded', btn.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+      });
+    });
+  }
+}
+
+customElements.define('jimdo-rail', JimdoRail);
+
+/* ─── jimdo-companion ─────────────────────────────────────────────────────
+   Wraps whatever it is given in @jimdo/ia's CompanionSidebar chrome and adds
+   the button that reopens it. The panel is `companionContent` — the slot the
+   package exposes for a product to put its own advice in, instead of the
+   assistant iframe. */
+class JimdoCompanion extends HTMLElement {
+  connectedCallback() {
+    const body = this.innerHTML;
+    this.innerHTML = `
+      <aside class="ia-companion" id="companionSidebar" aria-label="Companion">
+        <div class="ia-companion-panel">
+          <div class="ia-companion-head">
+            <span class="ia-companion-brand">
+              <img class="ia-companion-logo" src="/flows-prototype/design-system/hifi-designs/shared/companion_beta_logo.svg" alt="Companion, beta">
+            </span>
+            <button type="button" class="icon-btn-sm subtle" data-ia-companion-close
+              aria-label="Close Companion" data-no-phrase>${iconTag('cancel-01')}</button>
+          </div>
+          <div class="ia-companion-body">${body}</div>
+        </div>
+      </aside>
+      <button type="button" class="ia-companion-fab" data-ia-companion-open
+        aria-controls="companionSidebar" data-inspect-phrase="frontend.topBar.companion">
+        ${iconTag('ai-magic')}<span>Ask Companion</span>
+      </button>`;
+
+    const shell = this.closest('.ia-shell') || document.querySelector('.ia-shell');
+    const set = (state) => { if (shell) shell.dataset.companion = state; };
+    this.querySelector('[data-ia-companion-close]')?.addEventListener('click', () => set('closed'));
+    this.querySelector('[data-ia-companion-open]')?.addEventListener('click', () => set('open'));
+  }
+}
+
+customElements.define('jimdo-companion', JimdoCompanion);

@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bio Page — the design editor as the home screen</title>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=42c7b55">
+<!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
+     every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
+     for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=42c7b55">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=42c7b55"></script>
+<style>
+  /* ─── Screen overrides ───
+     The frame is the setup split in editor mode, same as the link editor.
+     What follows is the controls only — swatches, shapes, font cards — kept
+     from the previous version of this screen; its own shell, drawer and
+     panel chrome went with the frame it belonged to. */
+  .app-shell-setup-split { --setup-drawer-rest-h: 380px; }
+
+  .de-views { display: contents; }
+  /* 24 between sections and 8 from a label to the thing it names — the
+     figures .setup-split-fields and .edit-section use next door. The panel
+     had 24 everywhere, so a heading floated the same distance from its own
+     control as from the section above it. */
+  /* A label sits 8 from the thing it names and 24 from the group above it
+     — the figures .edit-section and .setup-split-fields use next door. One
+     flat 24 gap put a heading the same distance from its own control as
+     from the section before it, so four parts of one panel read as four
+     unrelated blocks. */
+  .de-panel-view { display: none; flex-direction: column; gap: var(--jui-layout-gap-xs); }
+  .de-panel-view > .edit-section-title,
+  .de-panel-view > .de-panel-heading-row { margin-top: var(--jui-layout-gap-l); }
+  .de-panel-view > .edit-section-title:first-child,
+  .de-panel-view > .de-panel-heading-row:first-child { margin-top: 0; }
+  .de-panel-view.is-active { display: flex; }
+
+  /* Three .de-panel-* rules are controls, not frame — the section heading,
+     its row and the inline link beside it. They went out with the old shell
+     and come back here. */
+  /* The headings here were subheadline-small, which made four of them read
+     as four pages rather than four parts of one. The links editor settled
+     the convention next door — an uppercase label-small over its group —
+     and this panel sits behind the same switch, so it uses the same one.
+     .edit-section-title carries it; nothing is redefined here. */
+  .de-panel-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-s);
+  }
+  .de-panel-link {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    line-height: var(--jui-typography-body-small-medium-lh);
+    letter-spacing: var(--jui-typography-link-small-ls);
+    color: var(--jui-color-actions-primary-rest);
+    white-space: nowrap;
+  }
+
+  /* The section switch sizes to its labels; the column stretches its
+     children by default. */
+  .setup-split-fields > .seg-control { align-self: flex-start; }
+
+
+  [hidden] { display: none !important; }
+  /* ═══════════════════════════════════════════════
+     PAGE SHELL
+     ═══════════════════════════════════════════════ */
+
+  body,
+  .app-shell {
+    background: var(--jui-color-background-gray-medium);
+  }
+  /* ─────────────────────────────────────────────
+     IFRAME STAGE
+     Centers the page wrapper with side padding.
+     Scales to 0.5 when a drawer is open (Figma 7748:51151).
+     ───────────────────────────────────────────── */
+
+  .de-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    height: 100%;
+    padding: 0 var(--jui-layout-padding-xxs);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transform-origin: center top;
+  }
+  .de-stage.is-scaled {
+    transform: scale(0.5);
+  }
+  .de-iframe-wrapper {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--jui-color-background-gray-light);
+    border: 1px solid var(--jui-color-gray-100);
+    border-radius: var(--jui-style-radius-20);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+  .de-iframe {
+    width: 100%;
+    flex: 1;
+    border: 0;
+    min-height: 0;
+  }
+  @media (min-width: 768px) {
+    .de-footer .screen-footer-actions {
+      justify-content: flex-start;
+    }
+  }
+  @media (min-width: 768px) {
+    .de-drawer.drawer--desktop-modal .drawer-sheet {
+      border-radius: var(--jui-style-radius-l);
+    }
+  }
+  /* ─────────────────────────────────────────────
+     SEGMENTED CONTROL — pill tabs (Figma 7748:51212)
+     Container: 36px, gray-50 bg, 24px radius.
+     Active: white bg, blue border, 24px radius.
+     ───────────────────────────────────────────── */
+
+  /* No local .seg-control. This file carried its own — 36 tall at radius
+     24, where the shared one the links editor uses is 40 at radius 12 — so
+     the same switch in the same position was two different controls
+     depending on which side of it you were standing on. */
+  .seg-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    height: 32px;
+    padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    line-height: var(--jui-typography-body-small-medium-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .seg-tab.is-active {
+    background: var(--jui-color-background-gray-light);
+    border-color: var(--jui-color-stroke-primary-on-light);
+    border-radius: var(--jui-style-radius-24);
+    color: var(--jui-color-actions-primary-rest);
+  }
+  /* ═══════════════════════════════════════
+     UPGRADE BANNER — same component as Home (home-dashboard-v2 .domain-banner,
+     Figma "Domain Upgrade" 15931:22289; placed here per Figma 15841:73973).
+     Full-surface interactive button: upgrade-light fill, 16px radius, h44,
+     px16 py12, gap12. Hover/Active/Focus darken + decorative-upgrade border.
+     ═══════════════════════════════════════ */
+  .domain-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-s);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
+    background: var(--jui-color-background-upgrade-light);
+    border: 1px solid transparent;
+    border-radius: var(--jui-style-radius-16);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+  .domain-banner:hover {
+    background: var(--jui-color-background-upgrade-medium);
+    border-color: var(--jui-color-decorative-upgrade);
+  }
+  .domain-banner:active {
+    background: var(--jui-color-background-upgrade-dark);
+    border-color: var(--jui-color-decorative-upgrade);
+  }
+  .domain-banner:focus-visible {
+    background: var(--jui-color-background-upgrade-medium);
+    border-color: var(--jui-color-decorative-upgrade);
+    outline: 2px solid var(--jui-color-blue-500);
+    outline-offset: 2px;
+  }
+  .domain-banner-status {
+    display: flex;
+    flex: 1 0 0;
+    align-items: center;
+    gap: var(--jui-layout-gap-xs);
+    min-width: 0;
+  }
+  .domain-banner-status-text {
+    font-size: var(--jui-typography-body-small-regular-size);
+    font-weight: var(--jui-typography-body-small-regular-weight);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-upgrade-on-light);
+  }
+  /* Right-side label — uppercase; the whole banner is the interactive surface. */
+  .domain-banner-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-xs);
+    font-size: var(--jui-typography-label-small-size);
+    font-weight: var(--jui-typography-label-small-weight);
+    letter-spacing: var(--jui-typography-label-small-ls);
+    line-height: var(--jui-typography-label-small-lh);
+    text-transform: uppercase;
+    color: var(--jui-color-typography-upgrade-on-light);
+    white-space: nowrap;
+  }
+  .domain-banner-cta svg { width: 16px; height: 16px; flex-shrink: 0; }
+  /* Editor context: sit below the tab control, gap before the content below. */
+  .domain-banner--editor { margin-bottom: var(--jui-layout-gap-s); }
+  /* Narrow drawer/panel: drop the CTA to its own line (mirrors Home's mobile wrap). */
+  @media (max-width: 767px) {
+    .domain-banner--editor { flex-wrap: wrap; }
+    .domain-banner--editor .domain-banner-status { flex: 1 0 auto; }
+    .domain-banner--editor .domain-banner-cta { flex-basis: 100%; }
+  }
+  /* ─────────────────────────────────────────────
+     TAB PANELS — show/hide within Style drawer
+     ───────────────────────────────────────────── */
+
+  .de-tab-panel { display: none; }
+  .de-tab-panel.is-active { display: block; }
+  /* ─────────────────────────────────────────────
+     SECTION HEADING (e.g. "Background Color")
+     Figma: 18px/500, pt-24 pb-12 px-16
+     ───────────────────────────────────────────── */
+
+  .de-section-heading {
+    padding: var(--jui-layout-padding-l) 0 var(--jui-layout-padding-s);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--jui-color-typography-gray-on-light-default);
+    margin: 0;
+  }
+  /* ─────────────────────────────────────────────
+     COLOR SWATCHES — Figma 7768:52220
+     6 swatches in a row (4 + divider + 2), each 64px tall.
+     ───────────────────────────────────────────── */
+
+  .de-color-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--jui-layout-gap-s);
+  }
+  .de-color-swatch {
+    flex: 1 1 0;
+    height: 64px;
+    padding: 2px;
+    border: 1px solid var(--jui-color-gray-100);
+    border-radius: var(--jui-style-radius-m);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    font-family: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .de-color-swatch.is-active {
+    border: 2px solid var(--jui-color-blue-400);
+  }
+  .de-color-swatch-inner {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border-radius: 6px;
+    border: 1px solid var(--jui-color-gray-300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .de-color-swatch-inner svg {
+    opacity: 0;
+    width: 16px;
+    height: 16px;
+  }
+  .de-color-swatch.is-active .de-color-swatch-inner svg {
+    opacity: 1;
+  }
+  .de-color-divider {
+    width: 1px;
+    height: 40px;
+    background: var(--jui-color-gray-100);
+    flex-shrink: 0;
+  }
+  /* ─────────────────────────────────────────────
+     FONT PICKER — horizontal scroll (Figma 7537:22479)
+     Cards: 128px wide, Aa preview, font name label.
+     ───────────────────────────────────────────── */
+
+  .de-font-scroll {
+    display: flex;
+    gap: var(--jui-layout-gap-s);
+    padding: var(--jui-layout-padding-m) 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .de-font-card {
+    flex: 0 0 auto;
+    width: 128px;
+    min-width: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--jui-color-gray-200);
+    border-radius: var(--jui-style-radius-m);
+    cursor: pointer;
+    background: none;
+    font-family: inherit;
+    transition: border-color 0.12s ease;
+    position: relative;
+  }
+  .de-font-card.is-active {
+    border: 2px solid var(--jui-color-blue-400);
+  }
+  .de-font-card-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+    color: var(--jui-color-actions-primary-rest);
+    opacity: 0;
+  }
+  .de-font-card.is-active .de-font-card-check {
+    opacity: 1;
+  }
+  .de-font-card-preview {
+    font-size: 28px;
+    letter-spacing: 0.56px;
+    line-height: 1;
+    padding: 24px 8px 8px;
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .de-font-card-name {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.24px;
+    color: var(--jui-color-typography-gray-on-light-default);
+    padding-bottom: 24px;
+  }
+  /* ─────────────────────────────────────────────
+     SHAPE PICKER — 3 options (Figma 7537:22581)
+     Squared / Rounded / Pill button shapes.
+     ───────────────────────────────────────────── */
+
+  /* The one commit in the view, with the 24 that separates a group from the
+     next thing rather than the 8 that holds a group together. */
+  #panel-view-brand > .btn { margin-top: var(--jui-layout-gap-l); }
+  /* Full width is the phone's answer, where the drawer is the width of the
+     hand's reach and a button narrower than it has no edge to aim at. On a
+     wide screen the column is 556 across, and a 556px bar reads as the
+     page's own footer rather than as the end of one view. It takes its
+     label's width and sits at the end of the column, which is where every
+     other commit in this product sits. The panel is a flex column, so the
+     stretch it had was align-items doing it rather than a width. */
+  @media (min-width: 768px) {
+    #panel-view-brand > .btn {
+      align-self: flex-end;
+      width: auto;
+      /* The system's buttons are full-width bars and carry no horizontal
+         padding, because at 100% there is nothing for padding to do. Taking
+         the width away exposes that: the label sat on both edges. 24 is the
+         inset the subtle button already uses. */
+      padding: 0 var(--jui-layout-padding-l);
+    }
+  }
+
+  /* No padding of its own. The panel already spaces a section title from
+     its controls (8) and one section from the next (8 + a 24 margin on the
+     title), and 16 on top of that put the shape cards 24 below their title
+     where every other section's controls sit 8 below theirs — the one
+     heading on the screen that looked detached from the thing it named.
+     An override further up tried to say this and lost: both rules sat
+     outside a media query, and this one is later in the file. */
+  .de-shape-row {
+    display: flex;
+    gap: var(--jui-layout-gap-s);
+  }
+  .de-shape-card {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jui-layout-padding-m);
+    padding: 0;
+    min-width: 80px;
+    border: 1px solid var(--jui-color-gray-200);
+    border-radius: var(--jui-style-radius-m);
+    cursor: pointer;
+    background: none;
+    font-family: inherit;
+    transition: border-color 0.12s ease;
+    position: relative;
+  }
+  .de-shape-card.is-active {
+    border: 2px solid var(--jui-color-blue-400);
+  }
+  .de-shape-card-check {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    color: var(--jui-color-actions-primary-rest);
+    opacity: 0;
+  }
+  .de-shape-card.is-active .de-shape-card-check {
+    opacity: 1;
+  }
+  .de-shape-thumb {
+    width: 56px;
+    height: 24px;
+    border: 2px solid var(--jui-color-gray-400);
+    margin-top: 24px;
+  }
+  .de-shape-card.is-active .de-shape-thumb {
+    border-color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .de-shape-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.24px;
+    color: var(--jui-color-gray-400);
+    padding-bottom: var(--jui-layout-padding-s);
+    text-align: center;
+  }
+  .de-shape-card.is-active .de-shape-label {
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  /* ─────────────────────────────────────────────
+     INFO NOTICE — Figma 7796:53536
+     "Your website and flows share these styles"
+     ───────────────────────────────────────────── */
+
+  .de-info-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-s);
+    padding: var(--jui-layout-padding-s);
+    background: var(--jui-color-gray-10);
+    border: 1px solid var(--jui-color-gray-50);
+    border-radius: var(--jui-style-radius-m);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+    font-size: var(--jui-typography-body-small-regular-size);
+    font-weight: var(--jui-typography-body-small-regular-weight);
+    line-height: var(--jui-typography-body-small-regular-lh);
+  }
+  .de-info-notice svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  /* ─────────────────────────────────────────────
+     LAYOUT GRID — 2×2 card picker
+     ───────────────────────────────────────────── */
+
+  .layout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: var(--jui-layout-gap-s);
+  }
+  /* The same card the fonts and the shapes use: no padding of its own, the
+     room made by the thumb's top margin and the label's bottom padding, and
+     the label at the same size and tracking. Three pickers in one panel
+     were three different cards. */
+  .layout-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--jui-color-gray-200);
+    border-radius: var(--jui-style-radius-m);
+    cursor: pointer;
+    background: none;
+    font-family: inherit;
+    text-align: center;
+    transition: border-color 0.12s ease;
+    position: relative;
+  }
+  /* Selected is said the way the fonts and the shapes say it: the border
+     thickens onto the accent and a check appears in the corner. This card
+     used to say it with a pale blue-100 edge over a tinted ground — a
+     different answer to the same question, two sections apart, and the
+     weaker of the two: against the panel it read as a card that happened
+     to be shaded rather than the one that is on. */
+  .layout-card.is-active {
+    border: 2px solid var(--jui-color-blue-400);
+  }
+  .layout-card-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+    color: var(--jui-color-actions-primary-rest);
+    opacity: 0;
+  }
+  .layout-card.is-active .layout-card-check {
+    opacity: 1;
+  }
+  /* The thumb draws the header it makes, and it is most of the card. A
+     68px drawing centred in a 250px card was a stamp in a field: the thing
+     being chosen took up a tenth of the thing you press, and two
+     arrangements that differ by where one block sits were indistinguishable
+     at that size. */
+  /* A whole page, not a header. A 3:2 crop showed the arrangement and
+     nothing underneath it, so every layout looked like a different hat on
+     the same invisible body — and what the seller is choosing is what the
+     page looks like, buttons and all. */
+  .layout-card-thumb {
+    display: block;
+    width: 64px;
+    aspect-ratio: 64 / 114;
+    margin-top: 24px;
+    overflow: hidden;
+    background: var(--jui-color-background-gray-canvas);
+    border-radius: var(--jui-style-radius-8);
+  }
+  .layout-card-thumb svg { display: block; width: 100%; height: 100%; }
+  /* The picture is the thing being placed, so it reads darkest; the words
+     lighter; the bands and fields lighter still. Selected, the picture
+     darkens to full ink — the same move .de-shape-thumb makes, so the
+     drawing says which is on without leaning on the border alone. */
+  .layout-card-thumb .lt-pic { fill: var(--jui-color-gray-400); }
+  .layout-card-thumb .lt-line { fill: var(--jui-color-gray-300); }
+  .layout-card-thumb .lt-band { fill: var(--jui-color-gray-200); }
+  .layout-card-thumb .lt-field { fill: var(--jui-color-gray-50); }
+  .layout-card-thumb .lt-bar { fill: var(--jui-color-gray-200); }
+  .layout-card-thumb .lt-faint { opacity: 0.6; }
+  .layout-card.is-active .lt-pic { fill: var(--jui-color-typography-gray-on-light-default); }
+
+  /* The paid four say so. A drawing cannot carry a price. */
+  /* ── What a paid layout costs, as a mark rather than a word ──
+     PRO was our packaging read back to the seller: it names the plan's
+     marketing name and not the thing or the price, and it is a word in a
+     row of pictures. The crown is the one mark this product has already
+     taught — tier 1 in kb/interaction-patterns/upgrade-triggers.md, always
+     decorative-upgrade, always 16px — and it is the same crown over the
+     preview and on Get pro layout, so a seller meets one sign for one idea
+     three times on this screen.
+
+     Top left, opposite the check. The two are the card's two statements —
+     this one costs, and this one is on — and they are about different
+     things, so they do not share a corner. The card is relative; both are
+     absolute 8 in from their own edge. */
+  .layout-card-crown {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 16px;
+    height: 16px;
+    color: var(--jui-color-decorative-upgrade);
+  }
+  /* The name under the drawing. The tag used to sit here beside it, and
+     before that it floated in the card's top corner. */
+  .layout-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jui-layout-gap-xxs);
+    padding: var(--jui-layout-padding-m) 0 24px;
+  }
+  /* One hover for the three pickers. The font and shape cards declared a
+     border-color transition and never had a rule to drive it; the layout
+     card had the rule and the other two did not. Cards that look alike
+     should answer the pointer alike. :not(.is-active) so hovering the
+     chosen one does not pull its border back off the accent. */
+  .de-font-card:not(.is-active):hover,
+  .de-shape-card:not(.is-active):hover,
+  .layout-card:not(.is-active):hover {
+    border-color: var(--jui-color-gray-300);
+  }
+  /* .de-font-card-name's figures exactly. */
+  .layout-card-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.24px;
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  /* ═══════════════════════════════════════════════
+     DESKTOP EDITING PANEL — companion rail (Figma 16080:20140)
+     Visible ≥768px only. Mobile keeps footer pills + bottom drawers.
+     ═══════════════════════════════════════════════ */
+
+  @media (max-width: 767px) {
+    .de-panel { display: none; }
+  }
+  @media (min-width: 768px) {
+    /* Editing panel takes half the screen; preview takes the other half.
+       Both .shell-working-area (flex:1) and .de-panel (flex:1) split 50/50. */
+    .de-panel { flex: 1 1 0; width: auto; }
+    /* The panel supplies its own header + tab controls, so the global
+       app header and the mobile footer/drawers are redundant on desktop. */
+    .shell-header { display: none; }
+    /* Working area shows a centered phone-shaped preview */
+    .de-stage { padding: var(--jui-layout-padding-l) 0; }
+    .de-iframe-wrapper { max-width: 320px; margin: 0 auto; }
+  }
+  /* ── Background colour card — lavender wrapper (Figma 7768:52220 desktop) ── */
+  .de-bg-card {
+    background: var(--jui-color-blue-10);
+    border: 1px solid var(--jui-color-gray-10);
+    border-radius: var(--jui-style-radius-12);
+    padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-xxs) 0;
+    overflow: hidden;
+  }
+  .de-bg-card-body {
+    background: var(--jui-color-background-gray-light);
+    border-radius: var(--jui-style-radius-8);
+    padding: var(--jui-layout-padding-m);
+  }
+  .de-bg-swatches {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-s);
+  }
+  .de-bg-swatch {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 2px;
+    border: 1px solid var(--jui-color-gray-100);
+    border-radius: var(--jui-style-radius-8);
+    background: none;
+    cursor: pointer;
+    transition: border-color 0.12s ease;
+  }
+  .de-bg-swatch.is-active {
+    border: 2px solid var(--jui-color-blue-400);
+    padding: 1px;
+  }
+  .de-bg-swatch-inner {
+    width: 100%;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--jui-color-gray-300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .de-bg-swatch-inner svg { opacity: 0; width: 16px; height: 16px; }
+  .de-bg-swatch.is-active .de-bg-swatch-inner svg { opacity: 1; }
+  .de-bg-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--jui-color-gray-100);
+    flex-shrink: 0;
+  }
+  /* "EDIT BRAND COLORS" row inside the lavender card */
+  .de-bg-card-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+  .de-bg-card-link-label {
+    font-size: var(--jui-typography-label-small-size);
+    font-weight: var(--jui-typography-label-small-weight);
+    letter-spacing: var(--jui-typography-label-small-ls);
+    line-height: var(--jui-typography-label-small-lh);
+    text-transform: uppercase;
+    color: var(--jui-color-actions-primary-rest);
+  }
+  .de-bg-card-link svg {
+    width: 16px;
+    height: 16px;
+    color: var(--jui-color-actions-primary-rest);
+    flex-shrink: 0;
+  }
+  /* ── Font grid — wrapping cards (reuses .de-font-card internals) ── */
+  .de-font-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jui-layout-gap-s);
+  }
+  .de-font-grid .de-font-card {
+    width: auto;
+    flex: 1 1 124px;
+    min-width: 124px;
+  }
+  /* ─── The editor inside the shell ───
+     .app-shell is a 100vh column, which is right when the editor is the
+     whole page and wrong now that it is one of three. It becomes the
+     working area's only child instead. */
+  .ia-main > .app-shell {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ─── The bar at the top of the editor ───
+     Three things, left to right: what you are editing, the address of the
+     page you are editing, and the way to send it to someone. The frame's
+     own bar carried a switch and Done; Done has nowhere to go back to now,
+     so the slot it held is where the address and Share live.
+     48 rather than the frame's desktop 32, because the address is a 32px
+     control and the bar has to hold it with air around it. */
+  .ia-main .setup-split-header {
+    gap: var(--jui-layout-gap-m);
+    min-height: var(--jui-layout-dimension-m);
+  }
+
+  /* The frame floats this bar over the edit column only, at half the row's
+     width, because everything it carried belonged to that column: which
+     panel you are in, and the button that closed it. Two of its three
+     occupants are now about the page as a whole — its address, and sending
+     it — so it spans the row and sits in the flow above both halves, which
+     is where a browser puts an address and where this one is read as one.
+     The 24 at the ends is the gutter the columns under it already use. */
+  @media (min-width: 768px) {
+    .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-header {
+      position: static;
+      width: auto;
+      min-height: var(--jui-layout-dimension-m);
+      padding: 0 var(--layout-spacing-lg);
+    }
+  }
+
+  /* The address, drawn as the address bar it is. Same fill, radius and
+     type the dashboard's own link container used — this is that component
+     moved, not a new one. */
+  .bp-address {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-xs);
+    flex: 0 1 380px;
+    min-width: 0;
+    height: var(--jui-layout-dimension-s);
+    padding: 0 var(--jui-layout-padding-xxs) 0 var(--jui-layout-padding-s);
+    border-radius: var(--jui-style-radius-s);
+    background: var(--jui-color-background-gray-canvas);
+  }
+  .bp-address > jimdo-icon svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+  .bp-address-text {
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    letter-spacing: var(--jui-typography-link-small-ls);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  /* Says it worked, in the place the thing it copied is. A toast for a copy
+     is a second surface for a fact that fits in the control. */
+  .bp-address[data-copied="true"] .bp-address-text { color: var(--jui-color-typography-positive-on-light); }
+
+  /* Content-width, because the bar is a row and not a column. */
+  /* primitive-override */
+  .ia-main .setup-split-header .btn-primary { width: auto; padding: 0 var(--jui-layout-padding-m); }
+
+  /* ─── The page's own report, at the head of the column it is about ───
+     It was under the phone to start with, which is where the dashboard
+     card had it. That fails on a phone: the preview is behind the drawer
+     there, so the one number a seller actually comes back for would have
+     been the one they could not reach. At the top of the list it is visible
+     at every width, and it lands directly above the per-row counts — which
+     is also what teaches that those numbers are clicks. */
+  .bp-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-xs);
+    flex-shrink: 0;
+    padding: 0 var(--jui-layout-padding-xs);
+  }
+  .bp-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--jui-layout-gap-xs);
+    margin: 0;
+    font-size: var(--jui-typography-body-small-regular-size);
+    font-weight: var(--jui-typography-body-small-regular-weight);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+  .bp-counts strong {
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  /* A separator, not a word — it would be read out as "dot" between two
+     numbers. The same middot the dashboard card used. */
+  .bp-counts-sep { color: var(--jui-color-gray-300); }
+  /* Why a day-old page reads nothing. Views are recomputed once a day
+     (technical-constraints/statistics.md STAT-001), and the screen that
+     does not say so is the screen a seller reads as broken at the one
+     moment they are most motivated.
+
+     Its own line rather than a third item in the row: it is a footnote
+     about the two numbers, not a third number, and in the row it wrapped
+     behind a separator that then dangled at the end of the line above. */
+  .bp-counts-note {
+    width: 100%;
+    margin: 0;
+    color: var(--jui-color-typography-gray-on-light-subdued);
+    font-size: var(--jui-typography-body-small-regular-size);
+    line-height: var(--jui-typography-body-small-regular-lh);
+  }
+
+  /* ─── Companion's panel ─── */
+  .cp-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jui-layout-gap-s);
+    padding: var(--jui-layout-padding-m);
+    border: 1px solid var(--jui-color-stroke-gray-default);
+    border-radius: var(--jui-style-radius-12);
+    background: var(--jui-color-background-gray-light);
+  }
+  .cp-eyebrow {
+    align-self: flex-start;
+    padding: 0 var(--jui-layout-padding-xs);
+    border-radius: var(--jui-style-radius-xs);
+    background: var(--jui-color-background-primary-light);
+    color: var(--jui-color-typography-primary-on-light);
+    font-size: var(--jui-typography-label-small-size);
+    font-weight: var(--jui-typography-label-small-weight);
+    letter-spacing: var(--jui-typography-label-small-ls);
+    line-height: var(--jui-typography-label-small-lh);
+    text-transform: uppercase;
+  }
+  .cp-title {
+    margin: 0;
+    font-size: var(--jui-typography-sub-headline-small-size);
+    font-weight: var(--jui-typography-sub-headline-small-weight);
+    line-height: var(--jui-typography-sub-headline-small-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .cp-body {
+    margin: 0;
+    font-size: var(--jui-typography-body-small-regular-size);
+    font-weight: var(--jui-typography-body-small-regular-weight);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .cp-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-xs);
+  }
+  /* primitive-override */
+  .cp-actions .btn-secondary,
+  .cp-actions .btn-subtle {
+    width: auto;
+    height: var(--jui-layout-dimension-s);
+    padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
+    font-size: var(--jui-typography-body-small-medium-size);
+  }
+  .cp-ask {
+    width: 100%;
+    margin-top: var(--jui-layout-gap-m);
+    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
+    border: 1px solid var(--jui-color-stroke-gray-default);
+    border-radius: var(--jui-style-radius-s);
+    background: var(--jui-color-background-gray-canvas);
+    font-family: inherit;
+    font-size: var(--jui-typography-body-small-regular-size);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+    text-align: left;
+    cursor: pointer;
+  }
+  .cp-ask:hover { border-color: var(--jui-color-stroke-primary-actionable); }
+
+  /* ─── Below the dock ───
+     @jimdo/ia docks the Companion from 1400 and floats it as a card under
+     that. This screen docks it from 1200 instead, and says why in the
+     annotations: the dock is the subject of the screen, and 1200 is the
+     only desktop width the workbench and the funnel simulator capture. The
+     floating card and the bottom sheet below 1200 are upstream's. */
+  /* The "Preview" tag goes. It earned its place on a setup step, where the
+     phone was a thing being built and the column beside it was the question
+     — without the label the page was a picture with no name. Here the bar
+     above says the page's address, the phone under it is that page, and the
+     tag sits on top of a narrower stage than the step gives it, landing on
+     the artifact rather than beside it. */
+  .ia-main .setup-preview-tag { display: none; }
+
+  @media (max-width: 1199px) {
+    .bp-address { flex: 0 1 260px; }
+  }
+
+  /* On a phone the bar holds the switch and Share and nothing else. The
+     address is 28 characters against a 360px row that already carries two
+     controls, and it had been truncated to four of them — a URL you cannot
+     read is not an address, it is an ornament. Share is where a phone goes
+     to get the link anyway. */
+  @media (max-width: 767px) {
+    .bp-address { display: none; }
+  }
+</style>
+</head>
+<body class="app-shell ia-shell" data-rail="collapsed" data-companion="open">
+
+  <!-- Below 768 the rail is a drawer, so there has to be a bar to open it
+       from — @jimdo/ia's CollapsibleMobileTopBar, 64 tall with the mark at
+       the left and a 40px menu button at the right. -->
+  <div class="ia-topbar">
+    <svg class="ia-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Jimdo">
+      <rect width="32" height="32" rx="8" fill="var(--jui-color-blue-800)"/>
+      <path d="M22.4504 7.08011H17.9774L17.9788 17.9123C17.9788 19.6385 16.5795 21.0392 14.8519 21.0392C13.1256 21.0392 11.7249 19.6399 11.7249 17.9123H7.25195C7.25195 22.1089 10.6539 25.5122 14.8519 25.5122C19.0485 25.5122 22.4517 22.1103 22.4517 17.9123L22.4504 7.08011Z" fill="var(--jui-color-gray-white)"/>
+    </svg>
+    <button type="button" class="ia-topbar-menu" id="railMenu" aria-label="Menu" aria-controls="iaRail" data-no-phrase>
+      <jimdo-icon name="menu-01"></jimdo-icon>
+    </button>
+  </div>
+
+  <jimdo-rail active="flows-bio" expanded="flows" email="clara@clara-and-stone.de" initials="CS"></jimdo-rail>
+
+  <main class="ia-main">
+
+  <div class="app-shell app-shell-setup-split" id="shell" data-drawer="default" data-mode="editor" data-layout="step">
+
+    <!-- Figma 17631:1736 .stepTopBar, carrying what the dashboard card used
+         to — see the Links tab for the whole of that reasoning. Done is gone
+         for the same reason there is no dashboard to return to. -->
+    <div class="setup-split-header"
+      data-inspect-label="Editor Top Bar — what you are editing · the address · Share"
+      data-inspect-tokens='[{"prop":"height","figma":"17631:1736","value":"56px (mobile) / 48px (desktop — the frame says 32, raised to hold a 32px address control)"},{"prop":"padding","figma":"$jui-layout-padding-xs / $jui-layout-padding-s","css":"--jui-layout-padding-xs","value":"8px, 12px right"}]'>
+
+      <!-- One switch for the two things you can edit about a page: what is on
+           it, and what it looks like. The design editor's own Style and Layout
+           headings live down in its panel, so the two never stack. -->
+      <div class="seg-control seg-control--header" role="tablist" aria-label="What to edit"
+        data-inspect-label="Segmented Control — what to edit"
+        data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-gray-dark","css":"--jui-color-background-gray-dark","value":"#f8f8f8"},{"prop":"border-radius","figma":"$jui-style-radius-m","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","figma":"$jui-layout-padding-xxs","css":"--jui-layout-padding-xxs","value":"4px"},{"prop":"item","figma":"Secondary / Subtle, Size=Small","css":"--jui-layout-dimension-s","value":"32px, radius 8"}]'>
+        <button type="button" class="seg-control-item" role="tab" aria-selected="false" aria-pressed="false"
+          data-nav-to="flows/bio-page-home.html" data-nav-screen-id="scr-492"
+          data-inspect-phrase="biopage.editor.links"><span>Links</span></button>
+        <button type="button" class="seg-control-item active" role="tab" aria-selected="true" aria-pressed="true"
+          data-inspect-phrase="biopage.editor.design"><span>Design</span></button>
+      </div>
+
+      <!-- The address and the way to send it, the same pair the Links tab
+           carries, because they are about the page and not about which
+           editor is open. -->
+      <div class="bp-address" id="pageAddress"
+        data-inspect-label="Address — @jimdo/ia LinkContainer, moved off the dashboard card">
+        <jimdo-icon name="link-square-02"></jimdo-icon>
+        <button type="button" class="bp-address-text" id="pageAddressCopy" data-no-phrase
+          aria-label="Copy the address of your page">claranstone.jimdosite.com/bio</button>
+        <a class="icon-btn-sm subtle" href="#" target="_blank" rel="noopener"
+          aria-label="Open your page in a new tab" data-no-phrase><jimdo-icon name="open-external"></jimdo-icon></a>
+      </div>
+
+      <!-- ── The one paid thing on this screen ──
+           Done used to carry this: pick a PRO layout and the finish button
+           became "Get pro layout". With Done gone the offer needs its own
+           control rather than borrowing one, so it is a button that is not
+           there until a paid layout is picked. The crown over the preview
+           opens the same dialog — one is on the thing, one is in the bar. -->
+      <button type="button" class="btn btn-secondary btn-sm btn-upgrade" data-done hidden
+        data-inspect-label="Upgrade trigger — shown only while a paid layout is picked"
+        data-inspect-phrase="flows.designEditor.layout.upgrade.cta">Get pro layout</button>
+
+      <button type="button" class="btn btn-primary btn-sm" data-share
+        data-inspect-label="Primary Button — Share, Size=Small"
+        data-inspect-phrase="linkContainer.shareCta"
+        data-nav-to="flows/onboarding-share.html?from=dashboard" data-nav-screen-id="scr-030">Share</button>
+    </div>
+
+    <div class="setup-split-main">
+
+      <div class="setup-split-preview">
+        <div class="setup-preview-panel">
+          <span class="setup-preview-tag" data-no-phrase>Preview</span>
+          <div class="bp-stage">
+            <div class="bp-frame">
+              <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=42c7b55"></iframe>
+            </div>
+            <!-- On the stage rather than inside the frame: the frame is
+                 scaled to fit, and a mark inside it would shrink with the
+                 phone. The frame's top-left and the stage's are the same
+                 point, so 12px in from here is 12px inside the picture at
+                 any scale.
+
+                 A button, not a mark. It is sitting on the one thing that
+                 raised the question — the page wearing the paid layout —
+                 and a seller who looks at a crown and wonders what it means
+                 should be able to ask it rather than hunt for the control
+                 that answers. The same words as Done, because it is the same
+                 offer: same feature, same words, every tier. -->
+            <button type="button" class="preview-pro-mark" id="previewProMark" hidden
+              data-inspect-label="Pro layout — trigger over the preview"
+              data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-upgrade-light","css":"--jui-color-background-upgrade-light","value":"#fcecff"},{"prop":"color","figma":"$jui-color-typography-upgrade-on-light","css":"--jui-color-typography-upgrade-on-light","value":"#4e0079"}]'
+              data-inspect-phrase="flows.designEditor.layout.upgrade.cta"
+              aria-label="Get pro layout"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-split-form">
+
+        <button class="setup-drawer-grip" id="grip" aria-label="Resize the panel" data-no-phrase>
+          <span class="setup-drawer-grip-shape"></span>
+        </button>
+
+        <!-- Outside the scrolling list, like the links tab's. Expanded, the
+           drawer covers the page it is about, so it has to say which of the
+           two the seller is in; out here it also lands on the top edge of
+           the preview panel, so switching tabs does not move the title. -->
+
+        <!-- No page title. The segmented control above already says Design,
+             and a heading under it that says the same thing in bigger type
+             is the switch repeating itself — the links editor dropped its
+             own for the same reason. -->
+
+        <!-- --scroll, because this panel holds a list: without it the drawer
+             clipped everything past its own height on a phone. -->
+        <div class="setup-split-fields setup-split-fields--scroll">
+
+          <!-- No tabs in here. The bar above already carries one, and a
+               segmented control inside the panel a segmented control switches
+               makes the seller ask which of the two they are reading. The
+               links editor settled this for itself: "Buttons, quick actions
+               and social used to be three tabs, which made one page look like
+               three collections and hid two thirds of it at any moment."
+               Style and Layout are four headings between them, so they fit in
+               one scroll the way that list does — and the thing you came to
+               change is now always on screen rather than behind a 50/50
+               guess. -->
+          <div id="panel-view-style" class="de-panel-view is-active">
+
+            <p class="edit-section-title" data-inspect-phrase="flows.designEditor.backgroundColor">Background colour</p>
+            <div class="de-bg-card">
+              <div class="de-bg-card-body">
+                <div class="de-bg-swatches">
+                  <!-- The seller's four first, then the rule, then the two
+                       every page has whatever the brand is. The brand colours
+                       lead because they are the answer to "what colour is my
+                       page" — white and black are the fallback for when the
+                       answer is none of them, and a fallback reads as one by
+                       sitting after the rule rather than before it.
+
+                       Four is the set production makes editable: MainColor,
+                       SecondaryColor, Shade1, Shade2 — white and black are
+                       the two it leaves out, which is why they are the two
+                       outside the rule here.
+
+                       This template's palette is black and white, so that is
+                       what the four hold. Nothing invented: a page whose
+                       brand we have not read yet does not get a blue. Main is
+                       black and Main is the ground on arrival — the default
+                       background is a brand colour here, it just happens to
+                       be the same black the fallback offers. -->
+                  <button type="button" class="de-bg-swatch is-active" onclick="selectBgSwatch(this)" data-brand="main" aria-label="Main brand colour as background">
+                    <div class="de-bg-swatch-inner" style="background: #000000;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                  <button type="button" class="de-bg-swatch" onclick="selectBgSwatch(this)" data-brand="secondary" aria-label="Secondary brand colour as background">
+                    <div class="de-bg-swatch-inner" style="background: #ffffff;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                  <button type="button" class="de-bg-swatch" onclick="selectBgSwatch(this)" data-brand="shade1" aria-label="First brand shade as background">
+                    <div class="de-bg-swatch-inner" style="background: #ffffff;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                  <button type="button" class="de-bg-swatch" onclick="selectBgSwatch(this)" data-brand="shade2" aria-label="Second brand shade as background">
+                    <div class="de-bg-swatch-inner" style="background: #000000;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                  <div class="de-bg-divider"></div>
+                  <button type="button" class="de-bg-swatch" onclick="selectBgSwatch(this)" aria-label="White background">
+                    <div class="de-bg-swatch-inner" style="background: #ffffff;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                  <button type="button" class="de-bg-swatch" onclick="selectBgSwatch(this)" aria-label="Black background">
+                    <div class="de-bg-swatch-inner" style="background: #000000;">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                    </div>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="de-bg-card-link" id="brandEditOpen" aria-haspopup="dialog" aria-label="Edit brand colors">
+                <span class="de-bg-card-link-label" data-inspect-phrase="flows.designEditor.editBrandColors">Edit brand colors</span>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+              </button>
+            </div>
+
+            <p class="edit-section-title" data-inspect-phrase="flows.designEditor.buttonShape">Button shape</p>
+            <div class="de-shape-row">
+              <button type="button" class="de-shape-card is-active" onclick="selectShapeCard(this)" data-inspect-phrase="flows.designEditor.squared">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-shape-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <div class="de-shape-thumb" style="border-radius: 0;"></div>
+                <span class="de-shape-label">Squared</span>
+              </button>
+              <button type="button" class="de-shape-card" onclick="selectShapeCard(this)" data-inspect-phrase="flows.designEditor.rounded">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-shape-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <div class="de-shape-thumb" style="border-radius: 8px;"></div>
+                <span class="de-shape-label">Rounded</span>
+              </button>
+              <button type="button" class="de-shape-card" onclick="selectShapeCard(this)" data-inspect-phrase="flows.designEditor.pill">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-shape-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <div class="de-shape-thumb" style="border-radius: 12px;"></div>
+                <span class="de-shape-label">Pill</span>
+              </button>
+            </div>
+
+            <div class="de-panel-heading-row">
+              <p class="edit-section-title" data-inspect-phrase="flows.designEditor.fontPairing">Font</p>
+              <button type="button" class="de-panel-link" data-inspect-phrase="flows.designEditor.editFontPairings">Edit pairing</button>
+            </div>
+            <div class="de-font-grid">
+              <button type="button" class="de-font-card is-active" onclick="selectFontCard(this)" data-inspect-phrase="flows.designEditor.aaSofiaSans">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-font-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="de-font-card-preview" style="font-family: 'Sofia Sans', sans-serif; font-weight: 700;">Aa</span>
+                <span class="de-font-card-name">Sofia Sans</span>
+              </button>
+              <button type="button" class="de-font-card" onclick="selectFontCard(this)" data-inspect-phrase="flows.designEditor.aaPlayfair">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-font-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="de-font-card-preview" style="font-family: 'Playfair Display', serif; font-weight: 500;">Aa</span>
+                <span class="de-font-card-name">Playfair</span>
+              </button>
+              <button type="button" class="de-font-card" onclick="selectFontCard(this)" data-inspect-phrase="flows.designEditor.aaPoppins">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-font-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="de-font-card-preview" style="font-family: 'Poppins', sans-serif; font-weight: 500;">Aa</span>
+                <span class="de-font-card-name">Poppins</span>
+              </button>
+              <button type="button" class="de-font-card" onclick="selectFontCard(this)" data-inspect-phrase="flows.designEditor.aaDmSans">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="de-font-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="de-font-card-preview" style="font-family: 'DM Sans', sans-serif; font-weight: 500;">Aa</span>
+                <span class="de-font-card-name">DM Sans</span>
+              </button>
+            </div>
+          </div>
+
+
+          <!-- ── Brand colours, as a view rather than a dialog ──
+               It was a modal, and a modal is the wrong surface for this: it
+               covers the preview, which is the only thing that can answer the
+               question the seller is asking while they drag. Here the rest of
+               the panel steps aside and the preview stays where it is, so the
+               page recolours under the pointer.
+
+               The chrome's own Done goes with the other options. There is one
+               thing to do in this view and one button to do it with. -->
+          <div id="panel-view-brand" class="de-panel-view">
+            <p class="edit-section-title" data-inspect-phrase="flows.designEditor.brand.title">Your brand colours</p>
+            <!-- The same swatch the background row uses, and for the same
+                 reason the links editor reuses its own rows: two controls
+                 that pick a colour from a strip should not be two designs.
+                 It brings its selected state with it — the blue ring and the
+                 tick — so the one being edited is marked the way the one in
+                 use is, and nothing here has to invent a second way to say
+                 "this one".
+
+                 No labels under them. Main, Second, Shade 1 and Shade 2 are
+                 our names for slots, not the seller's names for colours, and
+                 four words of taxonomy under four colours is a legend for a
+                 thing that needs none — you press the colour you want to
+                 change. -->
+            <div class="de-bg-swatches" id="brandSwatches" role="group" aria-label="Brand colours">
+              <button type="button" class="de-bg-swatch" data-brand="main" aria-label="Main brand colour">
+                <div class="de-bg-swatch-inner">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                </div>
+              </button>
+              <button type="button" class="de-bg-swatch" data-brand="secondary" aria-label="Second brand colour">
+                <div class="de-bg-swatch-inner">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                </div>
+              </button>
+              <button type="button" class="de-bg-swatch" data-brand="shade1" aria-label="First brand shade">
+                <div class="de-bg-swatch-inner">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                </div>
+              </button>
+              <button type="button" class="de-bg-swatch" data-brand="shade2" aria-label="Second brand shade">
+                <div class="de-bg-swatch-inner">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="var(--jui-color-actions-primary-rest)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                </div>
+              </button>
+            </div>
+            <div class="color-picker" id="brandPicker" hidden
+              data-inspect-label="Colour picker — ported from @jimdo/ui Inputs/ColorPicker"
+              data-inspect-tokens='[{"prop":"saturation","figma":"react-colorful","css":"height","value":"164px over a 24px hue bar"},{"prop":"pointer","figma":"@jimdo/ui override","css":"width","value":"20px"},{"prop":"hex field","figma":"@jimdo/ui","css":"height","value":"36px"},{"prop":"presets","figma":"@jimdo/ui","css":"grid-template-columns","value":"repeat(auto-fit, 32px)"}]'>
+              <div class="color-picker-well">
+                <div class="color-picker-area" id="brandArea" role="application" aria-label="Saturation and brightness">
+                  <span class="color-picker-pointer" id="brandAreaPointer"></span>
+                </div>
+                <div class="color-picker-hue" id="brandHue" role="application" aria-label="Hue">
+                  <span class="color-picker-pointer" id="brandHuePointer"></span>
+                </div>
+              </div>
+              <div class="color-picker-field">
+                <span class="color-picker-preview" id="brandPreview"></span>
+                <input type="text" class="color-picker-hex" id="brandHex" maxlength="7" spellcheck="false"
+                  data-no-phrase aria-label="Hex colour">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="brandDone"
+              data-inspect-label="Primary Button — confirm the palette"
+              data-inspect-phrase="flows.designEditor.brand.confirm">Update brand colours</button>
+          </div>
+
+          <!-- The fourth heading, not a second tab. -->
+          <div id="panel-view-layout" class="de-panel-view is-active">
+            <p class="edit-section-title" data-inspect-phrase="flows.designEditor.layout">Layout</p>
+            <!-- The eight the page can actually be, each drawn as the header
+                 it makes. The four cards here before were Centered, Left-
+                 aligned, Split and Minimal above empty thumbnails: names for
+                 arrangements the bio page does not have, over pictures of
+                 nothing. Picking one changed a border and nothing else.
+
+                 Four come with the plan and four are paid, which is the one
+                 thing a label has to say that a drawing cannot. -->
+            <div class="layout-grid">
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="stacked" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-pic" x="22" y="10" width="20" height="20" rx="5"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Stacked</span></span>              </button>
+              <button type="button" class="layout-card is-active" onclick="selectLayout(this)" data-layout="overlap" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-line" x="6" y="12" width="52" height="8" rx="3"/><rect class="lt-pic" x="22" y="17" width="20" height="20" rx="5"/><rect class="lt-line lt-faint" x="24" y="43" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Overlap</span></span>              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="fade" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-pic" x="0" y="0" width="64" height="32" rx="0"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Fade</span></span>              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="band" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-band" x="0" y="4" width="64" height="20" rx="0"/><rect class="lt-pic" x="24" y="14" width="16" height="16" rx="8"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Band</span></span>              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="aurora" data-pro="true" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><svg class="layout-card-crown" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Comes with Jimdo Start" role="img"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-field" x="0" y="0" width="64" height="114" rx="0"/><rect class="lt-pic" x="24" y="10" width="16" height="16" rx="8"/><rect class="lt-line" x="16" y="34" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="44" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Aurora</span></span>
+              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="marquee" data-pro="true" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><svg class="layout-card-crown" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Comes with Jimdo Start" role="img"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-band" x="0" y="10" width="64" height="14" rx="0"/><rect class="lt-pic" x="24" y="14" width="16" height="16" rx="8"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Marquee</span></span>
+              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="dots" data-pro="true" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><svg class="layout-card-crown" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Comes with Jimdo Start" role="img"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-field lt-dotted" x="0" y="0" width="64" height="114" rx="0"/><rect class="lt-pic" x="22" y="10" width="20" height="20" rx="5"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Dots</span></span>
+              </button>
+              <button type="button" class="layout-card" onclick="selectLayout(this)" data-layout="arch" data-pro="true" data-inspect-phrase="">
+                <svg stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" class="layout-card-check" viewBox="0 0 24 24" fill="none"><path d="M4.25 13.5L8.75 18L19.75 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><svg class="layout-card-crown" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Comes with Jimdo Start" role="img"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>
+                <span class="layout-card-thumb"><svg viewBox="0 0 64 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="lt-field" x="0" y="0" width="64" height="114" rx="0"/><path class="lt-pic" d="M24 32 V20 a8 8 0 0 1 16 0 V32 Z"/><rect class="lt-line" x="16" y="38" width="32" height="5" rx="2.5"/><rect class="lt-line lt-faint" x="24" y="48" width="16" height="3" rx="1.5"/><rect class="lt-bar" x="8" y="80" width="48" height="9" rx="4"/><rect class="lt-bar" x="8" y="93" width="48" height="9" rx="4"/></svg></span>
+                <span class="layout-card-foot"><span class="layout-card-label">Arch</span></span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- The foot of the column is gone with Done — see the Links tab.
+             The paid-layout offer that used to ride it is a button of its
+             own in the bar above, shown only while a paid layout is picked. -->
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  </main>
+
+  <!-- ─── The Companion, docked ───
+       The dashboard's lower half was a progress ring and a deck of
+       suggestions sitting under the page. The page is the whole screen now,
+       so the deck has nowhere under it to be — and it never belonged there
+       anyway: it is advice about what the seller is looking at, which is
+       what the rail beside the artifact is for (kb/interaction-patterns/
+       contextual-advisory-rail.md, decided 2026-06-11).
+
+       One card at a time, and the card names what Jimdo has seen before it
+       names what to do — the numbers on the left of this screen are the
+       evidence for the card on the right, which is the whole reason the two
+       are on one surface. -->
+  <jimdo-companion>
+    <div class="cp-card" data-inspect-label="Companion — one suggestion, grounded in this page's own numbers">
+      <span class="cp-eyebrow" data-inspect-phrase="suggestion.actionNeeded.eyebrow">Worth a look</span>
+      <p class="cp-title" data-inspect-phrase="">Your directions button is the quietest one</p>
+      <p class="cp-body" data-inspect-phrase="">Three people have pressed it this month, against eighteen on WhatsApp. If most of your classes happen at the studio, moving it above the fold is a two-second change. If they don't, it may not need to be on the page at all.</p>
+      <div class="cp-actions">
+        <button type="button" class="btn btn-subtle" data-inspect-phrase="">Not now</button>
+        <button type="button" class="btn btn-secondary" data-inspect-phrase="">Move it up</button>
+      </div>
+    </div>
+
+    <!-- The way in for anything the card did not think of. A field rather
+         than a button, because the seller's question is already a sentence
+         by the time they look over here. No destination: the conversation
+         it opens is a Core screen, and a data-nav-to across products is a
+         dead target in the Flows graph rather than a link. -->
+    <button type="button" class="cp-ask" data-inspect-phrase="companion.composer.placeholder">Ask about your page…</button>
+  </jimdo-companion>
+
+  <!-- ── The upgrade dialog ──
+       The four PRO layouts wore a tag and did nothing: pressing one applied
+       it, so the tag said a price the screen never asked for. They open this
+       instead — the same shape the domain offer uses on onboarding-name.html
+       and the five paid things on Edit links, so a seller meets one dialog
+       for every price in the product rather than one per screen.
+
+       Same copy rules: name the outcome, not the transaction and not our
+       feature name. The CTA goes to the pricing page. -->
+  <div class="sheet-backdrop" id="upgradeSheet" data-open="false" role="dialog" aria-modal="true" aria-labelledby="upgradeSheetTitle">
+    <div class="sheet sheet--compact">
+      <div class="sheet-body">
+        <span class="dialog-mark dialog-mark--upgrade dialog-mark--bare" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+        <div class="dialog-copy">
+          <p class="dialog-title" id="upgradeSheetTitle" data-inspect-phrase="flows.designEditor.layout.upgrade.title">Every layout for your page comes with Jimdo Start</p>
+          <p class="sheet-copy" data-inspect-phrase="flows.designEditor.layout.upgrade.copy">Aurora, Marquee, Dots and Arch change how your name and picture sit at the top. Your colours, buttons and font stay exactly as you set them.</p>
+        </div>
+        <div class="plan-line"
+          data-inspect-label="Plan line — the one price this trigger is about"
+          data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-upgrade-light","css":"--jui-color-background-upgrade-light","value":"#fcecff"},{"prop":"border","figma":"$jui-color-stroke-upgrade-on-light","css":"--jui-color-stroke-upgrade-on-light","value":"1px #e4b5ff"},{"prop":"padding","figma":"$jui-layout-padding-s","css":"--jui-layout-padding-s","value":"12px"}]'>
+          <span class="plan-line-head">
+            <span class="plan-line-label" data-inspect-phrase="paywall.plan.includedFrom">Included from</span>
+            <span class="plan-option-save" data-inspect-phrase="paywall.plan.pro.savings">Save 38%</span>
+          </span>
+          <span class="plan-line-name" data-inspect-phrase="paywall.plan.pro.name">Jimdo Start</span>
+          <span class="plan-line-price">
+            <span class="plan-line-amount" data-no-phrase>€11.50</span>
+            <span class="plan-line-period" data-inspect-phrase="paywall.plan.period">/month</span>
+            <s class="plan-option-was-amount" data-no-phrase>€18.50</s>
+          </span>
+          <ul class="plan-feature-list plan-line-features">
+            <li class="plan-feature"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><span data-inspect-phrase="flows.designEditor.layout.upgrade.f1">Every layout for your page</span></li>
+            <li class="plan-feature"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><span data-inspect-phrase="paywall.plan.pro.f6">Your own web address</span></li>
+            <li class="plan-feature"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><span data-inspect-phrase="upgrade.paid.feature1">Get booked for everything you offer</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="sheet-actions sheet-actions--end">
+        <button type="button" class="btn btn-subtle" id="upgradeSheetLater" data-inspect-phrase="suggestion.maybeLater">Maybe later</button>
+        <button type="button" class="btn btn-primary btn-upgrade" id="upgradeSheetGo"
+          data-nav-to="flows/paywall-domain.html?from=design-editor-onboarding"
+          data-nav-screen-id="scr-054"
+          data-inspect-phrase="paywall.pro.cta"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>Upgrade</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=42c7b55"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=42c7b55"></script>
+  <script type="module">
+    import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
+
+    /* What the controls in this panel have chosen. The state below used to
+       be a literal: every swatch, font and layout card toggled a border and
+       the phone beside them never moved, which made the whole editor a
+       picture of an editor. */
+    /* Black, because that is what the page already is. Opening Design is
+         not a decision about colour, and arriving here used to repaint the
+         page white before the seller had touched anything — the first thing
+         the editor did was undo their page. */
+    const design = { header: 'overlap', bg: '#0a0a0a', shape: 'rounded', font: 'Sofia Sans' };
+    window.__design = design;
+
+    const split = initSetupSplit({
+      state: () => ({
+        header: design.header,
+        bg: design.bg,
+        shape: design.shape,
+        font: design.font,
+        title: 'Clara and Stone',
+        subtitle: 'Yoga and mindfulness workshops for women',
+        image: 'photo',
+        contact: [{ id: 'whatsapp', on: true }, { id: 'email', on: true }],
+        links: 'default',
+        mainlink: 'My website',
+        address: { on: true, value: 'Elbe Einkaufszentrum' },
+        ghost: ['socials'],
+        offer: { on: false },
+      }),
+    });
+
+    /* The handlers are plain functions on window — they predate the module
+       and are called from onclick — so the bridge is explicit. */
+    window.__designSync = () => split.sync();
+  </script>
+  <script>
+
+/* ══════════════════════════════════════════
+   ARTIFACT ROUTING
+   ══════════════════════════════════════════ */
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var page = params.get('page') || 'flow-page';
+  var iframe = document.getElementById('de-iframe');
+  if (iframe) iframe.src = '../artifacts/' + page + '.html';
+
+  if (page === 'bio-page') {
+    document.querySelectorAll('.btn-primary.btn-sm[data-nav-to]').forEach(function (doneEl) {
+      doneEl.setAttribute('data-nav-to', 'flows/bio-page-preview.html');
+      doneEl.setAttribute('data-nav-display-url', 'ama-wellness.jimdo.site');
+      doneEl.setAttribute('data-nav-screen-id', 'scr-119');
+    });
+  }
+})();
+
+/* ══════════════════════════════════════════
+   DRAWER MANAGEMENT
+   Only one drawer can be open at a time.
+   Opening a drawer scales the preview to 0.5.
+   ══════════════════════════════════════════ */
+var activeDrawer = null;
+
+
+
+
+/* ══════════════════════════════════════════
+   STYLE TAB SWITCHING (Colors / Fonts / Shape)
+   ══════════════════════════════════════════ */
+function switchStyleTab(tabName, triggerEl) {
+  document.querySelectorAll('#style-drawer .seg-tab').forEach(function (t) {
+    t.classList.remove('is-active');
+    t.setAttribute('aria-selected', 'false');
+  });
+  triggerEl.classList.add('is-active');
+  triggerEl.setAttribute('aria-selected', 'true');
+
+  document.querySelectorAll('#style-drawer .de-tab-panel').forEach(function (p) {
+    p.classList.remove('is-active');
+  });
+  var panel = document.getElementById('panel-' + tabName);
+  if (panel) panel.classList.add('is-active');
+}
+
+/* ══════════════════════════════════════════
+   SELECTION HELPERS
+   ══════════════════════════════════════════ */
+function selectSwatch(el) {
+  el.closest('.de-color-row').querySelectorAll('.de-color-swatch').forEach(function (s) {
+    s.classList.remove('is-active');
+  });
+  el.classList.add('is-active');
+}
+
+function selectFontCard(el) {
+  el.closest('.de-font-scroll, .de-font-grid').querySelectorAll('.de-font-card').forEach(function (c) {
+    c.classList.remove('is-active');
+  });
+  el.classList.add('is-active');
+  /* The card's own name, so the list and the page cannot disagree. */
+  var name = el.querySelector('.de-font-card-name');
+  if (name && window.__design) {
+    window.__design.font = name.textContent.trim();
+    if (window.__designSync) window.__designSync();
+  }
+}
+
+function selectBgSwatch(el) {
+  el.closest('.de-bg-swatches').querySelectorAll('.de-bg-swatch').forEach(function (s) {
+    s.classList.remove('is-active');
+  });
+  el.classList.add('is-active');
+  /* The swatch's own colour, straight to the page. The artifact mixes every
+     surface, band and field from it and picks a readable ink against it, so
+     a brand colour we do not know yet works the day it arrives. */
+  var inner = el.querySelector('.de-bg-swatch-inner');
+  var picked = inner && inner.style.background;
+  if (picked && window.__design) {
+    window.__design.bg = picked;
+    if (window.__designSync) window.__designSync();
+  }
+}
+
+/* Desktop panel: Style | Layout view switch */
+
+function selectShapeCard(el) {
+  el.closest('.de-shape-row').querySelectorAll('.de-shape-card').forEach(function (c) {
+    c.classList.remove('is-active');
+  });
+  el.classList.add('is-active');
+  /* Read off the card's own label rather than a parallel list that can
+     disagree with it. */
+  var name = (el.textContent || '').trim().toLowerCase();
+  if (window.__design && /squared|rounded|pill/.test(name)) {
+    window.__design.shape = name.match(/squared|rounded|pill/)[0];
+    if (window.__designSync) window.__designSync();
+  }
+}
+
+function selectLayout(el) {
+  var grid = el.closest('.layout-grid');
+  if (!grid) return;
+  grid.querySelectorAll('.layout-card').forEach(function (card) {
+    card.classList.remove('is-active');
+  });
+  el.classList.add('is-active');
+  var id = el.getAttribute('data-layout');
+  if (id && window.__design) {
+    window.__design.header = id;
+    if (window.__designSync) window.__designSync();
+  }
+  syncProLayout();
+}
+
+/* ── A paid layout is shown, not withheld ──
+   The other paid things in this product refuse the press and explain
+   themselves in a dialog. A layout is the exception, because the only
+   question about a layout is what it looks like on your own page, and a
+   dialog describing it is a worse answer than the page itself. So the
+   seller picks it, sees it, and the price is said in two places that are
+   hard to miss and easy to leave: a crown over the preview, and the one
+   button that finishes the screen.
+
+   Done becomes the trigger rather than gaining a neighbour. There is
+   nothing to finish while the page carries something that is not paid
+   for, so a second button beside Done would be offering a choice that
+   does not exist. */
+function syncProLayout() {
+  var pro = !!document.querySelector('.layout-card.is-active[data-pro="true"]');
+  var mark = document.getElementById('previewProMark');
+  if (mark) mark.hidden = !pro;
+  /* The bar's offer is there or it is not. It used to be Done wearing a
+     different label, which made the one control that finished the screen
+     also the one that charged for something — and left a seller who had
+     tried a paid layout with no way to finish without being asked to pay.
+     As its own button it can simply be absent. */
+  document.querySelectorAll('[data-done]').forEach(function (btn) {
+    btn.hidden = !pro;
+    btn.innerHTML = PRO_CROWN + 'Get pro layout';
+  });
+}
+var PRO_CROWN = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>';
+
+/* ══ Brand colours ══════════════════════════════════════════════════════
+   Four colours, one picker, and the picker is the @jimdo/ui one rebuilt
+   rather than approximated: a saturation square over a hue bar and a hex
+   field with a preview beside it. The geometry is in components.css and
+   every number there came out of the installed package.
+
+   Without the ten presets the package ships. They are brand-agnostic
+   colours — a teal, a mustard, a plum — and offering them here is Jimdo
+   proposing a brand colour, which is the same thing as the invented palette
+   that came out of the swatch row. A seller's brand is not on a menu of
+   ours.
+
+   The colours live in one object. Both places that show them — the four
+   chips in this sheet and the four brand swatches on the background row —
+   are painted from it, so a change has one source and the row cannot drift
+   from the editor.
+
+   Defaults are the seller's, not ours. This template has two colours and
+   they are black and white, so that is what the four slots hold — the same
+   two the fallback offers, which is why the row looks like it repeats. It
+   is not a placeholder standing in for a palette; it is the palette. */
+/* This template's palette is black and white, and nothing here invents a
+   third colour: a page whose brand we have not read yet does not get a
+   blue. Main is the black the page already stands on. */
+var BRAND = { main: '#000000', secondary: '#FFFFFF', shade1: '#FFFFFF', shade2: '#000000' };
+
+var brandView = document.getElementById('panel-view-brand');
+var brandReturnBg = null;   /* the ground to put back when the seller is done */
+var brandPicker = document.getElementById('brandPicker');
+var brandArea = document.getElementById('brandArea');
+var brandHue = document.getElementById('brandHue');
+var brandAreaPointer = document.getElementById('brandAreaPointer');
+var brandHuePointer = document.getElementById('brandHuePointer');
+var brandPreview = document.getElementById('brandPreview');
+var brandHexInput = document.getElementById('brandHex');
+var brandEditing = null;          /* which of the four is open */
+var brandHsv = { h: 0, s: 0, v: 0 };
+
+function clamp01(n) { return n < 0 ? 0 : n > 1 ? 1 : n; }
+
+function hexToHsv(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return null;
+  var n = parseInt(m[1], 16);
+  var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h: h, s: mx ? d / mx : 0, v: mx };
+}
+
+function hsvToHex(hsv) {
+  var h = ((hsv.h % 360) + 360) % 360 / 60, s = clamp01(hsv.s), v = clamp01(hsv.v);
+  var i = Math.floor(h), f = h - i;
+  var p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+  var rgb = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6];
+  return '#' + rgb.map(function (c) {
+    return ('0' + Math.round(c * 255).toString(16)).slice(-2);
+  }).join('').toUpperCase();
+}
+
+/* Every surface that shows a brand colour, repainted from the one object. */
+function paintBrand() {
+  document.querySelectorAll('#brandSwatches .de-bg-swatch').forEach(function (b) {
+    b.querySelector('.de-bg-swatch-inner').style.background = BRAND[b.dataset.brand];
+  });
+  document.querySelectorAll('.de-bg-swatch[data-brand]').forEach(function (b) {
+    var inner = b.querySelector('.de-bg-swatch-inner');
+    inner.style.background = BRAND[b.dataset.brand];
+    /* The page follows the swatch it is already standing on: a seller who
+       recolours the ground they picked should see the page recolour, not
+       have to pick it again. While the brand view is open the preview is
+       showing the colour being edited instead, and that wins — otherwise
+       the two would take turns setting the ground on every pointer move. */
+    if (!brandEditing && b.classList.contains('is-active') && window.__design) {
+      window.__design.bg = BRAND[b.dataset.brand];
+      if (window.__designSync) window.__designSync();
+    }
+  });
+}
+
+/* The picker's two pointers and its field, from the working HSV. */
+function paintPicker() {
+  var hex = hsvToHex(brandHsv);
+  brandArea.style.backgroundColor = hsvToHex({ h: brandHsv.h, s: 1, v: 1 });
+  brandAreaPointer.style.left = (brandHsv.s * 100) + '%';
+  brandAreaPointer.style.top = ((1 - brandHsv.v) * 100) + '%';
+  brandHuePointer.style.left = (brandHsv.h / 360 * 100) + '%';
+  brandHuePointer.style.top = '50%';
+  brandPreview.style.background = hex;
+  if (document.activeElement !== brandHexInput) brandHexInput.value = hex;
+  if (brandEditing) { BRAND[brandEditing] = hex; paintBrand(); previewBrand(); }
+}
+
+/* Drag on either strip. Pointer events rather than mouse, so a finger on the
+   phone frame works the same as a cursor; capture, so a drag that leaves the
+   strip keeps going until it is let go. */
+function brandDrag(el, onMove) {
+  el.addEventListener('pointerdown', function (e) {
+    el.setPointerCapture(e.pointerId);
+    onMove(e);
+    var move = function (ev) { onMove(ev); };
+    var up = function () {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  });
+}
+
+brandDrag(brandArea, function (e) {
+  var r = brandArea.getBoundingClientRect();
+  brandHsv.s = clamp01((e.clientX - r.left) / r.width);
+  brandHsv.v = clamp01(1 - (e.clientY - r.top) / r.height);
+  paintPicker();
+});
+brandDrag(brandHue, function (e) {
+  var r = brandHue.getBoundingClientRect();
+  brandHsv.h = clamp01((e.clientX - r.left) / r.width) * 360;
+  paintPicker();
+});
+
+/* Typed hex. Only a complete one commits — a field that repaints the page on
+   every keystroke flashes three wrong colours on the way to the right one. */
+brandHexInput.addEventListener('input', function () {
+  var hsv = hexToHsv(brandHexInput.value);
+  if (!hsv) return;
+  brandHsv = hsv;
+  paintPicker();
+});
+
+function openBrandColor(key) {
+  brandEditing = key;
+  document.querySelectorAll('#brandSwatches .de-bg-swatch').forEach(function (b) {
+    b.classList.toggle('is-active', b.dataset.brand === key);
+  });
+  brandHsv = hexToHsv(BRAND[key]) || { h: 0, s: 0, v: 0 };
+  brandPicker.hidden = false;
+  /* The preview takes the colour being changed, so the drag has somewhere to
+     show. Four brand colours do more than the ground in the real product, but
+     the ground is the only one of their jobs this artifact renders — and a
+     seller dragging a hue wants the page to answer, not a 44px chip. The
+     ground they arrived on is put back on Update unless they changed it. */
+  previewBrand();
+  paintPicker();
+}
+
+function previewBrand() {
+  if (!brandEditing || !window.__design) return;
+  window.__design.bg = BRAND[brandEditing];
+  if (window.__designSync) window.__designSync();
+}
+
+document.querySelectorAll('#brandSwatches .de-bg-swatch').forEach(function (b) {
+  b.addEventListener('click', function () { openBrandColor(b.dataset.brand); });
+});
+
+/* The panel steps aside rather than something covering it. Everything else
+   in the column goes, and so does the chrome's own Done — there is one thing
+   to do in this view, and leaving two commits on screen asks the seller which
+   one saves their colours. */
+function showPanelView(id) {
+  ['panel-view-style', 'panel-view-layout', 'panel-view-brand'].forEach(function (v) {
+    var el = document.getElementById(v);
+    if (el) el.classList.toggle('is-active', id === 'panel-view-brand' ? v === id : v !== 'panel-view-brand');
+  });
+  /* The brand view is a level down and carries its own way back, so the
+     bar's offer steps aside while it is open. Coming back out, whether the
+     offer returns is syncProLayout's call, not this one's. */
+  if (id === 'panel-view-brand') {
+    document.querySelectorAll('[data-done]').forEach(function (b) { b.hidden = true; });
+  } else {
+    syncProLayout();
+  }
+  var fields = document.querySelector('.setup-split-fields--scroll');
+  if (fields) fields.scrollTop = 0;
+}
+
+document.getElementById('brandEditOpen').addEventListener('click', function () {
+  brandReturnBg = window.__design ? window.__design.bg : null;
+  paintBrand();
+  showPanelView('panel-view-brand');
+  /* Open on the first colour rather than on an empty frame. There is no
+     state of this view where nothing is being edited that is worth showing:
+     a seller who pressed Edit brand colors has already said which screen
+     they want, and a picker that waits for a second press is a second press
+     for nothing. */
+  openBrandColor('main');
+});
+
+document.getElementById('brandDone').addEventListener('click', function () {
+  brandEditing = null;
+  document.querySelectorAll('#brandSwatches .de-bg-swatch').forEach(function (b) {
+    b.classList.remove('is-active');
+  });
+  /* Back to the ground the seller was on. If that ground was one of the four,
+     it is now whatever they just made it — paintBrand puts the new value on
+     the page, and the row's tick never moved. */
+  var active = document.querySelector('.de-bg-swatch.is-active[data-brand]');
+  if (active && window.__design) {
+    window.__design.bg = BRAND[active.dataset.brand];
+    if (window.__designSync) window.__designSync();
+  } else if (brandReturnBg && window.__design) {
+    window.__design.bg = brandReturnBg;
+    if (window.__designSync) window.__designSync();
+  }
+  showPanelView('panel-view-style');
+});
+
+paintBrand();
+
+/* The crown over the preview is the other way in. It sits on the thing that
+   raises the question, so it answers it. */
+document.getElementById('previewProMark').addEventListener('click', function () {
+  document.getElementById('upgradeSheet').setAttribute('data-open', 'true');
+});
+
+/* Capture, so this runs before prototype-nav.js sees the click on document:
+   while the layout is paid for, Done opens the dialog instead of leaving. */
+document.querySelectorAll('[data-done]').forEach(function (btn) {
+  btn.addEventListener('click', function (e) {
+    if (!document.querySelector('.layout-card.is-active[data-pro="true"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('upgradeSheet').setAttribute('data-open', 'true');
+  }, true);
+});
+syncProLayout();
+
+var upgradeSheetEl = document.getElementById('upgradeSheet');
+function closeUpgrade() { upgradeSheetEl.setAttribute('data-open', 'false'); }
+document.getElementById('upgradeSheetLater').addEventListener('click', closeUpgrade);
+upgradeSheetEl.addEventListener('click', function (e) {
+  if (e.target === upgradeSheetEl) closeUpgrade();
+});
+/* Upgrade has no listener: prototype-nav.js reads its data-nav-to, which is
+   also what build-journey-graph.js scrapes to draw the edge. */
+
+/* Escape key: close whichever drawer is open, or the dialog over them */
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  if (upgradeSheetEl.getAttribute('data-open') === 'true') { closeUpgrade(); return; }
+  if (activeDrawer) closeDrawer(activeDrawer);
+});
+
+  </script>
+
+  <!-- ─── The shell's own two controls ───
+       Everything else on this page is the editor's, unchanged from scr-484.
+       These two belong to the chrome around it. -->
+  <script>
+    (function () {
+      var shell = document.querySelector('.ia-shell');
+
+      /* The panel rests open, because the whole argument of this screen is
+         that the advice is beside the page rather than under it — and on a
+         wide screen it costs the editor nothing. On a phone it is a sheet
+         over the page, so it rests closed and the button brings it up,
+         which is @jimdo/ia's own default at every width. */
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        shell.dataset.companion = 'closed';
+      }
+
+      /* Below 768 the rail is a drawer and this is the only way to it. */
+      var menu = document.getElementById('railMenu');
+      if (menu) {
+        menu.addEventListener('click', function () {
+          var open = shell.dataset.rail === 'open';
+          shell.dataset.rail = open ? 'collapsed' : 'open';
+          menu.setAttribute('aria-expanded', String(!open));
+        });
+      }
+
+      /* Copying the address reports in the control rather than in a toast:
+         the fact is two words long and the thing it is about is right
+         there. Reverts after two seconds so the label goes back to being
+         the address. */
+      var addr = document.getElementById('pageAddress');
+      var copy = document.getElementById('pageAddressCopy');
+      if (addr && copy) {
+        var url = copy.textContent;
+        var revert;
+        copy.addEventListener('click', function () {
+          if (navigator.clipboard) navigator.clipboard.writeText('https://' + url).catch(function () {});
+          addr.setAttribute('data-copied', 'true');
+          copy.textContent = 'Copied';
+          clearTimeout(revert);
+          revert = setTimeout(function () {
+            addr.removeAttribute('data-copied');
+            copy.textContent = url;
+          }, 2000);
+        });
+      }
+    })();
+  </script>
+
+
+  <!-- Design annotations — read by workbench chrome -->
+  <script type="application/json" id="design-annotations">
+  [
+    {
+      "title": "The other half of scr-492, in the same chrome",
+      "body": "Links and Design are two panels over one page, so they take one shell: the collapsible @jimdo/ia rail, the editor, the docked Companion, and a bar carrying the switch, the address and Share. Everything in the panel itself is scr-479 unchanged \u2014 the swatches, the shapes, the font cards and the brand sub-view."
+    },
+    {
+      "title": "The paid-layout offer stopped borrowing the finish button",
+      "body": "In scr-479, picking a PRO layout turned Done into \"Get pro layout\". That made the one control that finished the screen also the one that charged for something, and left a seller who had tried a paid layout with no way out of the screen that was not a purchase. Done is gone here anyway, so the offer became what it always was: its own button, absent until a paid layout is picked. The crown over the preview still opens the same dialog \u2014 one trigger on the thing, one in the bar."
+    },
+    {
+      "title": "Share is the commit, on both tabs",
+      "body": "A design change is on the page as soon as it is made, the same as a link change, so the bar's primary is the same on both tabs and means the same thing. That is also why the two tabs can be two files without the seller noticing: nothing is held pending across the switch."
+    }
+  ]
+  </script>
+
+</body>
+</html>
