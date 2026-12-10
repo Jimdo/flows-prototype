@@ -705,6 +705,10 @@ body {
   width: 100%;
 }
 
+/* upstream: Buttons/IconButton — the states and the danger variant below
+   are ported from it onto the shell this prototype already had, rather than
+   a second icon button being drawn beside it. The @jimdo/ui component is a
+   React component; this is a stylesheet, so the port is of the rules. */
 .icon-btn {
   width: var(--jui-layout-dimension-m);
   height: var(--jui-layout-dimension-m);
@@ -722,6 +726,22 @@ body {
 
 .icon-btn:hover { background: var(--jui-color-background-gray-canvas); }
 .icon-btn svg { width: 24px; height: 24px; }
+/* display:flex outranks the hidden attribute. */
+.icon-btn[hidden] { display: none; }
+.icon-btn:active { background: var(--jui-color-background-gray-dark); }
+.icon-btn:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
+  outline-offset: 2px;
+}
+/* Destructive, at .icon-btn's size. Subdued until pressed, like
+   .icon-btn-sm.danger: a trash can sitting red in a dialog the seller
+   opened to rename something is a warning about nothing. */
+.icon-btn.danger { color: var(--jui-color-typography-gray-on-light-subdued); }
+.icon-btn.danger:hover {
+  background: var(--jui-color-background-negative-light);
+  color: var(--jui-color-actions-negative-rest);
+}
+.icon-btn.danger:active { background: var(--jui-color-background-negative-medium); }
 
 .header-spacer {
   width: var(--jui-layout-dimension-m);
@@ -8277,6 +8297,8 @@ body {
   /* 8, not 4. A 12px label four pixels off its field is touching it. */
   gap: var(--jui-layout-gap-xs);
 }
+/* display:flex outranks the hidden attribute. */
+.sheet-field[hidden] { display: none; }
 /* Two fields that are one answer — a from and a to — share a line. Stacked
    they read as two unrelated questions. */
 .sheet-field-row {
@@ -8706,10 +8728,11 @@ body {
    taking the room the title gives up. */
 .sheet-head:has(.sheet-type-icon) { gap: var(--jui-layout-gap-xs); }
 
-/* scr-477 and scr-478's box: the linked thing's name, its type, and a pencil,
-   with the whole box as the control. scr-484 dropped it for a single link —
-   the name was the button's own label repeated, and three ways to press one
-   thing is none. */
+/* The box that says what a button points at, with the whole box as the
+   control. scr-477 and scr-478 put three things in it — the linked thing's
+   name, its type, and a pencil. scr-484 keeps the box and drops the name
+   (see .sheet-ref--action below): the name was the button's own label
+   repeated one field up. */
 .sheet-ref {
   display: flex;
   align-items: center;
@@ -8730,9 +8753,23 @@ button.sheet-ref:focus-visible {
   outline: 2px solid var(--jui-color-actions-primary-rest);
   outline-offset: 2px;
 }
-/* The link that stands in for the whole reference field on scr-484. Its own
-   line, with the dialog's field rhythm above and below it rather than a
-   text action squeezed against a neighbour. */
+/* scr-484's box: one line saying where pressing it goes, and the pencil.
+   No name, so no second line and no stack — the line sits on the box's
+   centre and takes the width the pencil leaves.
+
+   48 high, set as a floor rather than by padding, because the pencil is
+   24 and the line is 22: padded to 12 the box came out 50 and sat two
+   pixels taller than the input directly above it, which is the width of a
+   mistake rather than the width of a decision. */
+.sheet-ref--action {
+  min-height: var(--jui-layout-dimension-m);
+  padding: 0 var(--jui-layout-padding-s);
+}
+.sheet-ref--action .sheet-ref-type { flex: 1 1 auto; min-width: 0; }
+
+/* The link that stood in for the whole reference field on scr-484 before
+   the box came back. No users left; kept because the shape — a text action
+   on its own line inside a form — is one this dialog may want again. */
 .sheet-ref-link { align-self: flex-start; }
 /* .sheet-ref--flat has no users left. A website page is the website's and
    there is nothing of ours to edit in it, which is why this box used to sit
@@ -8994,25 +9031,6 @@ button.sheet-ref:focus-visible {
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-300);
 }
-/* Three lines between the picture and the bar: the middle the third option
-   adds. The drawing cannot show a calendar or a form at 48px across, and it
-   does not need to — what the seller is choosing is whether the card has a
-   middle at all, and the note under the picker says which kind they get.
-
-   upstream: none, because it is a part of the drawing above. */
-.layout-pick-card-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px;
-}
-.layout-pick-card-rows > span {
-  height: 2px;
-  border-radius: 1px;
-  background: var(--jui-color-blue-100);
-}
-.layout-pick-card-rows > span:last-child { width: 62%; }
-
 .layout-pick-card-cta { padding: 3px; }
 .layout-pick-card-cta::before {
   content: '';
@@ -9265,6 +9283,256 @@ button.sheet-ref:focus-visible {
   border-radius: var(--jui-style-radius-8);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   The card, drawn as the thing you edit (.card-edit)
+
+   scr-491's variation on the featured button's fields. The stack of
+   labelled inputs — Picture, Description, Button text — asks the seller to
+   hold a picture of the card in their head and work out which field moves
+   which part of it. Here the card is the form: press the picture to change
+   it, press the title to retype it, press the line under it, press the
+   words on the bar.
+
+   Not a skin of the real card. The page behind the dialog already shows the
+   seller's own colours; this is the card's shape on the dialog's ground, so
+   that what reads as pressable is the part and not the theme. The parts
+   carry a tinted ground and a pencil for the same reason an input carries a
+   border: nothing else on a card says "type here".
+
+   upstream: none, because @jimdo/ui ships no editable-preview component —
+   this is a prototype of one.
+   ═══════════════════════════════════════════════════════════════ */
+.card-edit {
+  display: flex;
+  flex-direction: column;
+  /* A phone's width, because that is the width the card is read at. The
+     dialog is wider than this on a desktop, and a card stretched across it
+     put a 72px picture at one end of 780px of white and nothing like the
+     thing it is previewing. Below that width it fills, which is every
+     phone. */
+  max-width: 390px;
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-12);
+  background: var(--jui-color-gray-white);
+  overflow: hidden;
+}
+
+/* Beside — the picture square at the left, the words filling what is left.
+   The three arrangements are the same three the shape picker names, and the
+   picker sits under this, so switching one redraws the other. */
+.card-edit-top {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-s);
+  padding: var(--jui-layout-padding-s);
+}
+.card-edit-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jui-layout-gap-xxs);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.card-edit-pic {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.card-edit-pic-img,
+.card-edit-pic-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--jui-style-radius-8);
+  object-fit: cover;
+}
+.card-edit-pic-empty { background: var(--jui-color-blue-10); }
+.card-edit-pic-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-xs, 24px);
+  height: var(--jui-layout-dimension-xs, 24px);
+  border-radius: 999px;
+  background: var(--jui-color-actions-primary-rest);
+  color: var(--jui-color-gray-white);
+}
+.card-edit-pic-badge svg { width: 14px; height: 14px; }
+.card-edit-pic:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
+  outline-offset: 4px;
+  border-radius: var(--jui-style-radius-8);
+}
+
+/* Above — the picture full width over the words. */
+.card-edit[data-layout='above'] .card-edit-top {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+}
+.card-edit[data-layout='above'] .card-edit-pic {
+  width: 100%;
+  height: 120px;
+}
+.card-edit[data-layout='above'] .card-edit-pic-img,
+.card-edit[data-layout='above'] .card-edit-pic-empty { border-radius: 0; }
+.card-edit[data-layout='above'] .card-edit-pic-badge { top: 8px; right: 8px; }
+.card-edit[data-layout='above'] .card-edit-words {
+  padding: var(--jui-layout-padding-s);
+}
+
+/* Behind — the words over the picture, and no bar at all, which is what the
+   page draws. The scrim is the page's: dark enough to hold white text on
+   whatever photograph is under it. */
+.card-edit[data-layout='behind'] .card-edit-top {
+  position: relative;
+  display: block;
+  padding: 0;
+  min-height: 160px;
+}
+.card-edit[data-layout='behind'] .card-edit-pic {
+  width: 100%;
+  height: 160px;
+}
+.card-edit[data-layout='behind'] .card-edit-pic-img,
+.card-edit[data-layout='behind'] .card-edit-pic-empty { border-radius: 0; }
+.card-edit[data-layout='behind'] .card-edit-pic-badge { top: 8px; right: 8px; }
+.card-edit[data-layout='behind'] .card-edit-words {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: var(--jui-layout-padding-m) var(--jui-layout-padding-s) var(--jui-layout-padding-s);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--jui-color-gray-black) 78%, transparent),
+    transparent
+  );
+}
+.card-edit[data-layout='behind'] .card-edit-part {
+  background: color-mix(in srgb, var(--jui-color-gray-black) 45%, transparent);
+}
+.card-edit[data-layout='behind'] .card-edit-part:hover {
+  background: color-mix(in srgb, var(--jui-color-gray-black) 62%, transparent);
+}
+.card-edit[data-layout='behind'] .card-edit-part:focus-within {
+  background: color-mix(in srgb, var(--jui-color-gray-black) 70%, transparent);
+}
+/* The placeholder goes light too. It inherits the subdued grey that reads
+   on the dialog's white and disappears on a photograph. */
+.card-edit[data-layout='behind'] .card-edit-text:empty::before {
+  color: color-mix(in srgb, var(--jui-color-gray-white) 78%, transparent);
+}
+.card-edit[data-layout='behind'] .card-edit-pencil { color: var(--jui-color-gray-white); }
+
+/* The bar at the foot, divided from the words the way the page divides it. */
+.card-edit-bar {
+  display: flex;
+  align-items: center;
+  padding: var(--jui-layout-padding-s);
+  border-top: 1px solid var(--jui-color-stroke-gray-decorative);
+}
+.card-edit-bar[hidden] { display: none; }
+
+/* A part: the words and the pencil, on one ground. The ground is on the
+   pair rather than on the words alone — with it under the text only, the
+   pencil floated in the white beside the chip and read as a second mark
+   rather than as the chip's own handle.
+
+   It hugs its words rather than spanning the card, so an empty line is
+   visibly a short empty line and not a missing row. */
+.card-edit-part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+  max-width: 100%;
+  min-height: var(--jui-layout-dimension-xs, 24px);
+  padding: 2px var(--jui-layout-gap-xs);
+  border-radius: var(--jui-style-radius-4);
+  background: var(--jui-color-gray-50);
+  cursor: text;
+}
+.card-edit-part:hover { background: var(--jui-color-gray-100); }
+.card-edit-part:focus-within {
+  background: var(--jui-color-gray-white);
+  box-shadow: 0 0 0 2px var(--jui-color-actions-primary-rest);
+}
+.card-edit-text {
+  min-width: 16px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+/* Empty says what belongs here. A card with three grey grounds and no words
+   is a card the seller cannot read back. */
+.card-edit-text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+.card-edit-pencil {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+/* The pencil stays while the part is being typed in. Hiding it left a
+   14px hole inside the chip, which is worse than an invitation that has
+   already been taken. */
+.card-edit-part:focus-within .card-edit-pencil {
+  color: var(--jui-color-actions-primary-rest);
+}
+
+.card-edit-title .card-edit-text {
+  font-size: var(--jui-typography-sub-headline-small-size);
+  font-weight: var(--jui-typography-sub-headline-small-weight);
+  line-height: var(--jui-typography-sub-headline-small-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.card-edit-meta .card-edit-text {
+  font-size: var(--jui-typography-body-small-regular-size);
+  font-weight: var(--jui-typography-body-small-regular-weight);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+.card-edit-cta .card-edit-text {
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.card-edit[data-layout='behind'] .card-edit-title .card-edit-text,
+.card-edit[data-layout='behind'] .card-edit-meta .card-edit-text {
+  color: var(--jui-color-gray-white);
+}
+
+/* What the visitor would see between the words and the bar, when the card
+   takes its times or its questions on the page. Not editable — the slots
+   come from the booking and the questions from the form, both of which have
+   their own editors — so it carries no ground and no pencil. */
+.card-edit-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jui-layout-gap-xxs);
+  padding: 0 var(--jui-layout-padding-s) var(--jui-layout-padding-s);
+}
+.card-edit-inline[hidden] { display: none; }
+.card-edit-chip {
+  padding: var(--jui-layout-gap-xxs) var(--jui-layout-gap-xs);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-8);
+  font-size: var(--jui-typography-body-small-regular-size);
+  font-weight: var(--jui-typography-body-small-regular-weight);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+
 /* Hidden, not gone. The row keeps its place in the list so it can be
    switched back on; the page is where it stops appearing. */
 .edit-row[data-off] .edit-row-label,
@@ -9298,6 +9566,19 @@ button.sheet-ref:focus-visible {
    decision with two answers, not two unrelated controls at opposite ends.
    Declared after .sheet-actions so the modifier actually modifies it. */
 .sheet-actions--end { justify-content: flex-end; }
+
+/* The icon pair at the left of the row — what the dialog does to the thing
+   it is open on, as opposed to what Done does to the dialog. They sit
+   together because they are the same kind of answer, and away from Done
+   because a trash can next to the button a seller presses to finish is a
+   mis-tap waiting to happen. */
+.sheet-actions-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+  margin-left: calc(-1 * var(--jui-layout-gap-s));
+}
+.sheet-actions-tools[hidden] { display: none; }
 
 .btn-danger-subtle[hidden] { display: none; }
 /* Figma 11241:80471. A subtle button in the action colour, not the

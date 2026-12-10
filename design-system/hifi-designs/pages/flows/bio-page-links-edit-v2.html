@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-v2</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=d58ac0e">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=d58ac0e">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=a1b65e0">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=a1b65e0">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=d58ac0e">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=a1b65e0">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -86,7 +86,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=d58ac0e"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=a1b65e0"></iframe>
             </div>
           </div>
         </div>
@@ -806,10 +806,29 @@
         <div class="sheet-form" id="editFields"></div>
       </div>
       <div class="sheet-actions">
-        <button type="button" class="btn-danger-subtle" id="editRemove"
-          data-inspect-label="Subtle Button — Remove"
-          data-inspect-tokens='[{"prop":"color","figma":"$jui-color-actions-negative-rest","css":"--jui-color-actions-negative-rest","value":"#b21d18"},{"prop":"padding","figma":"$jui-layout-padding-l","css":"--jui-layout-padding-l","value":"24px"},{"prop":"gap","figma":"$jui-layout-padding-s","css":"--jui-layout-gap-s","value":"12px"},{"prop":"height","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"}]'
-          data-inspect-phrase="biopage.edit.remove"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M19.5 5.5L18.6139 20.121C18.5499 21.1766 17.6751 22 16.6175 22H7.38246C6.32488 22 5.4501 21.1766 5.38612 20.121L4.5 5.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M3 5.5H8M21 5.5H16M16 5.5L14.7597 2.60608C14.6022 2.2384 14.2406 2 13.8406 2H10.1594C9.75937 2 9.39783 2.2384 9.24025 2.60608L8 5.5M16 5.5H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M9.5 16.5L9.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M14.5 16.5L14.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>Remove</button>
+        <!-- ── What the dialog does to the button as a whole ──
+             Two icons, left of Done: take it off the page, or put it back.
+             Both act on the button rather than on anything it holds, which
+             is why neither is a field — a form asks what the thing is, and
+             these two answer whether it is there at all.
+
+             The word "Remove" went with the icon it was next to. A trash
+             can needs no gloss, and the label was the widest thing in the
+             row for the action the seller presses least. Visible came down
+             out of the form for the same reason: it was a labelled switch
+             between the address and the layout, holding a question the
+             fields around it do not share. -->
+        <div class="sheet-actions-tools" id="editTools">
+          <button type="button" class="icon-btn danger" id="editRemove" aria-label="Remove"
+            data-inspect-label="Icon Button — Remove"
+            data-inspect-tokens='[{"prop":"color","figma":"$jui-color-typography-gray-on-light-subdued","css":"--jui-color-typography-gray-on-light-subdued","value":"#6b6b6b"},{"prop":"hover","figma":"$jui-color-actions-negative-rest","css":"--jui-color-actions-negative-rest","value":"#b21d18"},{"prop":"size","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"},{"prop":"icon","figma":"Delete02","css":"24px","value":"24px"}]'
+            data-no-phrase><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M19.5 5.5L18.6139 20.121C18.5499 21.1766 17.6751 22 16.6175 22H7.38246C6.32488 22 5.4501 21.1766 5.38612 20.121L4.5 5.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M3 5.5H8M21 5.5H16M16 5.5L14.7597 2.60608C14.6022 2.2384 14.2406 2 13.8406 2H10.1594C9.75937 2 9.39783 2.2384 9.24025 2.60608L8 5.5M16 5.5H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M9.5 16.5L9.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M14.5 16.5L14.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+          <button type="button" class="icon-btn" id="editVisible" aria-pressed="true"
+            aria-label="Hide from your page"
+            data-inspect-label="Icon Button — Visible"
+            data-inspect-tokens='[{"prop":"size","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"},{"prop":"icon","figma":"View / ViewOff","css":"24px","value":"24px"},{"note":"One button, two glyphs: the open eye means the button is on the page, the struck-through eye means it is off. Pressed state is carried by the glyph, not by a fill."}]'
+            data-no-phrase></button>
+        </div>
         <button type="button" class="btn btn-primary" id="editSave"
           data-inspect-label="Save"
           data-inspect-tokens='[{"prop":"background","figma":"color/actions/primary/rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"}]'
@@ -875,8 +894,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=d58ac0e"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=d58ac0e"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=a1b65e0"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=a1b65e0"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1149,6 +1168,9 @@
         meta: '',
         cta: ADV_CTA[b.kind] || ADV_CTA.link,
         image: '',
+        // Off until the switch inside the card's fields says otherwise, and
+        // never on for a kind that has nothing to finish — see INLINE_KIND.
+        inline: null,
       };
     }
     /* What the preview draws it as. Null is a plain bar. */
@@ -1471,7 +1493,9 @@
     const editSheet = document.getElementById('editSheet');
     const editTitle = document.getElementById('editSheetTitle');
     const editFields = document.getElementById('editFields');
+    const editTools = document.getElementById('editTools');
     const editRemove = document.getElementById('editRemove');
+    const editVisible = document.getElementById('editVisible');
     const editSave = document.getElementById('editSave');
     const editTypeIcon = document.getElementById('editTypeIcon');
     const actionsRow = editSheet.querySelector('.sheet-actions');
@@ -1555,6 +1579,10 @@
           editFields.appendChild(bookingNotes());
           editTitle.textContent = 'Fixed session';
         }
+        /* Neither tool belongs to this pass: it is about the thing behind the
+           button, and a thing with no button on the page yet has nothing to
+           hide and nothing to take off it. */
+        editTools.hidden = true;
         editRemove.hidden = true;
         actionsRow.classList.add('sheet-actions--end');
         editSave.textContent = blockKey ? 'Done' : 'Save';
@@ -1634,13 +1662,6 @@
         });
       }
 
-      /* Whether it is on the page at all, with the button's own answers
-         rather than after the card's. It was last, under fields that only
-         exist for a featured one — so the plainest fact about the button
-         sat at the bottom of a group it has nothing to do with, and moved
-         up and down the dialog depending on a choice made elsewhere. */
-      editFields.appendChild(visibleRow(kind, b));
-
       /* ── How it looks, as one group ──
          The picker and the fields it governs, adjacent. The picker used to
          open the dialog and its fields arrived near the end of it, with the
@@ -1665,9 +1686,12 @@
          to be done with — the dialog is where it gets filled in, and the
          button at the end is what puts it on the page. */
       const adding = !!(activeAdd || activeMake);
-      // The label is the markup's, not set here — it never changes, and
-      // writing it back would take the icon with it.
+      // Both tools go while the button is still being added. Hiding a button
+      // that is not on the page yet is a question with no answer, and the
+      // one at the end of the row is what puts it there.
+      editTools.hidden = adding;
       editRemove.hidden = adding;
+      if (!adding) wireVisible(kind, b);
       actionsRow.classList.toggle('sheet-actions--end', adding);
       editSave.textContent = adding ? 'Add' : 'Done';
       openEdit(true);
@@ -1815,41 +1839,55 @@
       return wrap;
     }
 
-    /* The grey box that says what a button points at: the thing's name, the
-       kind of thing it is, and a pencil. A chevron was there first and said
-       the wrong thing — it reads as going down a level, and what happens is
-       that the thing behind the button opens for editing. */
     /* ── What this button is wired to ──
-       One link. It was a labelled field holding a box holding the linked
-       thing's name — and the name is the button's own label until somebody
-       renames one of them, so the dialog showed the same string twice with a
-       field label between them trying to explain the difference. Three
-       labels were tried on that field and all three were answers to a
-       question nobody asked: the seller does not need telling that a Booking
-       editor is attached to a booking. What they need is a way into it.
+       A box with one line in it and a pencil at the end. The box carries the
+       whole press, like every other box in this dialog carries its whole
+       field.
 
-       So the whole field is the way in, and the only thing it says is where
-       it goes. The name goes because it is already on screen, one field up,
-       in the box the seller types it into.
+       The name of the linked thing is not in it. The name is the button's
+       own label until somebody renames one of them, so the box used to show
+       the same string the field directly above it is for — two places to
+       read one word, free to drift apart, with a field label between them
+       trying to explain the difference.
 
-       The cost, stated: rename the button and the link stops naming which
-       booking it opens. That is a real loss and it is the right trade here,
-       because the dialog is open on one button and there is only ever one
-       thing behind it. If the editor ever lets a button be re-pointed, the
-       name comes back. */
+       It was a bare text link for a while, which solved the duplication and
+       lost the thing: everything else in the dialog is a box you press, and
+       the one control that opens another screen was the one that looked like
+       prose. So the box comes back and the name stays out.
+
+       The cost, stated: the box no longer names which booking it opens. The
+       dialog is open on one button and there is only ever one thing behind
+       it, so there is nothing to tell apart. If the editor ever lets a
+       button be re-pointed, the name comes back with it. */
     const REF_LINK = {
       offer: 'Edit linked booking',
       form: 'Edit linked form',
       page: 'Change linked page',
     };
+    /* An inline SVG constant, as a node with a class on it. Built through a
+       template rather than by splicing the class into the markup string: a
+       half-written opening tag in a JavaScript literal is indistinguishable
+       from a real element to anything reading the file by text, the icon
+       linter included. */
+    function svgNode(markup, className) {
+      const t = document.createElement('template');
+      t.innerHTML = markup;
+      const el = t.content.firstElementChild;
+      if (el && className) el.classList.add(className);
+      return el;
+    }
 
     function refBox(kind, blockKey) {
       const go = document.createElement('button');
       go.type = 'button';
-      go.className = 'text-action sheet-ref-link';
+      go.className = 'sheet-ref sheet-ref--action';
       go.setAttribute('data-inspect-label', 'Link to the thing behind this button');
-      go.setAttribute('data-inspect-phrase', '');
-      go.textContent = REF_LINK[kind] || 'Edit linked';
+      const line = document.createElement('span');
+      line.className = 'sheet-ref-type';
+      line.setAttribute('data-inspect-phrase', '');
+      line.textContent = REF_LINK[kind] || 'Edit linked';
+      go.appendChild(line);
+      go.appendChild(svgNode(PENCIL_SVG, 'sheet-ref-more'));
       // A booking opens its own fields; a form opens the form it made. A
       // website page is the CMS's, and what is ours is which one this points
       // at — so that one goes back to the list it was chosen from.
@@ -1882,30 +1920,43 @@
       featured: '<span class="layout-pick-card">'
         + '<span class="layout-pick-card-pic"></span>'
         + '<span class="layout-pick-card-cta"></span></span>',
-      /* The same card with three ticks between the picture and the bar —
-         the drawing has to say that something happens inside it, and the
-         only thing it has room to say is "there is a middle now". */
-      inline: '<span class="layout-pick-card">'
-        + '<span class="layout-pick-card-pic"></span>'
-        + '<span class="layout-pick-card-rows">'
-        + '<span></span><span></span><span></span></span>'
-        + '<span class="layout-pick-card-cta"></span></span>',
     };
 
-    /* Which third option this button gets, if it gets one. A booking can take
-       its times on the page and a form can take its answers; a website link
-       has nothing to finish, so there is no third rung for it to stand on and
-       the picker stays a pair.
+    /* ── Whether the visitor finishes on the page ──
+       A booking can take its times on the page and a form can take its
+       answers; a website link has nothing to finish, so the switch is not
+       drawn for it at all.
+
+       This was a third cell in the Layout picker above, and it did not
+       belong there. The picker answers one question — plain bar or card —
+       and the three drawings made it look like three shapes when two of them
+       were the same shape with a different middle. Worse, the third cell
+       only existed for two of the five kinds, so the picker changed width
+       depending on what the button pointed at.
+
+       It is a switch now, and it lives inside the card's own fields, where
+       everything else that is only true of a card lives. A switch is the
+       right control this time: it is more of one thing, not a choice between
+       two things.
 
        One value, two shapes — the page reads `inline` and draws days or
-       fields from the kind. Two separate picker values would be two names for
-       one decision: does the visitor finish here. */
+       fields from the kind. Two separate values would be two names for one
+       decision: does the visitor finish here. */
     const INLINE_KIND = { book: 'booking', form: 'form' };
-    /* What the third option is called when it appears. The label names the
-       difference that matters and the note under the picker says what it
-       means for this kind — "On the page" is true of both and short enough
-       to sit in a third of the row. */
     const inlineFor = (b) => (b && INLINE_KIND[b.kind]) || null;
+    /* The switch's own words. The label names the thing, the line under it
+       says what the visitor does — because "on the page" is the fact and the
+       sentence is why anyone would want it. */
+    const INLINE_COPY = {
+      booking: {
+        label: 'Booking on the page',
+        note: 'People pick a day and a time on your page, and only leave to pay.',
+      },
+      form: {
+        label: 'Form on the page',
+        note: 'People answer the first questions on your page, without opening anything.',
+      },
+    };
 
     function layoutRow(kind, b) {
       const wrap = document.createElement('div');
@@ -1934,9 +1985,7 @@
         + '{"prop":"label","figma":"label/small 12 / 500","css":"--jui-typography-label-small-size","value":"12px / 500 / 1.66"},'
         + '{"note":"Figma 17808:67119. Two values not taken verbatim: the 11px label gap (this dialog spaces every field at 8) and the 500 weight (our label-small is the 600 uppercase eyebrow, so the size comes from label-small and the weight from body-small-medium)."}]');
 
-      const inlineKind = inlineFor(b);
       const options = [['simple', 'Simple'], ['featured', 'Featured']];
-      if (inlineKind) options.push(['inline', 'On the page']);
       options.forEach(([value, text]) => {
         const isCard = value !== 'simple';
         const locked = isCard && !free;
@@ -1961,13 +2010,11 @@
              words again — and the plan's slot is released either way,
              because what holds it is being a card, not having been one.
 
-             `inline` is the same card with its middle filled, so it shares
-             the slot and the seed; what changes is one flag the page reads.
-             Switching back to Featured clears the flag rather than the card,
-             for the same reason Off keeps the words. */
+             The on-the-page flag is kept for the same reason: it is one of
+             the card's answers, and switching away from the card and back
+             should return the card the seller left. */
           if (isCard) {
             b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
-            b.advanced.inline = value === 'inline' ? inlineKind : null;
           } else {
             b.advanced = Object.assign({}, b.advanced || {}, { on: false });
           }
@@ -1996,27 +2043,6 @@
 
       wrap.appendChild(pick);
 
-      /* What "on the page" means, for this kind. The label is the same word
-         for a booking and a form because the decision is the same one; the
-         line under it is where the two differ, and it only appears when the
-         option is taken. Said in the visitor's actions rather than ours —
-         what the seller is buying is somebody not having to leave. */
-      if (inlineKind) {
-        const what = document.createElement('p');
-        what.className = 'sheet-adv-note';
-        what.id = 'editLayoutInlineNote';
-        /* Hidden until the painter says otherwise. layoutRow's own paint runs
-           against the picker before this line is in the dialog, so a note
-           that started visible stayed visible under whichever option was
-           already chosen. */
-        what.hidden = true;
-        what.setAttribute('data-inspect-phrase', '');
-        what.textContent = inlineKind === 'booking'
-          ? 'People pick a day and a time on your page, and only leave to pay.'
-          : 'People answer the first questions on your page, without opening anything.';
-        wrap.appendChild(what);
-      }
-
       if (!free) {
         /* Taken, and by which button — a limit that will not say what is
            using it leaves the seller hunting for it. */
@@ -2042,8 +2068,7 @@
       const pick = into || document.getElementById('editLayoutPick');
       if (!pick) return;
       const on = !!(b && b.advanced && b.advanced.on);
-      const inline = on && !!(b.advanced && b.advanced.inline);
-      const current = !on ? 'simple' : inline ? 'inline' : 'featured';
+      const current = on ? 'featured' : 'simple';
       pick.querySelectorAll('.layout-pick-item').forEach((el) => {
         const sel = el.getAttribute('data-layout') === current;
         el.setAttribute('aria-checked', String(sel));
@@ -2051,8 +2076,6 @@
         el.setAttribute('data-inspect-label',
           sel ? 'Layout option — selected' : 'Layout option — resting');
       });
-      const note = document.getElementById('editLayoutInlineNote');
-      if (note) note.hidden = current !== 'inline';
     }
 
     /* What the card is made of, revealed by picking Featured above. The
@@ -2196,14 +2219,7 @@
       style.append(styleLabel, seg);
       box.appendChild(style);
 
-      const fieldSet = [['Description', 'meta', 'One line about it', '']];
-      /* The immersive shape draws an arrow where the others draw a labelled
-         bar. Asking for words that will not appear is how a seller ends up
-         believing they wrote something the page never showed. */
-      if ((a.layout || 'beside') !== 'behind') {
-        fieldSet.push(['Button text', 'cta', ADV_CTA[b.kind] || ADV_CTA.link, '']);
-      }
-      fieldSet.forEach(([label, key, hint]) => {
+      const addField = ([label, key, hint]) => {
         const f = field(label, 'text', a[key] || '');
         const input = f.querySelector('input');
         if (input) {
@@ -2215,34 +2231,103 @@
           });
         }
         box.appendChild(f);
-      });
+      };
+
+      addField(['Description', 'meta', 'One line about it']);
+
+      /* The group reads down the card: the picture, where it sits, the line
+         under the title, then the middle, then the bar. The switch is placed
+         where what it adds appears. */
+      const inlineKind = inlineFor(b);
+      if (inlineKind) box.appendChild(inlineRow(b, inlineKind));
+
+      /* The immersive shape draws an arrow where the others draw a labelled
+         bar, and a booking taking times on the page writes its own bar from
+         the slot the visitor pressed. Asking for words that will not appear
+         is how a seller ends up believing they wrote something the page
+         never showed. */
+      const noBar = (a.layout || 'beside') === 'behind' || a.inline === 'booking';
+      if (!noBar) addField(['Button text', 'cta', ADV_CTA[b.kind] || ADV_CTA.link]);
     }
 
-    function visibleRow(kind, b) {
+    /* The switch that fills the card's middle. Only a booking and a form get
+       one — see INLINE_KIND. */
+    function inlineRow(b, inlineKind) {
+      const copy = INLINE_COPY[inlineKind];
+      const wrap = document.createElement('div');
+      wrap.className = 'sheet-field sheet-adv';
+
       const row = document.createElement('div');
       row.className = 'sheet-toggle';
       const label = document.createElement('span');
       label.className = 'sheet-toggle-label';
       label.setAttribute('data-inspect-phrase', '');
-      label.textContent = 'Visible';
-      const wrap = document.createElement('span');
-      wrap.className = 'jui-toggle';
-      wrap.innerHTML =
-        '<input type="checkbox" id="editVisible" aria-label="Visible">' +
-        '<span class="jui-toggle-indicator"><span class="jui-toggle-circle">' +
-        '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        '<path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>' +
-        '</svg></span></span>';
-      const input = wrap.querySelector('input');
-      input.checked = b ? b.visible !== false : !(META[kind] && META[kind].visible === false);
+      label.textContent = copy.label;
+      const sw = document.createElement('span');
+      sw.className = 'jui-toggle';
+      sw.innerHTML =
+        '<input type="checkbox" id="editInline" aria-label="' + copy.label + '">' +
+        '<span class="jui-toggle-indicator"><span class="jui-toggle-circle">' + TICK_SVG + '</span></span>';
+      const input = sw.querySelector('input');
+      input.checked = (b.advanced && b.advanced.inline) === inlineKind;
       input.addEventListener('change', () => {
-        if (b) b.visible = input.checked;
-        else if (META[kind]) META[kind].visible = input.checked;
+        b.advanced.inline = input.checked ? inlineKind : null;
+        /* Repainted, not just flipped: a booking that takes its times on the
+           page writes its own bar, so the field asking for one goes. */
+        paintAdvancedFields(b);
         refresh();
         split.sync();
       });
-      row.append(label, wrap);
-      return row;
+      row.append(label, sw);
+      wrap.appendChild(row);
+
+      /* What the visitor does, said in their actions rather than ours — what
+         the seller is buying is somebody not having to leave. Always there,
+         not only when the switch is on: it is the reason to turn it on. */
+      const note = document.createElement('p');
+      note.className = 'sheet-adv-note';
+      note.setAttribute('data-inspect-phrase', '');
+      note.textContent = copy.note;
+      wrap.appendChild(note);
+      return wrap;
+    }
+
+    /* ── Whether the button is on the page at all ──
+       The eye in the dialog's action row. It was a labelled switch in the
+       middle of the form, between where the button points and what shape it
+       takes — the plainest fact about the button, filed among the answers
+       that describe it. It is not a description. It is the same kind of
+       answer as Remove: one takes the button off the page, the other takes
+       it off for good.
+
+       Two glyphs, one button: an open eye while it is showing, an eye struck
+       through while it is not. There is no label, and the state is readable
+       without one because the row behind the dialog dims at the same moment
+       — the dialog says what will happen and the list shows it happening. */
+    const VIEW_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M12 5C16.1818 5 19.764 9.01321 21.2572 10.9622C21.7314 11.5813 21.7314 12.4187 21.2572 13.0378C19.764 14.9868 16.1818 19 12 19C7.81823 19 4.23598 14.9868 2.74283 13.0378C2.26856 12.4187 2.26857 11.5813 2.74283 10.9622C4.23598 9.01321 7.81823 5 12 5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>';
+    const VIEW_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22 8C22 8 18 14 12 14C6 14 2 8 2 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M15 13.5L16.5 16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M20 11L22 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M2 13L4 11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M9 13.5L7.5 16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>';
+
+    function wireVisible(kind, b) {
+      const read = () => (b ? b.visible !== false : !(META[kind] && META[kind].visible === false));
+      const paint = () => {
+        const on = read();
+        editVisible.innerHTML = on ? VIEW_SVG : VIEW_OFF_SVG;
+        editVisible.setAttribute('aria-pressed', String(on));
+        editVisible.setAttribute('aria-label', on ? 'Hide from your page' : 'Show on your page');
+        editVisible.title = on ? 'Hide from your page' : 'Show on your page';
+      };
+      /* Replaced rather than added to: the dialog is reopened on a different
+         button every time, and a listener per open would toggle the first
+         button a seller ever edited along with this one. */
+      editVisible.onclick = () => {
+        const next = !read();
+        if (b) b.visible = next;
+        else if (META[kind]) META[kind].visible = next;
+        paint();
+        refresh();
+        split.sync();
+      };
+      paint();
     }
 
     /* ── The pick-a-time booking's own form ──
