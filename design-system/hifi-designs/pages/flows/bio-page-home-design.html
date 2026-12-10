@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the design editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=87a8ab9">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=87a8ab9">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=87a8ab9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=61df830">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=61df830">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=61df830">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=87a8ab9">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=87a8ab9"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=61df830">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=61df830"></script>
 <style>
   /* ─── Screen overrides ───
      The frame is the setup split in editor mode, same as the link editor.
@@ -1040,7 +1040,7 @@
        card names what Jimdo saw before it names what to do; the numbers that
        are the evidence are two columns to the right. -->
   <jimdo-companion>
-    <div class="ia-tips" data-companion-view="tips">
+    <div class="ia-tips" data-companion-view="tips" hidden>
       <div class="ia-tips-head">
         <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
         <button type="button" class="icon-btn subtle" data-ia-tips-refresh aria-label="Other tips" data-no-phrase>
@@ -1089,8 +1089,13 @@
          This replaces the generic start screen the first port took from
          Jimdo/ai-frontend's CompanionStartScreen — that one is what the
          assistant shows anywhere in Jimdo with no conversation running;
-         this is what it shows on this screen, about this page. -->
-    <div class="ia-thread" data-companion-view="chat" hidden>
+         this is what it shows on this screen, about this page.
+
+         It is the view the panel opens on. Tips is a list of things a
+         seller could do; this is the one thing Companion has just done and
+         what it moved, which is the only one of the two that is about this
+         morning. -->
+    <div class="ia-thread" data-companion-view="chat">
 
       <!-- What was done, to what, and when. -->
       <div class="ia-status">
@@ -1257,7 +1262,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=87a8ab9"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=61df830"></iframe>
             </div>
             <!-- On the stage rather than inside the frame: the frame is
                  scaled to fit, and a mark inside it would shrink with the
@@ -1599,8 +1604,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=87a8ab9"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=87a8ab9"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=61df830"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=61df830"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
 

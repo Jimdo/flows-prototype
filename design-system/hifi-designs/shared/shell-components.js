@@ -1193,9 +1193,9 @@ class JimdoCompanion extends HTMLElement {
                 ${iconBtn('clock-01', 'Chat history')}
               </div>
               <div class="ia-pill-tabs" role="tablist" aria-label="Companion">
-                <button type="button" class="ia-pill-tab" role="tab" aria-selected="false"
-                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">Chat</button>
                 <button type="button" class="ia-pill-tab" role="tab" aria-selected="true"
+                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">Chat</button>
+                <button type="button" class="ia-pill-tab" role="tab" aria-selected="false"
                   data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">Tips</button>
               </div>
               <div class="ia-companion-head-side ia-companion-head-side--end">

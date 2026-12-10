@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=87a8ab9">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=87a8ab9">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=87a8ab9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=61df830">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=61df830">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=61df830">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=87a8ab9">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=87a8ab9"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=61df830">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=61df830"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -460,7 +460,7 @@
        card names what Jimdo saw before it names what to do; the numbers that
        are the evidence are two columns to the right. -->
   <jimdo-companion>
-    <div class="ia-tips" data-companion-view="tips">
+    <div class="ia-tips" data-companion-view="tips" hidden>
       <div class="ia-tips-head">
         <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
         <button type="button" class="icon-btn subtle" data-ia-tips-refresh aria-label="Other tips" data-no-phrase>
@@ -509,8 +509,13 @@
          This replaces the generic start screen the first port took from
          Jimdo/ai-frontend's CompanionStartScreen — that one is what the
          assistant shows anywhere in Jimdo with no conversation running;
-         this is what it shows on this screen, about this page. -->
-    <div class="ia-thread" data-companion-view="chat" hidden>
+         this is what it shows on this screen, about this page.
+
+         It is the view the panel opens on. Tips is a list of things a
+         seller could do; this is the one thing Companion has just done and
+         what it moved, which is the only one of the two that is about this
+         morning. -->
+    <div class="ia-thread" data-companion-view="chat">
 
       <!-- What was done, to what, and when. -->
       <div class="ia-status">
@@ -694,7 +699,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=87a8ab9"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=61df830"></iframe>
             </div>
           </div>
         </div>
@@ -779,7 +784,10 @@
                earning nothing. -->
           <div class="bp-analytics" data-stats-only="on">
             <section class="bp-analytics-block">
-            <p class="edit-section-title" data-inspect-phrase="">Your page</p>
+            <div class="bp-bars-head">
+              <p class="edit-section-title" data-inspect-phrase="">Your page</p>
+              <span class="bp-bars-note" data-inspect-phrase="">Last 30 days · updated daily</span>
+            </div>
             <div class="bp-stats"
               data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
               data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-medium-size","value":"20/500"}]'>
@@ -795,12 +803,31 @@
             <!-- The third number was a third cell and it does not fit as
                  one: "Pressed something" wraps at this width and the row
                  stopped being three of a kind. It is a reading of the two
-                 above it rather than a count beside them, so it is a
-                 sentence — and the sentence can carry the window and the
-                 freshness, which are facts about the numbers and not
-                 numbers. Views are recomputed once a day (STAT-001), which
-                 is why a page shared this morning reads low. -->
-            <p class="bp-stats-note" data-inspect-phrase=""><strong data-no-phrase>32%</strong> of the people who opened your page pressed something. Last 30 days; views are counted once a day.</p>
+                 above it rather than a count beside them, so it is a line
+                 rather than a cell — and one line. It used to carry the
+                 window and the freshness as well, which made the one
+                 sentence a seller might act on three clauses long; both are
+                 facts about the numbers rather than readings of them, so
+                 they are up in the label row where the bars keep their own
+                 note. (The freshness still has to be said at all: views are
+                 recomputed once a day — STAT-001 — which is why a page
+                 shared this morning reads low.) -->
+            <p class="bp-stats-note" data-inspect-phrase=""><strong data-no-phrase>32%</strong> of visitors pressed something</p>
+
+            <!-- The paid offer, directly under the reading it extends: what
+                 a seller wants the moment they read a rate is why it is
+                 that number, and that is the thing this sells. At the foot
+                 of the view it was after nine bars nobody had scrolled to. -->
+            <button type="button" class="edit-row edit-row--footer" data-no-phrase
+              data-inspect-label="Advanced analytics trigger"
+              data-nav-to="flows/paywall-domain.html?from=home">
+              <span class="edit-row-tile edit-row-tile--upgrade"><span class="edit-row-icon"><jimdo-icon name="analytics-01"></jimdo-icon></span></span>
+              <span class="edit-row-copy">
+                <span class="edit-row-label" data-inspect-phrase="advancedAnalytics.trigger">Unlock advanced analytics</span>
+                <span class="edit-row-sub" data-inspect-phrase="">Where your visitors come from, and which days they arrive</span>
+              </span>
+              <span class="edit-row-crown" aria-hidden="true"><jimdo-icon name="crown"></jimdo-icon></span>
+            </button>
             </section>
 
             <section class="bp-analytics-block">
@@ -815,20 +842,6 @@
             <ul class="bp-bars" id="statsBars"></ul>
             </section>
 
-            <!-- The paid thing, at the end and drawn the way every other paid
-                 thing on this screen is drawn — a footer row with a crown.
-                 Inside the stat card it was the loudest element in it, which
-                 put an advert above the seller's own numbers. -->
-            <button type="button" class="edit-row edit-row--footer" data-no-phrase
-              data-inspect-label="Advanced analytics trigger"
-              data-nav-to="flows/paywall-domain.html?from=home">
-              <span class="edit-row-tile edit-row-tile--upgrade"><span class="edit-row-icon"><jimdo-icon name="analytics-01"></jimdo-icon></span></span>
-              <span class="edit-row-copy">
-                <span class="edit-row-label" data-inspect-phrase="advancedAnalytics.trigger">Unlock advanced analytics</span>
-                <span class="edit-row-sub" data-inspect-phrase="">Where your visitors come from, and which days they arrive</span>
-              </span>
-              <span class="edit-row-crown" aria-hidden="true"><jimdo-icon name="crown"></jimdo-icon></span>
-            </button>
           </div>
 
           <!-- Above the list, not under it, and outside every group in it.
@@ -1569,8 +1582,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=87a8ab9"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=87a8ab9"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=61df830"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=61df830"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
