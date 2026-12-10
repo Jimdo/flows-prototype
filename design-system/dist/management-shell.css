@@ -769,7 +769,11 @@ jimdo-companion { display: contents; }
   transition: width 150ms ease-out;
 }
 
-.ia-shell[data-rail="pinned"] .ia-rail { width: 296px; margin-right: var(--jui-layout-gap-m); }
+/* No gutter: upstream's Frame sets the content's margin to the navigation's
+   width exactly — "the sidebar is fixed and draws its own right border, so
+   the content sits flush against it". The 16px sidebarContentGutter the 16.9
+   build carried is gone. */
+.ia-shell[data-rail="pinned"] .ia-rail { width: 296px; }
 .ia-shell[data-rail="collapsed"] .ia-rail { width: 64px; }
 
 /* Hovering the collapsed rail floats it open over the page rather than
@@ -847,6 +851,19 @@ jimdo-companion { display: contents; }
   list-style: none;
 }
 .ia-nav::-webkit-scrollbar { display: none; }
+/* Upstream's own treatment for a nav taller than the rail: the last item
+   fades out rather than being sliced in half by whatever sits under it. */
+.ia-nav::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  flex-shrink: 0;
+  height: var(--jui-layout-dimension-s);
+  margin-top: calc(-1 * var(--jui-layout-dimension-s));
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--jui-color-gray-white));
+}
 .ia-rail-collapsed .ia-nav { padding: var(--jui-layout-padding-m) 0 0; }
 
 .ia-nav-item {
@@ -995,48 +1012,162 @@ jimdo-companion { display: contents; }
 }
 
 /* ── The Companion, docked ──
-   Upstream opens it by animating a wrapper from 0 to 360 and leaves the panel
-   itself at a fixed 360 inside, so the content slides rather than reflowing
-   mid-transition. Same construction here. */
+   Ported from @jimdo/ia main (DockedCompanionPanel + CompanionSidebar.module.scss)
+   rather than from the 16.9.8 build installed here, which predates it. Three
+   facts the older build got differently and this gets right:
+
+     · it docks on the LEFT, between the navigation and the content, not on
+       the right over it — `.ia-companion-panel` draws a border on its RIGHT
+       because the content is on that side;
+     · the wrapper's width is what opens and closes, while the panel inside
+       keeps its full width — so the panel WIPES OUT FROM THE RAIL'S EDGE
+       instead of being squashed from 0. That is the whole trick, and the
+       reason the first attempt's animation read as wrong;
+     · it is resizable. 420 to start (COMPANION_DOCKED_DEFAULT_WIDTH), never
+       under 360, double-click to reset.
+
+   Docked from 1200 (COMPANION_DOCKED_MIN_VIEWPORT_WIDTH) — upstream's own
+   number: "below it there is no room for three columns, so the panel
+   overlays the page". */
 .ia-companion {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   width: 0;
   height: 100%;
-  overflow: hidden;
-  contain: layout paint;
   transition: width 300ms ease-out;
 }
-.ia-shell[data-companion="open"] .ia-companion { width: 360px; }
+.ia-shell[data-companion="open"] .ia-companion { width: var(--ia-companion-width, 420px); }
 
-.ia-companion-panel {
-  display: flex;
-  flex-direction: column;
-  width: 360px;
-  height: 100%;
-  background: var(--jui-color-background-gray-light);
-  border-left: 1px solid var(--jui-color-stroke-gray-default);
+/* Clips the panel. The panel is wider than this box while it opens, which is
+   what makes the edge travel instead of the content squashing. */
+.ia-companion-clip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
+.ia-companion-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max(var(--ia-companion-width, 420px), 100%);
+  height: 100%;
+  padding: 0 var(--jui-layout-padding-m);
+  background: var(--jui-color-background-gray-light);
+  border-right: 1px solid var(--jui-color-stroke-gray-default);
+}
+
+/* The WAI-ARIA window splitter, inside the panel so a product layer over the
+   page cannot block it. The line thickens and colours on hover and drag. */
+.ia-companion-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.ia-companion-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--jui-style-stroke-width-large);
+  transition: background-color 150ms ease-out;
+}
+.ia-companion-resize:hover::after,
+.ia-companion-resize:focus-visible::after,
+.ia-shell[data-companion-resizing] .ia-companion-resize::after {
+  background: var(--jui-color-stroke-primary-actionable);
+}
+/* Covers the iframes while dragging, so the preview does not swallow the pointer. */
+.ia-companion-resize-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  cursor: col-resize;
+  display: none;
+}
+.ia-shell[data-companion-resizing] .ia-companion-resize-overlay { display: block; }
+
+/* ── The panel's own chrome ──
+   @jimdo/ia suppresses its Companion/BETA bar when the host supplies the
+   panel's content, which the real remote does: what you see is this header.
+   New chat and history at the left, the Chat/Tips switch in the middle, the
+   full-width toggle and Hide at the right. */
 .ia-companion-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--jui-layout-gap-xs);
   flex-shrink: 0;
-  padding: var(--jui-layout-padding-m);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--jui-layout-padding-s) 0;
+  background: var(--jui-color-background-gray-light);
 }
-.ia-companion-brand { display: flex; align-items: center; gap: var(--jui-layout-gap-xs); }
-.ia-companion-logo { display: block; width: auto; height: 16px; }
+/* Equal sides keep the switch centred whether or not both ends are filled. */
+.ia-companion-head-side {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  flex: 1;
+  min-width: 0;
+}
+.ia-companion-head-side--end { justify-content: flex-end; }
+
+/* PillTabs — a gray-dark tray at radius-m holding two text buttons. The
+   chosen one is a raised secondary, the other subtle. */
+.ia-pill-tabs {
+  display: flex;
+  gap: var(--jui-layout-gap-xxs);
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-xxs);
+  border-radius: var(--jui-style-radius-m);
+  background: var(--jui-color-background-gray-dark);
+}
+/* primitive-override */
+.ia-pill-tab {
+  width: auto;
+  height: var(--jui-layout-dimension-s);
+  padding: 0 var(--jui-layout-padding-s);
+  border: 0;
+  border-radius: var(--jui-component-button-radius);
+  background: transparent;
+  color: var(--jui-color-typography-gray-on-light-default);
+  font-family: inherit;
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  cursor: pointer;
+}
+.ia-pill-tab[aria-selected="true"] {
+  background: var(--jui-color-background-gray-light);
+  box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
+}
+.ia-pill-tab:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
 
 .ia-companion-body {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--jui-layout-padding-m) var(--jui-layout-padding-m);
+  overflow: hidden;
 }
 
 /* ── The button that opens it ──
-   Upstream's own placement: fixed, 24 from both edges, above the page. */
+   Upstream's placement and shape, and the Companion gradient the topbar's
+   own Companion button already wears, because buttonStyle="smart" is that
+   gradient and two entry points to one thing should not be two colours. */
 .ia-companion-fab {
   position: fixed;
   right: var(--jui-layout-padding-l);
@@ -1045,19 +1176,20 @@ jimdo-companion { display: contents; }
   display: flex;
   align-items: center;
   gap: var(--jui-layout-gap-xs);
-  height: var(--jui-layout-dimension-l);
-  padding: 0 var(--jui-layout-padding-m);
+  padding: var(--jui-layout-padding-s);
+  padding-right: var(--jui-layout-padding-m);
   border: none;
   border-radius: 999px;
-  background: var(--jui-color-actions-primary-rest);
+  background-image: linear-gradient(115deg, var(--jui-color-blue-500) 4%, var(--jui-color-red-300) 110%, var(--jui-color-yellow-300) 162%);
   color: var(--jui-color-gray-white);
   font-family: inherit;
   font-size: var(--jui-typography-body-medium-medium-size);
   font-weight: var(--jui-typography-body-medium-medium-weight);
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--jui-effects-on-light-shadow-lvl-2);
 }
 .ia-companion-fab jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-companion-fab:hover { filter: brightness(1.05); }
 .ia-shell[data-companion="open"] .ia-companion-fab { display: none; }
 
 /* ── The mobile top bar ──
@@ -1090,30 +1222,29 @@ jimdo-companion { display: contents; }
 .ia-topbar-menu:hover { background: var(--jui-color-background-gray-dark); }
 
 /* ── Below the dock ──
-   @jimdo/ia docks the Companion only from 1400 and draws it as a floating
-   card between 768 and 1399, then as a bottom sheet below that. The card and
-   the sheet are reproduced here, including the way upstream hides them —
-   translated off their own edge rather than removed, so the panel slides
-   rather than appearing. The width the dock starts at is the screen's own
-   decision; see the screen.
-
-   Out of flow at both sizes, which it has to be: in the column the shell
-   becomes on a phone, a panel with height:100% claims the whole viewport and
-   leaves the working area nothing. */
+   Under 1200 there is no room for three columns, so the panel leaves the flow
+   and lays over the page from the right — upstream's `.root` without
+   `.docked`: fixed to the right edge, 360 wide from the `md` breakpoint,
+   translated off its own edge while closed. Under 768 it takes the width. */
 @media (max-width: 1199px) {
   .ia-companion {
     position: fixed;
-    inset: auto var(--jui-layout-padding-l) var(--jui-layout-padding-l) auto;
-    z-index: 70;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    z-index: 2005;
     width: 360px;
-    height: min(600px, 100vh - 120px);
-    border-radius: var(--jui-style-radius-l);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
-    transform: translateX(calc(100% + 20px));
+    height: auto;
+    transform: translateX(100%);
     transition: transform 300ms ease-out;
+    box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
   }
   .ia-shell[data-companion="open"] .ia-companion { width: 360px; transform: none; }
-  .ia-companion-panel { border-left: 0; border-radius: inherit; }
+  .ia-companion-clip { position: static; width: auto; height: 100%; }
+  .ia-companion-panel { width: 100%; border-right: 0; }
+  /* Nothing to resize: the panel is not holding a column open. */
+  .ia-companion-resize { display: none; }
 }
 
 @media (max-width: 767px) {
@@ -1131,23 +1262,222 @@ jimdo-companion { display: contents; }
     z-index: 80;
     width: 296px;
     height: auto;
-    margin-right: 0;
     transform: translateX(-100%);
     transition: transform 200ms ease-out;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+    box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
   }
   .ia-shell[data-rail="open"] .ia-rail { transform: translateX(0); }
   .ia-shell[data-rail] .ia-rail-full { display: flex; }
   .ia-shell[data-rail] .ia-rail-collapsed { display: none; }
   .ia-rail-header { display: none; }
 
-  .ia-companion {
-    inset: auto 0 0 0;
-    width: 100%;
-    height: 60vh;
-    border-radius: var(--jui-style-radius-l) var(--jui-style-radius-l) 0 0;
-    transform: translateY(100%);
-  }
-  .ia-shell[data-companion="open"] .ia-companion { width: 100%; }
+  .ia-companion { width: 100vw; }
+  .ia-shell[data-companion="open"] .ia-companion { width: 100vw; }
   .ia-companion-fab { right: var(--jui-layout-padding-m); bottom: var(--jui-layout-padding-m); }
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   THE COMPANION'S TIPS TAB AND COMPOSER
+   Jimdo/ai-frontend — BusinessAssistantTips, TipCard, ChatInputFooter,
+   ChatInput. Ported, not approximated: the card's radius, border, padding
+   and the single secondary call to action are the remote's, and so is the
+   3D stack the collapsed list makes.
+   ═══════════════════════════════════════════════════════ */
+
+.ia-tips {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* A heading and the control that asks for different ones. */
+.ia-tips-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding-bottom: var(--jui-layout-padding-xs);
+  background: var(--jui-color-background-gray-light);
+}
+.ia-tips-title {
+  margin: 0;
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  line-height: var(--jui-typography-body-medium-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+
+.ia-tips-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-top: var(--jui-layout-padding-l);
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+/* One card in front, the rest behind it and further away. Upstream stacks
+   them in 3D rather than fanning them flat, so the depth says "there are
+   more of these" without any of them being half-readable.
+
+   check:layout reads a 14-15px gap between these and asks whether it is on
+   the scale. It is not, and it is not a gap: the cards behind are out of
+   flow and translated in Z, so what the tool measures is where perspective
+   projects them, not a spacing decision. The list's own gap is 16, and it
+   is what the cards sit at once they are all visible. */
+.ia-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-m);
+  margin-bottom: var(--jui-layout-gap-s);
+  position: relative;
+  perspective: 300px;
+  transform-style: preserve-3d;
+}
+.ia-tips-list > .ia-tip:first-child { position: relative; z-index: 3; }
+.ia-tips-list > .ia-tip:nth-child(2):not(.is-visible) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  translate: 0 -20px -25px;
+}
+.ia-tips-list > .ia-tip:nth-child(3):not(.is-visible) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  translate: 0 -40px -50px;
+}
+
+.ia-tip {
+  display: flex;
+  flex-direction: column;
+  padding: var(--jui-layout-padding-m);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-l);
+  background: var(--jui-color-background-gray-light);
+}
+/* "On this page" — the tip is about what the seller is looking at. A @jimdo/ui
+   Tag, colour blue, variant light. */
+.ia-tip-tag {
+  align-self: flex-start;
+  margin-bottom: var(--jui-layout-margin-m);
+  padding: 0 var(--jui-layout-padding-xs);
+  border-radius: var(--jui-style-radius-xs);
+  background: var(--jui-color-background-primary-light);
+  color: var(--jui-color-typography-primary-on-light);
+  font-size: var(--jui-typography-label-small-size);
+  font-weight: var(--jui-typography-label-small-weight);
+  letter-spacing: var(--jui-typography-label-small-ls);
+  line-height: var(--jui-typography-label-small-lh);
+}
+.ia-tip-title {
+  margin: 0 0 var(--jui-layout-margin-xxs);
+  font-size: var(--jui-typography-body-medium-medium-size);
+  font-weight: var(--jui-typography-body-medium-medium-weight);
+  line-height: var(--jui-typography-body-medium-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-tip-desc {
+  margin: 0 0 var(--jui-layout-margin-m);
+  font-size: var(--jui-typography-body-small-regular-size);
+  font-weight: var(--jui-typography-body-small-regular-weight);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+/* The card behind the front one shows two lines of its description, so the
+   stack reads as cards rather than as a shadow. */
+.ia-tip:not(.is-visible) .ia-tip-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* One call to action, and it is the card's width. The first build gave the
+   card a Not-now beside it, which made a suggestion look like a decision. */
+.ia-tips-more {
+  align-self: center;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+}
+.ia-tips-more jimdo-icon { display: flex; }
+.ia-tips-more jimdo-icon svg { width: 16px; height: 16px; }
+
+/* ── The composer ──
+   CompanionKit .Companion/Input: a white card with a 1px border, the text on
+   top and the action row under it. */
+.ia-composer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: var(--jui-layout-padding-xs);
+}
+.ia-composer-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-xs);
+  padding: var(--jui-layout-padding-s);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-m);
+  background: var(--jui-color-background-gray-light);
+  transition: border-color 150ms ease-out;
+}
+.ia-composer-box:hover { border-color: var(--jui-color-gray-200); }
+.ia-composer-field {
+  width: 100%;
+  min-height: var(--jui-layout-dimension-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  resize: none;
+  font-family: inherit;
+  font-size: var(--jui-typography-body-medium-regular-size);
+  line-height: var(--jui-typography-body-medium-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+.ia-composer-field::placeholder { color: var(--jui-color-typography-gray-on-light-subdued); }
+.ia-composer-field:focus { outline: none; }
+.ia-composer-row { display: flex; align-items: center; justify-content: flex-end; }
+/* primitive-override */
+.ia-composer-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--jui-color-actions-primary-rest);
+  color: var(--jui-color-gray-white);
+  cursor: pointer;
+}
+.ia-composer-send jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
+.ia-composer-send:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+
+/* The line every assistant has to carry. Centred under the input, quiet. */
+.ia-disclaimer {
+  flex-shrink: 0;
+  padding: var(--jui-layout-padding-xs) 0;
+  text-align: center;
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+
+/* The Chat tab. The real one is a remote module; what stands in for it here
+   says so rather than drawing a conversation that never happened. */
+.ia-chat-stub[hidden] { display: none; }
+.ia-chat-stub {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: var(--jui-layout-padding-l);
+  text-align: center;
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
 }

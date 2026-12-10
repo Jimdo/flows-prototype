@@ -5,12 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>paywall-addons</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=42c7b55">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8236fb1">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8236fb1">
 <style>
   /* ─── Screen overrides ───
      The three explorations differ only in what sits between the list and the
@@ -44,7 +44,7 @@
       <button class="setup-back-btn" aria-label="Close" type="button" data-no-phrase id="paywallClose"
         data-inspect-label="Close — Subtle Icon Only"
         data-inspect-tokens='[{"prop":"size","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px (desktop) / 48px (mobile)"},{"prop":"icon","figma":"Cancel01","value":"16px (desktop) / 24px (mobile)"}]'
-        data-nav-to="flows/home-dashboard-v2.html" data-nav-screen-id="scr-131">
+        data-nav-to="flows/bio-page-home.html" data-nav-screen-id="scr-492">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M5.00049 4.99988L19.0005 18.9999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
           <path d="M19.0005 4.99988L5.00049 18.9999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
@@ -90,8 +90,8 @@
                 </div>
                 <button class="btn btn-secondary"
                   data-inspect-phrase="paywall.plan.free.cta"
-                  data-nav-to="flows/home-dashboard-v2.html"
-                  data-nav-screen-id="scr-131">Continue free</button>
+                  data-nav-to="flows/bio-page-home.html"
+                  data-nav-screen-id="scr-492">Continue free</button>
                 <ul class="plan-feature-list">
                   <li class="plan-feature"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><span data-inspect-phrase="paywall.feature.bio">Your bio page, links and contact buttons</span></li>
                   <li class="plan-feature"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg><span data-inspect-phrase="paywall.feature.forms">Enquiry forms<span class="plan-feature-note"> — one free page</span></span></li>
@@ -202,8 +202,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=42c7b55"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=42c7b55"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8236fb1"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8236fb1"></script>
   <script>
     /* ── Closing goes back, not home ──
        The paywall is reached from several places: the legal trigger in the
@@ -227,7 +227,7 @@
         'design-editor-onboarding': 'flows/design-editor-onboarding.html',
         'legal-privacy': 'flows/legal-privacy.html',
         'solo-pages': 'flows/solo-pages.html',
-        'home': 'flows/home-dashboard-v2.html'
+        'home': 'flows/bio-page-home.html'
       };
       var close = document.getElementById('paywallClose');
       if (!close) return;

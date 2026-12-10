@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=42c7b55">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=42c7b55">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8236fb1">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=42c7b55">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=42c7b55"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8236fb1">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8236fb1"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -122,136 +122,75 @@
      there, so the one number a seller actually comes back for would have
      been the one they could not reach. At the top of the list it is visible
      at every width, and it lands directly above the per-row counts — which
-     is also what teaches that those numbers are clicks. */
-  .bp-numbers {
+     is also what names what those numbers are. */
+  .bp-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jui-layout-gap-m);
+    padding: var(--jui-layout-padding-m);
+    border: 1px solid var(--jui-color-stroke-gray-default);
+    border-radius: var(--jui-style-radius-12);
+    background: var(--jui-color-background-gray-light);
+  }
+  .bp-stats-row { display: flex; gap: var(--jui-layout-gap-xl); }
+  .bp-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  /* Big enough to be read as a figure. At body-small with the unit beside it
+     the pair read as a caption about the page rather than as the page's
+     result, which is the whole reason this block exists. */
+  .bp-stat-value {
+    font-size: var(--jui-typography-sub-headline-small-size);
+    font-weight: var(--jui-typography-sub-headline-small-weight);
+    line-height: var(--jui-typography-sub-headline-small-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+    font-variant-numeric: tabular-nums;
+  }
+  .bp-stat-label {
+    font-size: var(--jui-typography-body-small-regular-size);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+  .bp-stats-foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--jui-layout-gap-xs);
-    flex-shrink: 0;
-    padding: 0 var(--jui-layout-padding-xs);
   }
-  .bp-counts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--jui-layout-gap-xs);
-    margin: 0;
-    font-size: var(--jui-typography-body-small-regular-size);
-    font-weight: var(--jui-typography-body-small-regular-weight);
-    line-height: var(--jui-typography-body-small-regular-lh);
-    color: var(--jui-color-typography-gray-on-light-subdued);
-  }
-  .bp-counts strong {
-    font-weight: var(--jui-typography-body-small-medium-weight);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  /* A separator, not a word — it would be read out as "dot" between two
-     numbers. The same middot the dashboard card used. */
-  .bp-counts-sep { color: var(--jui-color-gray-300); }
-  /* Why a day-old page reads nothing. Views are recomputed once a day
-     (technical-constraints/statistics.md STAT-001), and the screen that
-     does not say so is the screen a seller reads as broken at the one
-     moment they are most motivated.
-
-     Its own line rather than a third item in the row: it is a footnote
-     about the two numbers, not a third number, and in the row it wrapped
-     behind a separator that then dangled at the end of the line above. */
-  .bp-counts-note {
-    width: 100%;
-    margin: 0;
-    color: var(--jui-color-typography-gray-on-light-subdued);
+  .bp-stats-note {
     font-size: var(--jui-typography-body-small-regular-size);
     line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
   }
 
   /* ─── What each button has done ───
      The number sits on the row it belongs to, at the end of it. A seller
      looking at this list to change something is the same seller asking
      which one people press; splitting those into two screens means
-     learning the answer somewhere you cannot act on it. */
+     learning the answer somewhere you cannot act on it.
+
+     The first attempt wrote "18 clicks" on every row, which repeated the
+     unit eight times down a column nobody was reading for it, and made the
+     contact chips so wide they stopped wrapping and became a list. The unit
+     is said once, in the card above. What is left is the figure, in the
+     subdued ink, on a tabular column so the numbers line up with each other
+     rather than with the labels. A mark beside it was tried and dropped: at
+     14px a tap glyph is a smudge, and eight of them down a list is texture
+     where the point was to take texture away. */
   .edit-row-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-xxs);
     flex-shrink: 0;
     padding-left: var(--jui-layout-padding-xs);
     font-size: var(--jui-typography-body-small-regular-size);
     line-height: var(--jui-typography-body-small-regular-lh);
+    font-variant-numeric: tabular-nums;
     color: var(--jui-color-typography-gray-on-light-subdued);
-    white-space: nowrap;
-  }
-  .edit-row-stat strong {
-    font-weight: var(--jui-typography-body-small-medium-weight);
-    color: var(--jui-color-typography-gray-on-light-default);
   }
   /* A row nobody has pressed says nothing rather than "0". A column of
      zeros on a page that went up yesterday is a report that the page has
      failed, which is not what it means. */
   .edit-row-stat[hidden] { display: none; }
-
-  /* ─── Companion's panel ─── */
-  .cp-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--jui-layout-gap-s);
-    padding: var(--jui-layout-padding-m);
-    border: 1px solid var(--jui-color-stroke-gray-default);
-    border-radius: var(--jui-style-radius-12);
-    background: var(--jui-color-background-gray-light);
-  }
-  .cp-eyebrow {
-    align-self: flex-start;
-    padding: 0 var(--jui-layout-padding-xs);
-    border-radius: var(--jui-style-radius-xs);
-    background: var(--jui-color-background-primary-light);
-    color: var(--jui-color-typography-primary-on-light);
-    font-size: var(--jui-typography-label-small-size);
-    font-weight: var(--jui-typography-label-small-weight);
-    letter-spacing: var(--jui-typography-label-small-ls);
-    line-height: var(--jui-typography-label-small-lh);
-    text-transform: uppercase;
-  }
-  .cp-title {
-    margin: 0;
-    font-size: var(--jui-typography-sub-headline-small-size);
-    font-weight: var(--jui-typography-sub-headline-small-weight);
-    line-height: var(--jui-typography-sub-headline-small-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  .cp-body {
-    margin: 0;
-    font-size: var(--jui-typography-body-small-regular-size);
-    font-weight: var(--jui-typography-body-small-regular-weight);
-    line-height: var(--jui-typography-body-small-regular-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  .cp-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--jui-layout-gap-xs);
-  }
-  /* primitive-override */
-  .cp-actions .btn-secondary,
-  .cp-actions .btn-subtle {
-    width: auto;
-    height: var(--jui-layout-dimension-s);
-    padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
-    font-size: var(--jui-typography-body-small-medium-size);
-  }
-  .cp-ask {
-    width: 100%;
-    margin-top: var(--jui-layout-gap-m);
-    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
-    border: 1px solid var(--jui-color-stroke-gray-default);
-    border-radius: var(--jui-style-radius-s);
-    background: var(--jui-color-background-gray-canvas);
-    font-family: inherit;
-    font-size: var(--jui-typography-body-small-regular-size);
-    color: var(--jui-color-typography-gray-on-light-subdued);
-    text-align: left;
-    cursor: pointer;
-  }
-  .cp-ask:hover { border-color: var(--jui-color-stroke-primary-actionable); }
 
   /* ─── Below the dock ───
      @jimdo/ia docks the Companion from 1400 and floats it as a card under
@@ -266,6 +205,20 @@
      tag sits on top of a narrower stage than the step gives it, landing on
      the artifact rather than beside it. */
   .ia-main .setup-preview-tag { display: none; }
+
+  /* ─── Three columns on a 1200 screen ───
+     Pinned, the rail takes 296 and the docked panel 420, which leaves the
+     editor 484 for two columns. The phone is 280 at the frame's own scale
+     and overflows a 242px half. Upstream has the same squeeze — its panel
+     may always take its default width whatever is left — so the answer is
+     not to argue with the layout but to draw the page smaller while both
+     are open. The rail rests collapsed for this reason; this is the state
+     a seller reaches by pinning it anyway. */
+  @media (max-width: 1399px) {
+    .ia-shell[data-rail="pinned"][data-companion="open"] .app-shell-setup-split {
+      --bp-scale: 0.52;
+    }
+  }
 
   @media (max-width: 1199px) {
     .bp-address { flex: 0 1 260px; }
@@ -297,6 +250,81 @@
   </div>
 
   <jimdo-rail active="flows-bio" expanded="flows" email="clara@clara-and-stone.de" initials="CS"></jimdo-rail>
+
+  <!-- ─── The Companion, docked on the left ───
+       The dashboard's lower half was a progress ring and a deck of
+       suggestions sitting under the page. The page is the whole screen now,
+       so the deck has nowhere under it to be — and it never belonged there
+       anyway: it is advice about what the seller is looking at, which is
+       what the rail beside the artifact is for (kb/interaction-patterns/
+       contextual-advisory-rail.md, decided 2026-06-11).
+
+       It sits between the navigation and the editor because that is where
+       @jimdo/ia docks it, and the order is the argument: who you are, what
+       Jimdo has noticed, and then the thing you came to change.
+
+       Content ported from Jimdo/ai-frontend's sidebar remote — the Chat/Tips
+       switch, the stack of tip cards, the composer and the disclaimer. The
+       card names what Jimdo saw before it names what to do; the numbers that
+       are the evidence are two columns to the right. -->
+  <jimdo-companion>
+    <div class="ia-tips" data-companion-view="tips">
+      <div class="ia-tips-head">
+        <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
+        <button type="button" class="icon-btn-sm subtle" aria-label="Other tips" data-no-phrase>
+          <jimdo-icon name="exchange-01"></jimdo-icon>
+        </button>
+      </div>
+
+      <div class="ia-tips-scroll">
+        <!-- Three, with one in front. The two behind it are the stack
+             upstream draws in 3D — they say there is more here without
+             asking to be read. -->
+        <div class="ia-tips-list">
+          <div class="ia-tip is-visible"
+            data-inspect-label="Tip card — @jimdo/ai-frontend TipCard"
+            data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-l","value":"16px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"border","css":"--jui-color-stroke-gray-default","value":"1px #e6e6e6"}]'>
+            <span class="ia-tip-tag" data-inspect-phrase="companion.tips.currentPageTag">On this page</span>
+            <h4 class="ia-tip-title" data-inspect-phrase="">Your directions button is the quietest one</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Three people have pressed it this month, against eighteen on WhatsApp. If most of your classes happen at the studio, moving it up is a two-second change. If they don’t, it may not need to be on the page at all.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Move it up</button>
+          </div>
+          <div class="ia-tip" aria-hidden="true">
+            <h4 class="ia-tip-title" data-inspect-phrase="">Nobody has opened your page on a Monday</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Your Saturday classes fill and your weekday ones don’t. That pattern is in the clicks, not the classes.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Have a look</button>
+          </div>
+          <div class="ia-tip" aria-hidden="true">
+            <h4 class="ia-tip-title" data-inspect-phrase="">Your imprint is still empty</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Worth doing before you send anyone else to the page — in Germany a missing Impressum can cost you.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Fill it in</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-subtle ia-tips-more" data-inspect-phrase="companion.tips.showAll"><jimdo-icon name="chevron-down"></jimdo-icon>Show all tips</button>
+      </div>
+
+      <!-- The way in for anything the tips did not think of. A field, not a
+           button: by the time a seller looks over here the question is
+           already a sentence. -->
+      <div class="ia-composer">
+        <div class="ia-composer-box">
+          <textarea class="ia-composer-field" rows="1" data-no-phrase
+            placeholder="Ask about your page…" aria-label="Ask Companion about your page"></textarea>
+          <div class="ia-composer-row">
+            <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase>
+              <jimdo-icon name="arrow-up-02"></jimdo-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">Companion can make mistakes. Check anything that matters.</p>
+    </div>
+
+    <div class="ia-chat-stub" data-companion-view="chat" hidden>
+      The conversation lives in Jimdo’s assistant, which this prototype does not run.
+    </div>
+  </jimdo-companion>
 
   <main class="ia-main">
 
@@ -364,7 +392,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=42c7b55"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8236fb1"></iframe>
             </div>
           </div>
         </div>
@@ -426,30 +454,43 @@
                ends. The suggestions keep their own label: they are not on the
                page yet, which is the whole difference. -->
           <!-- ── What the page has done ──
-               The two counts the dashboard card carried, at the head of the
-               column rather than under the phone: one sentence about the
-               whole page, directly above the per-row counts, which are the
-               same number broken up. Under the phone was closer to the thing
-               it describes and invisible on a phone, where the preview sits
-               behind the drawer.
+               The two counts the dashboard card carried, drawn as numbers
+               rather than as a sentence. The first attempt set them in
+               body-small with the unit beside each one and a purple link
+               under them, which read as a caption apologising for itself —
+               three ragged lines of three weights above the list's own
+               heading.
 
-               The note is new. Views are recomputed once a day (STAT-001), so
-               a page shared an hour ago reads zero and reads as broken at the
-               one moment the seller is most motivated. Saying when the number
-               comes from costs a line and answers it. -->
-          <div class="bp-numbers" data-view-only="list"
-            data-inspect-label="Page counts — BioPageStats, moved off the dashboard card">
-            <p class="bp-counts">
-              <span data-inspect-phrase="bioPagePreviewCard.views"><strong data-no-phrase>128</strong> views</span>
-              <span class="bp-counts-sep" aria-hidden="true">·</span>
-              <span data-inspect-phrase="bioPagePreviewCard.clicks"><strong data-no-phrase>41</strong> clicks</span>
-            </p>
-            <p class="bp-counts-note" data-inspect-phrase="">Counted up to this morning</p>
-            <!-- AdvancedAnalyticsTrigger: a crown and a word in the upgrade
-                 colour, no box around it. Unchanged from the dashboard. -->
-            <button type="button" class="upgrade-link"
-              data-inspect-label="Advanced analytics trigger"
-              data-inspect-phrase="advancedAnalytics.trigger"><jimdo-icon name="crown"></jimdo-icon><span>Unlock advanced analytics</span></button>
+               A card, because everything else in this column is one, and
+               two cells, because there are two numbers. The note and the
+               paid offer share the foot: when the number was counted belongs
+               with the number, and the offer is the quietest thing in the box
+               rather than the loudest. -->
+          <div class="bp-stats" data-view-only="list"
+            data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
+            data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-small-size","value":"20/500"}]'>
+            <div class="bp-stats-row">
+              <div class="bp-stat">
+                <span class="bp-stat-value" data-no-phrase>128</span>
+                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.views">Views</span>
+              </div>
+              <div class="bp-stat">
+                <span class="bp-stat-value" data-no-phrase>41</span>
+                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.clicks">Clicks</span>
+              </div>
+            </div>
+            <div class="bp-stats-foot">
+              <!-- Views are recomputed once a day (STAT-001). A page shared an
+                   hour ago reads zero and reads as broken at the one moment
+                   the seller is most motivated; saying when it was counted
+                   costs a line and answers it. -->
+              <span class="bp-stats-note" data-inspect-phrase="">Counted up to this morning</span>
+              <!-- AdvancedAnalyticsTrigger: a crown and a word in the upgrade
+                   colour, no box around it. Unchanged from the dashboard. -->
+              <button type="button" class="upgrade-link"
+                data-inspect-label="Advanced analytics trigger"
+                data-inspect-phrase="advancedAnalytics.trigger"><jimdo-icon name="crown"></jimdo-icon><span>Unlock advanced analytics</span></button>
+            </div>
           </div>
 
           <p class="edit-section-title edit-page-title" data-view-only="list"
@@ -496,7 +537,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: WhatsApp" data-no-phrase>
                     <span class="edit-row-label">WhatsApp</span>
-                    <span class="edit-row-stat" aria-label="18 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>18</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="18 clicks" data-inspect-phrase="bioPageStats.rowClicks">18</span>
                   </button>
                 </div>
               </li>
@@ -508,7 +549,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Email me" data-no-phrase>
                     <span class="edit-row-label">Email me</span>
-                    <span class="edit-row-stat" aria-label="6 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>6</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="6 clicks" data-inspect-phrase="bioPageStats.rowClicks">6</span>
                   </button>
                 </div>
               </li>
@@ -520,7 +561,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Call" data-no-phrase>
                     <span class="edit-row-label">Call</span>
-                    <span class="edit-row-stat" aria-label="11 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>11</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="11 clicks" data-inspect-phrase="bioPageStats.rowClicks">11</span>
                   </button>
                 </div>
               </li>
@@ -532,7 +573,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Directions" data-no-phrase>
                     <span class="edit-row-label">Directions</span>
-                    <span class="edit-row-stat" aria-label="3 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>3</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="3 clicks" data-inspect-phrase="bioPageStats.rowClicks">3</span>
                   </button>
                 </div>
               </li>
@@ -557,7 +598,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: My website" data-no-phrase>
                     <span class="edit-row-label">My website</span>
-                    <span class="edit-row-stat" aria-label="9 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>9</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="9 clicks" data-inspect-phrase="bioPageStats.rowClicks">9</span>
                   </button>
                 </div>
               </li>
@@ -569,7 +610,7 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Elbe Einkaufszentrum" data-no-phrase>
                     <span class="edit-row-label">Elbe Einkaufszentrum</span>
-                    <span class="edit-row-stat" aria-label="2 clicks" data-inspect-phrase="bioPageStats.rowClicks"><strong data-no-phrase>2</strong> clicks</span>
+                    <span class="edit-row-stat" aria-label="2 clicks" data-inspect-phrase="bioPageStats.rowClicks">2</span>
                   </button>
                 </div>
               </li>
@@ -657,38 +698,6 @@
   </div>
 
   </main>
-
-  <!-- ─── The Companion, docked ───
-       The dashboard's lower half was a progress ring and a deck of
-       suggestions sitting under the page. The page is the whole screen now,
-       so the deck has nowhere under it to be — and it never belonged there
-       anyway: it is advice about what the seller is looking at, which is
-       what the rail beside the artifact is for (kb/interaction-patterns/
-       contextual-advisory-rail.md, decided 2026-06-11).
-
-       One card at a time, and the card names what Jimdo has seen before it
-       names what to do — the numbers on the left of this screen are the
-       evidence for the card on the right, which is the whole reason the two
-       are on one surface. -->
-  <jimdo-companion>
-    <div class="cp-card" data-inspect-label="Companion — one suggestion, grounded in this page's own numbers">
-      <span class="cp-eyebrow" data-inspect-phrase="suggestion.actionNeeded.eyebrow">Worth a look</span>
-      <p class="cp-title" data-inspect-phrase="">Your directions button is the quietest one</p>
-      <p class="cp-body" data-inspect-phrase="">Three people have pressed it this month, against eighteen on WhatsApp. If most of your classes happen at the studio, moving it above the fold is a two-second change. If they don't, it may not need to be on the page at all.</p>
-      <div class="cp-actions">
-        <button type="button" class="btn btn-subtle" data-inspect-phrase="">Not now</button>
-        <button type="button" class="btn btn-secondary" data-inspect-phrase="">Move it up</button>
-      </div>
-    </div>
-
-    <!-- The way in for anything the card did not think of. A field rather
-         than a button, because the seller's question is already a sentence
-         by the time they look over here. No destination: the conversation
-         it opens is a Core screen, and a data-nav-to across products is a
-         dead target in the Flows graph rather than a link. -->
-    <button type="button" class="cp-ask" data-inspect-phrase="companion.composer.placeholder">Ask about your page…</button>
-  </jimdo-companion>
-
   <!-- Add sheet. Grouped by what the thing does for the seller, in the words
        the onboarding steps used, so the same four ideas are met twice in the
        same language. -->
@@ -1231,8 +1240,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=42c7b55"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=42c7b55"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8236fb1"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8236fb1"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -4913,11 +4922,22 @@
 
       /* The panel rests open, because the whole argument of this screen is
          that the advice is beside the page rather than under it — and on a
-         wide screen it costs the editor nothing. On a phone it is a sheet
-         over the page, so it rests closed and the button brings it up,
-         which is @jimdo/ia's own default at every width. */
-      if (window.matchMedia('(max-width: 767px)').matches) {
+         wide screen it costs the editor nothing. Under 1200 it lays over the
+         page instead of docking, so it rests closed and the button brings it
+         up, which is @jimdo/ia's own default at every width. */
+      if (window.matchMedia('(max-width: 1199px)').matches) {
         shell.dataset.companion = 'closed';
+      }
+
+      /* Both pieces of chrome are states, and a state nobody can link to is
+         a state nobody reviews. ?companion=closed and ?rail=pinned open the
+         screen in the other one. */
+      var q = new URLSearchParams(window.location.search);
+      if (q.get('companion') === 'closed' || q.get('companion') === 'open') {
+        shell.dataset.companion = q.get('companion');
+      }
+      if (q.get('rail') === 'pinned' || q.get('rail') === 'collapsed') {
+        shell.dataset.rail = q.get('rail');
       }
 
       /* Below 768 the rail is a drawer and this is the only way to it. */
@@ -4958,35 +4978,47 @@
   [
     {
       "title": "The dashboard was a card about the page; this is the page",
-      "body": "scr-131 showed a 160\u00d7300 picture of the bio page on a card, with its address, its counts and two buttons that opened the editors. Every one of those buttons led here. A card whose whole job is to be clicked through to the thing it pictures is a screen the seller passes through, and the dashboard's own numbers say they pass through it once: Return 2D7 is 4.3%. So the editor is the screen, and what the card carried is redistributed rather than dropped \u2014 the address and Share into the editor's bar, the counts under the preview, the suggestion deck into the Companion rail beside it."
+      "body": "scr-131 showed a 160×300 picture of the bio page on a card, with its address, its counts and two buttons that opened the editors. Every one of those buttons led here. A card whose whole job is to be clicked through to the thing it pictures is a screen the seller passes through, and the dashboard's own numbers say they pass through it once: Return 2D7 is 4.3%. So the editor is the screen, and what the card carried is redistributed rather than dropped — the address and Share into the editor's bar, the counts to the head of the edit column, the suggestion deck into the Companion beside it. scr-131 is archived; this is what the rail's Bio Page entry opens."
     },
     {
       "title": "Done is gone, and nothing replaced it",
-      "body": "In scr-484 Done was the one commit on the screen and it navigated back to the dashboard. With no dashboard behind this screen there is nothing to return to, and the phone beside the list has always shown that a change is on the page the moment it is made. A commit bar with nothing to commit teaches the opposite \u2014 that edits are provisional until pressed. The desktop foot row (Figma 17672:3004) goes with it, and the Links/Design switch moves to the bar at every width, which it already did on mobile."
+      "body": "In scr-484 Done was the one commit on the screen and it navigated back to the dashboard. With no dashboard behind this screen there is nothing to return to, and the phone beside the list has always shown that a change is on the page the moment it is made. A commit bar with nothing to commit teaches the opposite — that edits are provisional until pressed. The desktop foot row (Figma 17672:3004) goes with it, and the Links/Design switch moves to the bar at every width, which it already did on mobile."
     },
     {
-      "title": "The numbers are on the buttons, not on a Stats tab",
-      "body": "A third segment beside Links and Design was the obvious move and it was the wrong one: it splits one list in two, so the seller learns which link people press on a screen where they cannot change it, then comes back. The same list answers both questions. Each main row carries its own count at the end; the page-level pair sits under the preview, because it is about the page rather than about any part of it. A row nobody has pressed shows nothing rather than \"0\" \u2014 a column of zeros on a page that went up yesterday reads as a report of failure."
+      "title": "The Companion docks on the left, between the navigation and the page",
+      "body": "@jimdo/ia's DockedCompanionPanel puts the panel in the page flow after the fixed navigation and before the content, which is why it draws its border on the RIGHT. The order is the argument: who you are, what Jimdo has noticed, and then the thing you came to change. This is a different component from the overlay the installed 16.9.8 build ships — the first attempt here was built from that one and came out on the wrong side of the page."
     },
     {
-      "title": "Per-button clicks do not exist yet \u2014 this screen is the ask",
-      "body": "technical-constraints/statistics.md STAT-002, severity Critical: bio-page button clicks are not tracked at all, and every competitor has this. The numbers drawn on the rows here are invented. STAT-001 is the other half \u2014 views are recomputed once a day, so a page shared an hour ago reads zero at the moment the seller is most motivated, which is why the count line says when it was counted. Neither the row counts nor the honest timestamp can ship before the tracking does."
+      "title": "The panel wipes out from the rail's edge; it does not squash",
+      "body": "The wrapper's width is what opens and closes, from 0 to 420. The panel inside it keeps `max(width, 100%)` the whole time, so the clip reveals a full-size panel travelling out from the navigation rather than a 420px panel being stretched from nothing. That is upstream's construction and the reason the first attempt's animation read as wrong — it animated a fixed-width panel anchored on the far side, so the content appeared to be squeezed out. 300ms, easeOut, upstream's defaultTransition."
     },
     {
-      "title": "The empty-page guard moved from Done to Share",
-      "body": "The frame asked \"Leave without any buttons?\" when the seller left the editor \u2014 the best moment available while the editor was somewhere you left. It is not the best moment. Leaving an empty page costs nothing; sending one to forty people is what costs. The dialog is the same shape with the question it should have been asking, and Share anyway now goes to the share screen rather than to the pricing page."
+      "title": "It is resizable, 420 by default and never under 360",
+      "body": "COMPANION_DOCKED_DEFAULT_WIDTH and COMPANION_DOCKED_MIN_WIDTH. The right edge is a WAI-ARIA window splitter: drag it, or focus it and use the arrows, Home and End. Double-click returns it to 420. The page beside it keeps a minimum, so a drag cannot squeeze the editor out of existence. The width transition is suspended during a drag — with it on, the panel lags a third of a second behind the hand."
     },
     {
-      "title": "The chrome is ported from @jimdo/ia 16.9.8, under two flags",
-      "body": "The rail is `collapsible-ia` \u2014 no topbar, a 64px icon column that floats open to 296 on hover and pins from the header. The right-hand panel is `companion-contextual-tips`, which is the flag that makes the Companion take layout space instead of sliding over the page. Both are read off the package's own compiled CSS and mapped to --jui-* tokens in management-shell.css; captures of the running components are in .context/ia-live/. One deliberate deviation: @jimdo/ia docks the panel from 1400 and floats it as a card below that. This screen docks from 1200, because the dock is the subject and 1200 is the only desktop width the workbench and the funnel simulator capture. Below 1200 the card and the bottom sheet are upstream's."
+      "title": "Docked from 1200, which is upstream's own number",
+      "body": "COMPANION_DOCKED_MIN_VIEWPORT_WIDTH: “below it there is no room for three columns, so the panel overlays the page”. Under 1200 it leaves the flow and slides in from the right, and under 768 it takes the width. An earlier note here claimed 1400 and called the 1200 a deliberate deviation of ours. That was read off the 16.9.8 build's older overlay component and was wrong in both halves."
+    },
+    {
+      "title": "The panel's chrome is the assistant's, not a Companion banner",
+      "body": "@jimdo/ia drops its own Companion/BETA bar when the host supplies the panel's content, which Jimdo/ai-frontend's sidebar remote does. What is left is the remote's header: new chat and history at the left, the Chat/Tips switch in the middle, full width and Hide at the right — and Hide is a double chevron, not a close cross, because the panel is docked rather than laid over anything. The tips are a 3D stack of cards with one in front, a Show-all under them, and the composer and its disclaimer at the foot. All of it ported from the remote rather than approximated."
     },
     {
       "title": "The rail rests collapsed",
-      "body": "Three columns at 1200 are 64 + 776 + 360. Pinned they would be 296 + 544 + 360, and 544 cannot hold a 360px edit column beside a phone. The collapsed rail is also the state the new navigation is most itself in; pinning it is one press on the header toggle, and hovering floats it open over the editor without moving anything."
+      "body": "Three columns at 1200 are 64 + 420 + 716. Pinned they would be 296 + 420 + 484, and 484 split in two cannot hold a phone beside a list — upstream has the same squeeze, because the panel may always take its default width whatever is left. Pinning is one press on the header toggle and the preview draws smaller while both are open; hovering the collapsed rail floats it over the editor without moving anything."
     },
     {
-      "title": "Companion says what it saw before it says what to do",
-      "body": "The card on the right is about the numbers on the left \u2014 three presses on Directions against eighteen on WhatsApp \u2014 and it offers the counter-reading as well as the action, because Jimdo cannot tell from the data whether the studio address matters. Diagnosis before prescription, and no product names: the seller is not told that Companion noticed, only that it did."
+      "title": "The numbers are on the buttons, not on a Stats tab",
+      "body": "A third segment beside Links and Design was the obvious move and it was the wrong one: it splits one list in two, so the seller learns which link people press on a screen where they cannot change it, then comes back. The same list answers both questions. The page's own pair is a card at the head of the column, set as figures rather than as a sentence; each row carries its count at the end, as a bare tabular figure in the subdued ink, because the card above has already said the word “clicks”. Writing the unit on every row repeated it eight times down a column nobody was reading for it, and made the contact chips so wide they stopped wrapping."
+    },
+    {
+      "title": "Per-button clicks do not exist yet — this screen is the ask",
+      "body": "technical-constraints/statistics.md STAT-002, severity Critical: bio-page button clicks are not tracked at all, and every competitor has this. The numbers drawn on the rows here are invented. STAT-001 is the other half — views are recomputed once a day, so a page shared an hour ago reads zero at the moment the seller is most motivated, which is why the card says when it was counted. Neither the row counts nor the honest timestamp can ship before the tracking does."
+    },
+    {
+      "title": "The empty-page guard moved from Done to Share",
+      "body": "The frame asked “Leave without any buttons?” when the seller left the editor — the best moment available while the editor was somewhere you left. It is not the best moment. Leaving an empty page costs nothing; sending one to forty people is what costs. The dialog is the same shape with the question it should have been asking, and Share anyway now goes to the share screen rather than to the pricing page."
     }
   ]
   </script>

@@ -33,7 +33,7 @@
  *   labels       — per-instance label overrides, semicolon-separated "id=Label" pairs
  *                  e.g. labels="flows=Bio Page"
  *   targets      — per-instance nav-target overrides, same k=v;k=v form
- *                  e.g. targets="flows=flows/home-dashboard-v2.html"
+ *                  e.g. targets="flows=flows/bio-page-home.html"
  *
  * Active IDs per product:
  *   flows    : "flows" | "legal-privacy" | "business-profile"
@@ -344,7 +344,7 @@ class JimdoSidebar extends HTMLElement {
       if (k && v) labelOverrides[k.trim()] = v.trim();
     });
 
-    // Per-instance nav-target overrides: targets="flows=flows/home-dashboard-v2.html".
+    // Per-instance nav-target overrides: targets="flows=flows/bio-page-home.html".
     // Lets one nav item point at a different screen without changing FLOWS_NAV for
     // every screen that shares it — e.g. the proposed nav sends "Bio Page" to the
     // planned dashboard (scr-131) while live screens keep the shipped target.
@@ -1132,26 +1132,67 @@ class JimdoRail extends HTMLElement {
 customElements.define('jimdo-rail', JimdoRail);
 
 /* ─── jimdo-companion ─────────────────────────────────────────────────────
-   Wraps whatever it is given in @jimdo/ia's CompanionSidebar chrome and adds
-   the button that reopens it. The panel is `companionContent` — the slot the
-   package exposes for a product to put its own advice in, instead of the
-   assistant iframe. */
+   The docked Companion, ported from @jimdo/ia main (DockedCompanionPanel,
+   CompanionSidebar) and Jimdo/ai-frontend (BusinessAssistantSidebar, PillTabs,
+   BusinessAssistantTips, ChatInputFooter) rather than invented.
+
+   upstream: @jimdo/ia CompanionSidebar + Jimdo/ai-frontend's sidebar remote.
+   Ported because these screens are static HTML with no React and no Module
+   Federation; both repos stay the source of truth for the numbers.
+
+   What the real panel is, and what this therefore is:
+     · docked on the LEFT, between the navigation and the content
+     · no Companion/BETA bar — @jimdo/ia drops its own header when the host
+       supplies the content, which the remote does. The header you see is the
+       remote's: new chat and history, the Chat/Tips switch, full width, Hide
+     · the Tips tab is a stack of cards: one in front, the rest behind it in
+       3D, a "Show all" under them, and the chat composer at the foot
+     · resizable from its right edge, 420 by default, never under 360
+
+   The element's children are the tips. Everything else is chrome.
+   ─────────────────────────────────────────────────────────────────────── */
+
+const COMPANION_DEFAULT_WIDTH = 420;   // COMPANION_DOCKED_DEFAULT_WIDTH
+const COMPANION_MIN_WIDTH = 360;       // COMPANION_DOCKED_MIN_WIDTH
+/* The page beside the panel keeps at least this much, so dragging cannot
+   squeeze the editor out of existence. Upstream derives it from @jimdo/ui's
+   `sm` breakpoint and grows it with the window; one number is enough here. */
+const COMPANION_MIN_CANVAS = 560;
+
 class JimdoCompanion extends HTMLElement {
   connectedCallback() {
-    const body = this.innerHTML;
+    const tips = this.innerHTML;
+    const iconBtn = (name, label, attr = '') =>
+      `<button type="button" class="icon-btn-sm subtle" aria-label="${label}" data-no-phrase ${attr}>${iconTag(name)}</button>`;
+
     this.innerHTML = `
       <aside class="ia-companion" id="companionSidebar" aria-label="Companion">
-        <div class="ia-companion-panel">
-          <div class="ia-companion-head">
-            <span class="ia-companion-brand">
-              <img class="ia-companion-logo" src="/flows-prototype/design-system/hifi-designs/shared/companion_beta_logo.svg" alt="Companion, beta">
-            </span>
-            <button type="button" class="icon-btn-sm subtle" data-ia-companion-close
-              aria-label="Close Companion" data-no-phrase>${iconTag('cancel-01')}</button>
+        <div class="ia-companion-clip">
+          <div class="ia-companion-panel">
+            <div class="ia-companion-head">
+              <div class="ia-companion-head-side">
+                ${iconBtn('plus-sign', 'New chat')}
+                ${iconBtn('clock-01', 'Chat history')}
+              </div>
+              <div class="ia-pill-tabs" role="tablist" aria-label="Companion">
+                <button type="button" class="ia-pill-tab" role="tab" aria-selected="false"
+                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">Chat</button>
+                <button type="button" class="ia-pill-tab" role="tab" aria-selected="true"
+                  data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">Tips</button>
+              </div>
+              <div class="ia-companion-head-side ia-companion-head-side--end">
+                ${iconBtn('arrow-expand-diagonal-01', 'Companion at full width')}
+                ${iconBtn('arrow-left-double', 'Hide Companion', 'data-ia-companion-close')}
+              </div>
+            </div>
+            <div class="ia-companion-body">${tips}</div>
+            <div class="ia-companion-resize" role="separator" aria-orientation="vertical"
+              aria-label="Resize Companion" aria-controls="companionSidebar" tabindex="0"
+              aria-valuemin="${COMPANION_MIN_WIDTH}" aria-valuenow="${COMPANION_DEFAULT_WIDTH}"></div>
           </div>
-          <div class="ia-companion-body">${body}</div>
         </div>
       </aside>
+      <div class="ia-companion-resize-overlay" aria-hidden="true"></div>
       <button type="button" class="ia-companion-fab" data-ia-companion-open
         aria-controls="companionSidebar" data-inspect-phrase="frontend.topBar.companion">
         ${iconTag('ai-magic')}<span>Ask Companion</span>
@@ -1161,6 +1202,78 @@ class JimdoCompanion extends HTMLElement {
     const set = (state) => { if (shell) shell.dataset.companion = state; };
     this.querySelector('[data-ia-companion-close]')?.addEventListener('click', () => set('closed'));
     this.querySelector('[data-ia-companion-open]')?.addEventListener('click', () => set('open'));
+
+    /* The two tabs. Chat is a stub here — the real one is a remote module —
+       so the switch says what the panel would hold rather than pretending. */
+    this.querySelectorAll('[data-companion-tab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        this.querySelectorAll('[data-companion-tab]').forEach(t =>
+          t.setAttribute('aria-selected', String(t === tab)));
+        this.querySelectorAll('[data-companion-view]').forEach(v => {
+          v.hidden = v.dataset.companionView !== tab.dataset.companionTab;
+        });
+      });
+    });
+
+    this.#wireResize(shell);
+  }
+
+  /* The window-splitter gesture. Upstream animates nothing while dragging —
+     the width follows the pointer — so the transition is suspended for the
+     duration, or the panel lags a third of a second behind the hand. */
+  #wireResize(shell) {
+    const handle = this.querySelector('.ia-companion-resize');
+    const panel = this.querySelector('.ia-companion');
+    if (!handle || !shell) return;
+
+    let startX = 0;
+    let startW = COMPANION_DEFAULT_WIDTH;
+
+    const maxWidth = () => {
+      const rail = document.querySelector('.ia-rail');
+      const nav = rail ? rail.getBoundingClientRect().width : 0;
+      return Math.max(COMPANION_DEFAULT_WIDTH, window.innerWidth - nav - COMPANION_MIN_CANVAS);
+    };
+    const apply = (w) => {
+      const next = Math.round(Math.min(Math.max(w, COMPANION_MIN_WIDTH), maxWidth()));
+      shell.style.setProperty('--ia-companion-width', next + 'px');
+      handle.setAttribute('aria-valuenow', String(next));
+      handle.setAttribute('aria-valuemax', String(Math.round(maxWidth())));
+      return next;
+    };
+
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startW = panel.getBoundingClientRect().width || COMPANION_DEFAULT_WIDTH;
+      shell.dataset.companionResizing = '';
+      panel.style.transition = 'none';
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!handle.hasPointerCapture?.(e.pointerId)) return;
+      apply(startW + e.clientX - startX);
+    });
+    const end = () => {
+      delete shell.dataset.companionResizing;
+      panel.style.transition = '';
+    };
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
+
+    /* The splitter pattern: arrows nudge, Home and End go to the ends. */
+    handle.addEventListener('keydown', (e) => {
+      const current = panel.getBoundingClientRect().width;
+      const next = { ArrowLeft: current - 16, ArrowRight: current + 16,
+                     Home: COMPANION_MIN_WIDTH, End: maxWidth() }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      apply(next);
+    });
+    /* Back to the width it opens at. */
+    handle.addEventListener('dblclick', () => apply(COMPANION_DEFAULT_WIDTH));
   }
 }
 

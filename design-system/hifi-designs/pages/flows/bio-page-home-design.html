@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the design editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=42c7b55">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=42c7b55">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=42c7b55">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8236fb1">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=42c7b55">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=42c7b55"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8236fb1">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8236fb1"></script>
 <style>
   /* ─── Screen overrides ───
      The frame is the setup split in editor mode, same as the link editor.
@@ -163,7 +163,8 @@
     color: var(--jui-color-actions-primary-rest);
   }
   /* ═══════════════════════════════════════
-     UPGRADE BANNER — same component as Home (home-dashboard-v2 .domain-banner,
+     UPGRADE BANNER — same component as the dashboard this replaced
+     (archive/hifi-designs/flows/home-dashboard-v2.html .domain-banner,
      Figma "Domain Upgrade" 15931:22289; placed here per Figma 15841:73973).
      Full-surface interactive button: upgrade-light fill, 16px radius, h44,
      px16 py12, gap12. Hover/Active/Focus darken + decorative-upgrade border.
@@ -841,70 +842,6 @@
     line-height: var(--jui-typography-body-small-regular-lh);
   }
 
-  /* ─── Companion's panel ─── */
-  .cp-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--jui-layout-gap-s);
-    padding: var(--jui-layout-padding-m);
-    border: 1px solid var(--jui-color-stroke-gray-default);
-    border-radius: var(--jui-style-radius-12);
-    background: var(--jui-color-background-gray-light);
-  }
-  .cp-eyebrow {
-    align-self: flex-start;
-    padding: 0 var(--jui-layout-padding-xs);
-    border-radius: var(--jui-style-radius-xs);
-    background: var(--jui-color-background-primary-light);
-    color: var(--jui-color-typography-primary-on-light);
-    font-size: var(--jui-typography-label-small-size);
-    font-weight: var(--jui-typography-label-small-weight);
-    letter-spacing: var(--jui-typography-label-small-ls);
-    line-height: var(--jui-typography-label-small-lh);
-    text-transform: uppercase;
-  }
-  .cp-title {
-    margin: 0;
-    font-size: var(--jui-typography-sub-headline-small-size);
-    font-weight: var(--jui-typography-sub-headline-small-weight);
-    line-height: var(--jui-typography-sub-headline-small-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  .cp-body {
-    margin: 0;
-    font-size: var(--jui-typography-body-small-regular-size);
-    font-weight: var(--jui-typography-body-small-regular-weight);
-    line-height: var(--jui-typography-body-small-regular-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  .cp-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--jui-layout-gap-xs);
-  }
-  /* primitive-override */
-  .cp-actions .btn-secondary,
-  .cp-actions .btn-subtle {
-    width: auto;
-    height: var(--jui-layout-dimension-s);
-    padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
-    font-size: var(--jui-typography-body-small-medium-size);
-  }
-  .cp-ask {
-    width: 100%;
-    margin-top: var(--jui-layout-gap-m);
-    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
-    border: 1px solid var(--jui-color-stroke-gray-default);
-    border-radius: var(--jui-style-radius-s);
-    background: var(--jui-color-background-gray-canvas);
-    font-family: inherit;
-    font-size: var(--jui-typography-body-small-regular-size);
-    color: var(--jui-color-typography-gray-on-light-subdued);
-    text-align: left;
-    cursor: pointer;
-  }
-  .cp-ask:hover { border-color: var(--jui-color-stroke-primary-actionable); }
 
   /* ─── Below the dock ───
      @jimdo/ia docks the Companion from 1400 and floats it as a card under
@@ -919,6 +856,20 @@
      tag sits on top of a narrower stage than the step gives it, landing on
      the artifact rather than beside it. */
   .ia-main .setup-preview-tag { display: none; }
+
+  /* ─── Three columns on a 1200 screen ───
+     Pinned, the rail takes 296 and the docked panel 420, which leaves the
+     editor 484 for two columns. The phone is 280 at the frame's own scale
+     and overflows a 242px half. Upstream has the same squeeze — its panel
+     may always take its default width whatever is left — so the answer is
+     not to argue with the layout but to draw the page smaller while both
+     are open. The rail rests collapsed for this reason; this is the state
+     a seller reaches by pinning it anyway. */
+  @media (max-width: 1399px) {
+    .ia-shell[data-rail="pinned"][data-companion="open"] .app-shell-setup-split {
+      --bp-scale: 0.52;
+    }
+  }
 
   @media (max-width: 1199px) {
     .bp-address { flex: 0 1 260px; }
@@ -950,6 +901,81 @@
   </div>
 
   <jimdo-rail active="flows-bio" expanded="flows" email="clara@clara-and-stone.de" initials="CS"></jimdo-rail>
+
+  <!-- ─── The Companion, docked on the left ───
+       The dashboard's lower half was a progress ring and a deck of
+       suggestions sitting under the page. The page is the whole screen now,
+       so the deck has nowhere under it to be — and it never belonged there
+       anyway: it is advice about what the seller is looking at, which is
+       what the rail beside the artifact is for (kb/interaction-patterns/
+       contextual-advisory-rail.md, decided 2026-06-11).
+
+       It sits between the navigation and the editor because that is where
+       @jimdo/ia docks it, and the order is the argument: who you are, what
+       Jimdo has noticed, and then the thing you came to change.
+
+       Content ported from Jimdo/ai-frontend's sidebar remote — the Chat/Tips
+       switch, the stack of tip cards, the composer and the disclaimer. The
+       card names what Jimdo saw before it names what to do; the numbers that
+       are the evidence are two columns to the right. -->
+  <jimdo-companion>
+    <div class="ia-tips" data-companion-view="tips">
+      <div class="ia-tips-head">
+        <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
+        <button type="button" class="icon-btn-sm subtle" aria-label="Other tips" data-no-phrase>
+          <jimdo-icon name="exchange-01"></jimdo-icon>
+        </button>
+      </div>
+
+      <div class="ia-tips-scroll">
+        <!-- Three, with one in front. The two behind it are the stack
+             upstream draws in 3D — they say there is more here without
+             asking to be read. -->
+        <div class="ia-tips-list">
+          <div class="ia-tip is-visible"
+            data-inspect-label="Tip card — @jimdo/ai-frontend TipCard"
+            data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-l","value":"16px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"border","css":"--jui-color-stroke-gray-default","value":"1px #e6e6e6"}]'>
+            <span class="ia-tip-tag" data-inspect-phrase="companion.tips.currentPageTag">On this page</span>
+            <h4 class="ia-tip-title" data-inspect-phrase="">Your directions button is the quietest one</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Three people have pressed it this month, against eighteen on WhatsApp. If most of your classes happen at the studio, moving it up is a two-second change. If they don’t, it may not need to be on the page at all.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Move it up</button>
+          </div>
+          <div class="ia-tip" aria-hidden="true">
+            <h4 class="ia-tip-title" data-inspect-phrase="">Nobody has opened your page on a Monday</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Your Saturday classes fill and your weekday ones don’t. That pattern is in the clicks, not the classes.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Have a look</button>
+          </div>
+          <div class="ia-tip" aria-hidden="true">
+            <h4 class="ia-tip-title" data-inspect-phrase="">Your imprint is still empty</h4>
+            <p class="ia-tip-desc" data-inspect-phrase="">Worth doing before you send anyone else to the page — in Germany a missing Impressum can cost you.</p>
+            <button type="button" class="btn btn-secondary" data-inspect-phrase="">Fill it in</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-subtle ia-tips-more" data-inspect-phrase="companion.tips.showAll"><jimdo-icon name="chevron-down"></jimdo-icon>Show all tips</button>
+      </div>
+
+      <!-- The way in for anything the tips did not think of. A field, not a
+           button: by the time a seller looks over here the question is
+           already a sentence. -->
+      <div class="ia-composer">
+        <div class="ia-composer-box">
+          <textarea class="ia-composer-field" rows="1" data-no-phrase
+            placeholder="Ask about your page…" aria-label="Ask Companion about your page"></textarea>
+          <div class="ia-composer-row">
+            <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase>
+              <jimdo-icon name="arrow-up-02"></jimdo-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">Companion can make mistakes. Check anything that matters.</p>
+    </div>
+
+    <div class="ia-chat-stub" data-companion-view="chat" hidden>
+      The conversation lives in Jimdo’s assistant, which this prototype does not run.
+    </div>
+  </jimdo-companion>
 
   <main class="ia-main">
 
@@ -1011,7 +1037,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=42c7b55"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8236fb1"></iframe>
             </div>
             <!-- On the stage rather than inside the frame: the frame is
                  scaled to fit, and a mark inside it would shrink with the
@@ -1306,38 +1332,6 @@
   </div>
 
   </main>
-
-  <!-- ─── The Companion, docked ───
-       The dashboard's lower half was a progress ring and a deck of
-       suggestions sitting under the page. The page is the whole screen now,
-       so the deck has nowhere under it to be — and it never belonged there
-       anyway: it is advice about what the seller is looking at, which is
-       what the rail beside the artifact is for (kb/interaction-patterns/
-       contextual-advisory-rail.md, decided 2026-06-11).
-
-       One card at a time, and the card names what Jimdo has seen before it
-       names what to do — the numbers on the left of this screen are the
-       evidence for the card on the right, which is the whole reason the two
-       are on one surface. -->
-  <jimdo-companion>
-    <div class="cp-card" data-inspect-label="Companion — one suggestion, grounded in this page's own numbers">
-      <span class="cp-eyebrow" data-inspect-phrase="suggestion.actionNeeded.eyebrow">Worth a look</span>
-      <p class="cp-title" data-inspect-phrase="">Your directions button is the quietest one</p>
-      <p class="cp-body" data-inspect-phrase="">Three people have pressed it this month, against eighteen on WhatsApp. If most of your classes happen at the studio, moving it above the fold is a two-second change. If they don't, it may not need to be on the page at all.</p>
-      <div class="cp-actions">
-        <button type="button" class="btn btn-subtle" data-inspect-phrase="">Not now</button>
-        <button type="button" class="btn btn-secondary" data-inspect-phrase="">Move it up</button>
-      </div>
-    </div>
-
-    <!-- The way in for anything the card did not think of. A field rather
-         than a button, because the seller's question is already a sentence
-         by the time they look over here. No destination: the conversation
-         it opens is a Core screen, and a data-nav-to across products is a
-         dead target in the Flows graph rather than a link. -->
-    <button type="button" class="cp-ask" data-inspect-phrase="companion.composer.placeholder">Ask about your page…</button>
-  </jimdo-companion>
-
   <!-- ── The upgrade dialog ──
        The four PRO layouts wore a tag and did nothing: pressing one applied
        it, so the tag said a price the screen never asked for. They open this
@@ -1385,8 +1379,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=42c7b55"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=42c7b55"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8236fb1"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8236fb1"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
 
@@ -1832,11 +1826,22 @@ document.addEventListener('keydown', function (e) {
 
       /* The panel rests open, because the whole argument of this screen is
          that the advice is beside the page rather than under it — and on a
-         wide screen it costs the editor nothing. On a phone it is a sheet
-         over the page, so it rests closed and the button brings it up,
-         which is @jimdo/ia's own default at every width. */
-      if (window.matchMedia('(max-width: 767px)').matches) {
+         wide screen it costs the editor nothing. Under 1200 it lays over the
+         page instead of docking, so it rests closed and the button brings it
+         up, which is @jimdo/ia's own default at every width. */
+      if (window.matchMedia('(max-width: 1199px)').matches) {
         shell.dataset.companion = 'closed';
+      }
+
+      /* Both pieces of chrome are states, and a state nobody can link to is
+         a state nobody reviews. ?companion=closed and ?rail=pinned open the
+         screen in the other one. */
+      var q = new URLSearchParams(window.location.search);
+      if (q.get('companion') === 'closed' || q.get('companion') === 'open') {
+        shell.dataset.companion = q.get('companion');
+      }
+      if (q.get('rail') === 'pinned' || q.get('rail') === 'collapsed') {
+        shell.dataset.rail = q.get('rail');
       }
 
       /* Below 768 the rail is a drawer and this is the only way to it. */
@@ -1878,15 +1883,19 @@ document.addEventListener('keydown', function (e) {
   [
     {
       "title": "The other half of scr-492, in the same chrome",
-      "body": "Links and Design are two panels over one page, so they take one shell: the collapsible @jimdo/ia rail, the editor, the docked Companion, and a bar carrying the switch, the address and Share. Everything in the panel itself is scr-479 unchanged \u2014 the swatches, the shapes, the font cards and the brand sub-view."
+      "body": "Links and Design are two panels over one page, so they take one shell: the collapsible @jimdo/ia rail, the Companion docked on the left, the editor, and a bar carrying the switch, the address and Share. Everything in the panel itself is scr-479 unchanged — the swatches, the shapes, the font cards and the brand sub-view."
     },
     {
       "title": "The paid-layout offer stopped borrowing the finish button",
-      "body": "In scr-479, picking a PRO layout turned Done into \"Get pro layout\". That made the one control that finished the screen also the one that charged for something, and left a seller who had tried a paid layout with no way out of the screen that was not a purchase. Done is gone here anyway, so the offer became what it always was: its own button, absent until a paid layout is picked. The crown over the preview still opens the same dialog \u2014 one trigger on the thing, one in the bar."
+      "body": "In scr-479, picking a PRO layout turned Done into “Get pro layout”. That made the one control that finished the screen also the one that charged for something, and left a seller who had tried a paid layout with no way out of the screen that was not a purchase. Done is gone here anyway, so the offer became what it always was: its own button, absent until a paid layout is picked. The crown over the preview still opens the same dialog — one trigger on the thing, one in the bar."
     },
     {
       "title": "Share is the commit, on both tabs",
       "body": "A design change is on the page as soon as it is made, the same as a link change, so the bar's primary is the same on both tabs and means the same thing. That is also why the two tabs can be two files without the seller noticing: nothing is held pending across the switch."
+    },
+    {
+      "title": "The Companion is the same panel, docked the same way",
+      "body": "Left of the editor, between it and the navigation, 420 wide and resizable from its right edge — see scr-492 for the whole of that reasoning. The tips it shows are about the page either way; which editor is open does not change what Jimdo has noticed about it."
     }
   ]
   </script>
