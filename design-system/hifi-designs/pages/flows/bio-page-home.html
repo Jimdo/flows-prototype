@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=fc21cd0">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=fc21cd0">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=fc21cd0">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=feae958">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=feae958">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=feae958">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=fc21cd0">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=fc21cd0"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=feae958">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=feae958"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -421,8 +421,13 @@
   @media (min-width: 768px) {
     .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
       order: 1;
-      flex: 0 1 380px;
-      min-width: 300px;
+      /* Half of whatever the Companion leaves, and never under 360. The
+         edit column held a fixed width before, which was what kept the list
+         from re-wrapping while the panel opened; an even split is the
+         trade, and the phone still only travels, because it is a fixed size
+         centred in its half rather than something that scales with it. */
+      flex: 1 1 0;
+      min-width: 360px;
       /* The frame reserves 56 at the top of this column for a bar standing
          over it. The bar is in the flow here — see the header override
          above — so the clearance would be counted twice and the list would
@@ -431,16 +436,17 @@
     }
     /* flex-basis 0, so the column beside it gets the 400 it asked for
        rather than the two negotiating over the preview's content width. */
-    .ia-main .setup-split-preview {
+    /* [data-mode="editor"] is carried because components.css gives this
+       column a 24 left padding at that specificity, and it is the whole
+       reason an even split measured 552/576: box-sizing is border-box, so
+       a flex-basis of 0 is floored at the padding, and 24 on one half and
+       none on the other is 24 of permanent lean. The room around the page
+       moves inside the panel, where it belongs anyway. */
+    .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
       order: 2;
       flex: 1 1 0;
       min-width: 0;
-      /* Even room on all four sides, and the page centred in what is left
-         both ways. With the tray gone there is nothing drawing the page's
-         edge, so the white around it is the only thing saying where it
-         stops — uneven, it reads as a page that has drifted rather than one
-         that has been placed. */
-      padding: var(--layout-spacing-lg);
+      padding: 0;
     }
     .ia-main .setup-preview-panel {
       justify-content: center;
@@ -472,22 +478,31 @@
   .ia-main .setup-preview-panel {
     background: none;
     border-radius: 0;
-    padding: 0;
+    /* Even room on all four sides. With the tray gone there is nothing
+       drawing the page's edge, so the white around it is the only thing
+       saying where it stops — uneven, it reads as a page that has drifted
+       rather than one that has been placed. This rule is later than the
+       one in the media block above and would otherwise zero it. */
+    padding: var(--layout-spacing-lg);
     overflow: visible;
   }
   .ia-main .setup-preview-tag { display: none; }
 
-  /* ─── Three columns on a 1200 screen ───
-     Pinned, the rail takes 296 and the docked panel 420, which leaves the
-     editor 484 for two columns. The phone is 280 at the frame's own scale
-     and overflows a 242px half. Upstream has the same squeeze — its panel
-     may always take its default width whatever is left — so the answer is
-     not to argue with the layout but to draw the page smaller while both
-     are open. The rail rests collapsed for this reason; this is the state
-     a seller reaches by pinning it anyway. */
+  /* ─── Three columns and a pinned rail do not fit on a 1200 screen ───
+     296 of navigation and 420 of Companion leave the editor 484. The edit
+     column holds its 360 of that, which leaves the preview about 120 — a
+     phone drawn at a fifth of its size, which is not a preview of anything.
+
+     So in that one state the page stands down and the editor takes the
+     room. It is the honest answer to a width that genuinely cannot hold
+     three columns: a sliver of a phone is worse than no phone, and every
+     other state keeps it. Unpinning the rail, closing the panel or a wider
+     window all bring it straight back. (This replaces an earlier fix that
+     drew the phone at 0.52 to squeeze it in; it fitted, and it was
+     illegible.) */
   @media (max-width: 1399px) {
-    .ia-shell[data-rail="pinned"][data-companion="open"] .app-shell-setup-split {
-      --bp-scale: 0.52;
+    .ia-shell[data-rail="pinned"][data-companion="open"] .setup-split-preview {
+      display: none;
     }
   }
 
@@ -774,7 +789,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=fc21cd0"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=feae958"></iframe>
             </div>
           </div>
         </div>
@@ -1657,8 +1672,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=fc21cd0"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=fc21cd0"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=feae958"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=feae958"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';

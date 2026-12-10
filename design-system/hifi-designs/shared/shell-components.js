@@ -1129,14 +1129,18 @@ class JimdoRail extends HTMLElement {
 
     this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', () => {
       if (!shell) return;
-      shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      iaSlide(shell, () => {
+        shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      });
       publishWidth();
     });
 
     /* The collapsed rail's marks pin it rather than floating it away the
        moment the pointer lands on the content — a click is a decision. */
     this.querySelectorAll('.ia-rail-collapsed .ia-nav-item').forEach(btn => {
-      btn.addEventListener('click', () => { if (shell) shell.dataset.rail = 'pinned'; });
+      btn.addEventListener('click', () => {
+        if (shell) iaSlide(shell, () => { shell.dataset.rail = 'pinned'; });
+      });
     });
 
     this.querySelectorAll('[data-ia-accordion]').forEach(btn => {
@@ -1148,6 +1152,82 @@ class JimdoRail extends HTMLElement {
 }
 
 customElements.define('jimdo-rail', JimdoRail);
+
+/* ─── Moving the working area without re-flowing it ───────────────────────
+   Opening the Companion takes 420px off the editor, and the editor is a
+   50/50 split, so a plain width transition spends 300ms re-laying out both
+   halves: every row re-wraps on every frame and the whole page reads as
+   stretching rather than sliding. The rail does the same thing at 232px.
+
+   So the layout is switched at once and the movement is a transform. The
+   content is laid out at its destination from the first frame — one re-wrap,
+   while the eye is tracking the movement, instead of twenty — and then it
+   travels. The panel travels with it: its wrapper is already at its new
+   width, so the clip is held at the old one and slid out under the rail.
+
+   Both run on the same 300ms ease-out, because they are one movement. */
+const SHELL_MOVE_MS = 300;
+
+function iaSlide(shell, mutate) {
+  const main = shell?.querySelector('.ia-main');
+  const clip = shell?.querySelector('.ia-companion-clip');
+  if (!main || typeof main.getBoundingClientRect !== 'function') { mutate(); return; }
+
+  const mainBefore = main.getBoundingClientRect().left;
+  const clipBefore = clip ? clip.getBoundingClientRect() : null;
+
+  /* Suspends the width transitions on the rail and the panel. The rail's
+     edge lands at once and the content slides to meet it — the rail, the
+     shell and the panel all carry the same gray-light ground, so the strip
+     it crosses is the same colour either way and reads as one surface. */
+  shell.dataset.moving = '';
+  mutate();
+
+  const mainDx = mainBefore - main.getBoundingClientRect().left;
+
+  /* Nothing to hold still. Callers route the full-width toggle away from
+     here for this reason; this is the backstop. */
+  if (!mainDx) { delete shell.dataset.moving; return; }
+
+  const travel = [[main, mainDx, 0]];
+
+  if (clip && clipBefore) {
+    /* Measured before the held width is forced on, or the destination width
+       reads back as the held one and the panel never travels. */
+    const clipAfter = clip.getBoundingClientRect();
+    const held = Math.max(clipBefore.width, clipAfter.width);
+    if (held) {
+      clip.style.width = held + 'px';
+      /* Two things move the panel and they do not cancel: the rail shifts
+         where it sits, and its own open/close slides it out from under the
+         rail. The rect's left is the shift, the width delta is the reveal. */
+      const shift = clipBefore.left - clipAfter.left;
+      travel.push([clip, shift + clipBefore.width - held, clipAfter.width - held]);
+    }
+  }
+
+  travel.forEach(([el, from]) => {
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${from}px)`;
+  });
+
+  void main.offsetWidth;              // flush, so the next frame animates
+
+  travel.forEach(([el, , to]) => {
+    el.style.transition = `transform ${SHELL_MOVE_MS}ms ease-out`;
+    el.style.transform = `translateX(${to}px)`;
+  });
+
+  setTimeout(() => {
+    /* Held values are dropped while the width transitions are still
+       suspended. The other way round, the clip animates its 420 down to
+       nothing a second time, after the movement has finished. */
+    travel.forEach(([el]) => { el.style.transition = ''; el.style.transform = ''; });
+    if (clip) clip.style.width = '';
+    void main.offsetWidth;
+    delete shell.dataset.moving;
+  }, SHELL_MOVE_MS);
+}
 
 /* ─── jimdo-companion ─────────────────────────────────────────────────────
    The docked Companion, ported from @jimdo/ia main (DockedCompanionPanel,
@@ -1222,7 +1302,16 @@ class JimdoCompanion extends HTMLElement {
       </button>`;
 
     const shell = this.closest('.ia-shell') || document.querySelector('.ia-shell');
-    const set = (state) => { if (shell) shell.dataset.companion = state; };
+    const set = (state) => {
+      if (!shell) return;
+      /* Full width leaves the editor's layout alone and spreads the panel
+         over it, so the width transition is the animation. Reading the
+         layout inside iaSlide's suspended window would commit the new width
+         before the transition could start, turning it into a jump. */
+      const spread = shell.dataset.companion === 'full' || state === 'full';
+      if (spread) { shell.dataset.companion = state; return; }
+      iaSlide(shell, () => { shell.dataset.companion = state; });
+    };
     this.querySelector('[data-ia-companion-close]')?.addEventListener('click', () => set('closed'));
     this.querySelector('[data-ia-companion-open]')?.addEventListener('click', () => set('open'));
     /* Upstream calls this closing the canvas: the page keeps its layout and

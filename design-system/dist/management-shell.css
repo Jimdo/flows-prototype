@@ -1061,6 +1061,27 @@ jimdo-companion { display: contents; }
   overflow: hidden;
   transition: width 300ms ease-out;
 }
+/* ─── While the shell is moving ───────────────────────────────────────────
+   Opening or closing either panel changes how much width the editor has,
+   and the editor is a 50/50 split, so animating these widths spends 300ms
+   re-laying out both halves — every row re-wraps on every frame and the
+   page reads as stretching rather than sliding.
+
+   So `data-moving` hands the movement to a transform (see iaSlide in
+   shell-components.js): the layout lands at its destination in one frame
+   and then travels. These widths have to stop animating for that, or the
+   element would be moved twice. */
+/* The editor is translated out past the shell's right edge for the length
+   of a close, and the panel out past its left. Scoped to the movement, so
+   nothing that relies on the shell scrolling is affected at rest. */
+.ia-shell[data-moving] { overflow: hidden; }
+
+.ia-shell[data-moving] .ia-rail,
+.ia-shell[data-moving] .ia-companion,
+.ia-shell[data-moving] .ia-companion-clip {
+  transition: none;
+}
+
 /* The header's full-width control. Upstream calls it closing the canvas:
    the wrapper keeps the page's layout — and the page's state — while the
    panel spreads over it to the window's edge. --ia-nav-w is published by
