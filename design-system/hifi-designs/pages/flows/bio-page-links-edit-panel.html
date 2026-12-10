@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-panel</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=bb3c5a9">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=bb3c5a9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=a9b8bbc">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=a9b8bbc">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=bb3c5a9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=a9b8bbc">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -60,8 +60,14 @@
 
       <!-- ── The bar, while a button is being edited ──
            The switch and Done step aside and this takes the row: a way back
-           to the list, the icon of the row you came from, and the name of
-           the thing you are changing.
+           to the list, and the name of the thing you are changing.
+
+           No type icon. The dialog version carries one, because a dialog
+           arrives with nothing around it and the glyph is how it says which
+           row it came from. This bar is in the row of a screen that already
+           has an arrow at one end and three controls at the other, and a
+           fourth glyph between the arrow and the word it belongs to reads
+           as another control rather than as a label for one.
 
            It is the same bar because it is the same question one level down.
            The editor was a dialog over the page, which on a phone meant a
@@ -83,7 +89,6 @@
            is something that does not exist on the page yet. -->
       <div class="split-head-edit" data-view-only="edit">
         <button type="button" class="setup-back-btn" id="editBack" aria-label="Back" data-no-phrase><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.99996 16.9998L4 11.9997L9 6.99976" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M4 12H20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
-        <span class="sheet-type-icon" id="editTypeIcon" aria-hidden="true"></span>
         <p class="split-head-title" id="editSheetTitle" data-no-phrase>Edit</p>
       </div>
 
@@ -139,7 +144,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=bb3c5a9"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=a9b8bbc"></iframe>
             </div>
           </div>
         </div>
@@ -909,8 +914,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=bb3c5a9"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=bb3c5a9"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=a9b8bbc"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=a9b8bbc"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1540,7 +1545,6 @@
     const editRemove = document.getElementById('editRemove');
     const editVisible = document.getElementById('editVisible');
     const editSave = document.getElementById('editSave');
-    const editTypeIcon = document.getElementById('editTypeIcon');
     let editingThing = false;
 
     /* ── Opening the editor is a change of view, not a dialog ──
@@ -1629,7 +1633,6 @@
       editingThing = !!thing;
 
       editFields.innerHTML = '';
-      editTypeIcon.innerHTML = typeIcon(kind, blockKey);
 
       /* What the page outlines while this editor is open. A button in the
          list is its own card; everything else is a fixed region of the page
@@ -1820,27 +1823,6 @@
       el.querySelector('.sheet-notice-copy').textContent =
         REVIEW_NOTE[kind] || REVIEW_NOTE.offer;
       return el;
-    }
-
-    /* The dialog wears the icon of the row it was opened from, so the two
-       read as the same thing seen twice. Only a kind with no row of its own
-       falls back to the generic one. */
-    function typeIcon(kind, blockKey) {
-      const sel = blockKey
-        ? '[data-block="' + blockKey + '"] .edit-row-icon'
-        : '#row' + kind.charAt(0).toUpperCase() + kind.slice(1) + ' .edit-row-icon';
-      const el = document.querySelector(sel);
-      if (!el) {
-        return '<span class="edit-row-icon">' + iconFor((TYPES[kind] || TYPES.mainlink).kind) + '</span>';
-      }
-      /* The glyph, and only the glyph. A made row's icon cell also holds the
-         spinner that turns while the thing behind it is being created, and
-         cloning the cell whole carried the spinner into the dialog's title —
-         where it span over the calendar with nothing to report, because by
-         the time a seller can open the row the making is done. */
-      const copy = el.cloneNode(true);
-      copy.querySelectorAll('.setup-status-spinner').forEach((n) => n.remove());
-      return copy.outerHTML;
     }
 
     /* The suggestion this kind of thing would finish, if one is still
