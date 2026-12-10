@@ -6401,33 +6401,39 @@ body {
   line-height: var(--jui-typography-sub-headline-medium-lh);
   color: var(--jui-color-typography-gray-on-light-default);
 }
-/* The far end of the same row: the two tools, or the one commit, never
-   both — see showEditor. */
+/* The far end of the same row: the two tools and the way out. The icons
+   sit in their own group so hiding them while a button is being added
+   leaves the commit where it was. */
 .split-head-tools {
   display: flex;
   align-items: center;
-  gap: var(--jui-layout-gap-xxs);
+  gap: var(--jui-layout-gap-xs);
   flex: 0 0 auto;
 }
 .split-head-tools[hidden] { display: none; }
+.split-head-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+}
+.split-head-icons[hidden] { display: none; }
 /* The row is 32 high on a desktop and the icon buttons are 48. They are the
    row's own controls here rather than a dialog footer's, so they take the
    row's height — and the ground they draw on hover with it. */
+/* The icons take the row's own height rather than a dialog footer's 48 —
+   they are the bar's controls here, and so is Done, which is 32. */
 .split-head-tools .icon-btn {
   width: var(--jui-layout-dimension-s);
   height: var(--jui-layout-dimension-s);
 }
 .split-head-tools .icon-btn svg { width: 20px; height: 20px; }
-@media (min-width: 768px) {
-  .split-head-tools .icon-btn {
-    width: var(--jui-layout-dimension-m);
-    height: var(--jui-layout-dimension-m);
-  }
-  .split-head-tools .icon-btn svg { width: 24px; height: 24px; }
+/* Content width, against .btn's full-width default — this is a row of
+   controls, not a column with one thing to press at the end of it. */
+.split-head-tools .btn {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 var(--jui-layout-padding-m);
 }
-/* The row's padding is the panel's, and the last control's ground should
-   finish on it rather than a gap inside it. */
-.split-head-tools > :last-child { margin-right: calc(-1 * var(--jui-layout-gap-xs)); }
 
 /* The editor's action row holds one full-width control, not a pair of
    auto-width ones, so it opts out of the row's own button sizing. */

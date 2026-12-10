@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-panel</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f70a671">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f70a671">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=bb3c5a9">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=bb3c5a9">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f70a671">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=bb3c5a9">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -71,11 +71,16 @@
            now holds the one you picked. The bar says which that is, the way
            a modal's head did.
 
-           No Done. Every field in this panel writes as it is typed, so there
-           is nothing to agree to; back is the way out, and it is the control
-           a seller reaches for when a screen has taken over the one behind
-           it. Save returns only while a button is being added, because then
-           there is something that does not exist yet. -->
+           Two ways out, and they are not the same offer. Back is the one a
+           seller reaches for when a screen has taken over the one behind it,
+           and it is at the end of the row where a back arrow always is. Done
+           is at the other end, where this screen's own Done sits in every
+           other view, so the one control that finishes what you are looking
+           at never moves. Both commit, because every field here writes as it
+           is typed; what differs is which of them you thought of first.
+
+           Done reads "Add" while a button is being added, because then there
+           is something that does not exist on the page yet. -->
       <div class="split-head-edit" data-view-only="edit">
         <button type="button" class="setup-back-btn" id="editBack" aria-label="Back" data-no-phrase><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.99996 16.9998L4 11.9997L9 6.99976" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M4 12H20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
         <span class="sheet-type-icon" id="editTypeIcon" aria-hidden="true"></span>
@@ -102,13 +107,13 @@
         data-nav-to="flows/bio-page-home.html" data-nav-screen-id="scr-492">Done</button>
 
       <!-- ── The far end of the same row ──
-           Two tools, or one commit, never both. A button already on the
-           page gets "take it off" and "hide it"; a button still being added
-           gets the thing that puts it there, because until then there is
-           nothing to hide and nothing to remove. Siblings rather than one
-           wrapper holding both, so the row's space-between always has
-           exactly two children to push apart. -->
-      <div class="split-head-tools" id="editTools" data-view-only="edit">
+           The two tools and the way out. A button already on the page gets
+           "take it off" and "hide it" beside Done; a button still being
+           added gets Add alone, because until it is there there is nothing
+           to hide and nothing to remove. One wrapper, so the row's
+           space-between always has exactly two children to push apart. -->
+      <div class="split-head-tools" data-view-only="edit">
+        <div class="split-head-icons" id="editTools">
         <button type="button" class="icon-btn danger" id="editRemove" aria-label="Remove"
           data-inspect-label="Icon Button — Remove"
           data-inspect-tokens='[{"prop":"color","figma":"$jui-color-typography-gray-on-light-subdued","css":"--jui-color-typography-gray-on-light-subdued","value":"#6b6b6b"},{"prop":"hover","figma":"$jui-color-actions-negative-rest","css":"--jui-color-actions-negative-rest","value":"#b21d18"},{"prop":"size","figma":"$jui-layout-dimension-s / $jui-layout-dimension-m","css":"--jui-layout-dimension-s","value":"32px phone / 48px desktop"},{"prop":"icon","figma":"Delete02","css":"20px / 24px","value":"20px phone / 24px desktop"}]'
@@ -118,11 +123,12 @@
           data-inspect-label="Icon Button — Visible"
           data-inspect-tokens='[{"prop":"size","figma":"$jui-layout-dimension-s / $jui-layout-dimension-m","css":"--jui-layout-dimension-s","value":"32px phone / 48px desktop"},{"prop":"icon","figma":"View / ViewOff","css":"20px / 24px","value":"20px phone / 24px desktop"},{"note":"One button, two glyphs: the open eye means the button is on the page, the struck-through eye means it is off. Pressed state is carried by the glyph, not by a fill."}]'
           data-no-phrase></button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="editSave"
+          data-inspect-label="Primary Button — Done, Size=Small"
+          data-inspect-tokens='[{"prop":"background","figma":"color/actions/primary/rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"}]'
+          data-inspect-phrase="biopage.edit.save">Done</button>
       </div>
-      <button type="button" class="btn btn-primary btn-sm" id="editSave" data-view-only="edit" hidden
-        data-inspect-label="Primary Button — Add, Size=Small"
-        data-inspect-tokens='[{"prop":"background","figma":"color/actions/primary/rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"}]'
-        data-inspect-phrase="biopage.edit.save">Add</button>
     </div>
 
     <div class="setup-split-main">
@@ -133,7 +139,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f70a671"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=bb3c5a9"></iframe>
             </div>
           </div>
         </div>
@@ -903,8 +909,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f70a671"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f70a671"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=bb3c5a9"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=bb3c5a9"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1238,6 +1244,33 @@
        own focus-driven highlight is what applies. */
     let dragRegion = null;
 
+    /* ── What the preview marks while the panel is editing ──
+       The editor took over the panel, so the list is no longer on screen to
+       say which row you came from — and on a phone the preview is the only
+       thing left that can. The page outlines the button being edited for as
+       long as the editor is open, and narrows to one of its parts while the
+       field that changes that part has focus.
+
+       Two values rather than one string: the region is the button and
+       survives moving between fields, the part is whichever field was
+       touched last. The artifact resolves `link-<key>-title` to the
+       headline inside that card and `link-<key>` to the card itself, so
+       composing them is all this has to do.
+
+       Null outside the editor. A page outlined while nothing is being
+       edited is a page asking a question nobody asked. */
+    let editRegion = null;
+    let editPart = null;
+    const editHighlight = () => (editRegion && editPart ? editRegion + '-' + editPart : editRegion);
+
+    /* Which part of the page a kind of row stands for, when it is not one of
+       the buttons in the list. The three contact buttons share one group on
+       the page, so all three mark it. */
+    const EDIT_REGION = {
+      whatsapp: 'contact-buttons', email: 'contact-buttons', call: 'contact-buttons',
+      directions: 'map', map: 'map', mainlink: 'mainlink', social: 'socials',
+    };
+
     const shell = document.getElementById('shell');
 
     const split = initSetupSplit({
@@ -1273,7 +1306,9 @@
             ...(SOCIALS.size ? [] : ['socials']),
           ],
         };
-        if (dragRegion) config.highlight = dragRegion;
+        /* A drag outranks the editor: the two cannot both be true, and
+           while something is moving that is what the page should say. */
+        config.highlight = dragRegion || editHighlight();
         return config;
       },
     });
@@ -1523,6 +1558,10 @@
        of the two to be wrong about. */
     function openEdit(on) {
       shell.setAttribute('data-view', on ? 'edit' : 'list');
+      /* The page stops being outlined the moment the list comes back. Here
+         rather than at every call site, because closing the editor happens
+         from a dozen of them. */
+      if (!on) { editRegion = null; editPart = null; }
       /* The drawer comes up to its resting height if it was down, and no
          further. Full was tried and it covered the phone, which is the one
          thing this screen moved the editor out of a dialog to stop doing:
@@ -1537,6 +1576,10 @@
          position starts halfway down itself. */
       const fields = shell.querySelector('.setup-split-fields');
       if (fields) fields.scrollTop = 0;
+      /* Both ways: opening marks the button on the page, closing clears it.
+         showEditor has already said which region that is by the time it
+         gets here. */
+      split.sync();
     }
 
     let activeEditor = null;
@@ -1588,6 +1631,13 @@
       editFields.innerHTML = '';
       editTypeIcon.innerHTML = typeIcon(kind, blockKey);
 
+      /* What the page outlines while this editor is open. A button in the
+         list is its own card; everything else is a fixed region of the page
+         — see EDIT_REGION. A button still being added has nothing on the
+         page to point at yet, so nothing is marked until it is there. */
+      editRegion = blockKey ? 'link-' + blockKey : (EDIT_REGION[kind] || null);
+      editPart = null;
+
       // Making the thing itself, from scratch or from its reference box.
       if (thing) {
         // The name comes from the button if there is one, and otherwise from
@@ -1621,10 +1671,6 @@
            hide and nothing to take off it. */
         editTools.hidden = true;
         editRemove.hidden = true;
-        /* This pass builds something that does not exist yet, so it keeps a
-           button to build it with — see the bar's note on why editing a
-           button that already exists has none. */
-        editSave.hidden = false;
         editSave.textContent = blockKey ? 'Done' : 'Save';
         openEdit(true);
         return;
@@ -1657,6 +1703,10 @@
 
       if (!t.noLabel) {
         const nameField = field('Button label', 'text', labelOf(kind, b));
+        /* Which part of the card this field changes, for the mark on the
+           preview — see the focusin handler. The label is the card's
+           headline, which is why there is no second field asking for one. */
+        nameField.setAttribute('data-edit-part', 'title');
         /* The card's headline is this field, so the preview has to follow it
            while it is being typed — there is no second field holding a copy
            to update instead. Live, like every field the card owns; Save
@@ -1722,20 +1772,33 @@
         paintLayoutPick(advTarget);
       }
 
-      /* Which half of the bar's right-hand end is showing. A button that is
-         already on the page gets the two tools — take it off, or hide it —
-         and no commit, because every field here writes as it is typed and
-         back is the way out. A button still being added gets the commit and
-         neither tool: it is not on the page yet, so there is nothing to
-         hide and nothing to remove. */
+      /* The two tools go while the button is still being added: it is not
+         on the page yet, so there is nothing to hide and nothing to remove.
+         The commit stays either way and says which it is. */
       const adding = !!(activeAdd || activeMake);
       editTools.hidden = adding;
       editRemove.hidden = adding;
-      editSave.hidden = !adding;
       if (!adding) wireVisible(kind, b);
-      editSave.textContent = 'Add';
+      editSave.textContent = adding ? 'Add' : 'Done';
       openEdit(true);
     }
+
+    /* ── The field with focus narrows the mark ──
+       Delegated, so a field only has to say which part of the card it
+       changes and not wire anything. Focus in rather than out: moving
+       between two fields fires out before in, and clearing on the way out
+       would blink the outline back to the whole card between every pair.
+       A control with nothing to declare — the two pickers, the switch —
+       puts the mark back on the button as a whole, which is the truth
+       about what those change. */
+    editFields.addEventListener('focusin', (e) => {
+      if (!editRegion) return;
+      const host = e.target.closest('[data-edit-part]');
+      const part = host ? host.getAttribute('data-edit-part') : null;
+      if (part === editPart) return;
+      editPart = part;
+      split.sync();
+    });
 
     /* What the seller has not seen yet, named rather than counted. The page
        was built from three answers and published straight away, so
@@ -2191,6 +2254,7 @@
          — the control and the thing it changes read as one object. */
       const pic = document.createElement('div');
       pic.className = 'sheet-field';
+      pic.setAttribute('data-edit-part', 'image');
       const picLabel = document.createElement('span');
       picLabel.className = 'sheet-label';
       picLabel.textContent = 'Image';
@@ -2278,6 +2342,9 @@
 
       const addField = ([label, key, hint]) => {
         const f = field(label, 'text', a[key] || '');
+        /* The key and the part are the same word on purpose: `meta` is the
+           line under the headline in both the config and the page. */
+        f.setAttribute('data-edit-part', key);
         const input = f.querySelector('input');
         if (input) {
           input.placeholder = hint;

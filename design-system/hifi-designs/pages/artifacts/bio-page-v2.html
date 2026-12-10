@@ -2487,7 +2487,7 @@
   </div>
 
   <!-- Zone E — Social icons -->
-  <div class="bio-socials" id="bio-socials" role="list" aria-label="Social links">
+  <div class="bio-socials bio-edit-target" id="bio-socials" role="list" aria-label="Social links">
     <span class="bio-social-dot" role="listitem" aria-label="Instagram">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
     </span>
@@ -3205,6 +3205,32 @@
                  a line later, and a seller reading the code would not know
                  which of the two the page shows. */
               fitInline(card, a);
+              /* ── The card's parts, each addressable ──
+                 The whole card is a highlight target already. These make its
+                 pieces targets too, so an editor open on one field can mark
+                 the picture, the headline, the line under it or the bar
+                 rather than outlining the whole button for all four. Ids are
+                 the card's own with the part on the end.
+
+                 Built here rather than authored into the model, because the
+                 model is cloned per link and an id in it would be the same
+                 id on every card on the page. */
+              if (l.id) {
+                var parts = layout === 'behind'
+                  ? { title: '.bio-rich-btn-immersive-eyebrow',
+                      meta: '.bio-rich-btn-immersive-headline',
+                      image: '.bio-rich-btn-immersive-img' }
+                  : { title: '.bio-rich-btn-title',
+                      meta: '.bio-rich-btn-meta',
+                      cta: '.bio-rich-btn-cta',
+                      image: '.bio-rich-btn-img, .bio-rich-btn-hero' };
+                Object.keys(parts).forEach(function (part) {
+                  var el = card.querySelector(parts[part]);
+                  if (!el) return;
+                  el.classList.add('bio-edit-target');
+                  el.id = 'bio-link-' + l.id + '-' + part;
+                });
+              }
               group.appendChild(card);
               return;
             }
@@ -3301,6 +3327,16 @@
           el.classList.remove('is-highlighted');
         });
         var target = d.highlight ? document.getElementById('bio-' + d.highlight) : null;
+        /* A part with nothing in it is not drawn, and an outline around
+           nothing is an outline nobody can see. The line under a headline
+           is the case: the host marks it the moment the seller puts the
+           cursor in the field that writes it, which is exactly when there
+           is still nothing there. So the mark falls back to whatever
+           encloses it — the card the words will appear in. */
+        if (target && (target.hidden || !target.getBoundingClientRect().height)) {
+          target = target.parentNode && target.parentNode.closest
+            ? target.parentNode.closest('.bio-edit-target') : null;
+        }
         if (target) target.classList.add('is-highlighted');
 
         // Bring the region being edited into the frame. Only when it changes:
