@@ -8997,73 +8997,23 @@ button.sheet-ref:focus-visible {
   height: 40px;
 }
 
-/* Simple — the plain bar. */
+/* Simple — the plain bar, in whichever pair of tones the cell is carrying. */
 .layout-pick-bar {
   display: flex;
   align-items: center;
   width: 64px;
   padding: var(--jui-layout-gap-xxs);
   border-radius: var(--jui-style-radius-4);
-  background: var(--jui-color-gray-100);
+  background: var(--art-frame);
+  transition: background-color 150ms ease;
 }
 .layout-pick-bar::before {
   content: '';
   width: 28px;
   height: 4px;
   border-radius: var(--jui-style-radius-2);
-  background: var(--jui-color-gray-200);
-}
-
-/* Featured — the card: a picture block over the bar that carries the call
-   to action. Drawn in blue where the plain one is grey, which is the whole
-   of what the two options have to say about each other.
-
-   The bar stays here, unlike in the Image position picker where it was
-   dropped. There it was in all three drawings and said nothing about the
-   choice; here it is half of what Featured means — a button with its own
-   call to action, against a bar with none.
-
-   upstream: none, because it is a 64px drawing of a bio-page button, not a
-   card. It holds no content, takes no children from a caller and is never
-   read; DataDisplay/Card is a surface for real things. */
-.layout-pick-card {
-  display: flex;
-  flex-direction: column;
-  width: 64px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: var(--jui-style-radius-4);
-  background: var(--jui-color-blue-10);
-}
-.layout-pick-card-pic,
-.layout-pick-card-cta {
-  display: flex;
-  align-items: center;
-  background: var(--jui-color-blue-50);
-}
-/* No padding at the foot: the picture runs into the bar under it, the way
-   it does on the card itself. */
-.layout-pick-card-pic {
-  flex: 1 1 auto;
-  padding: var(--jui-layout-gap-xxs) var(--jui-layout-gap-xxs) 0;
-}
-.layout-pick-card-pic::before {
-  content: '';
-  flex: 1;
-  align-self: stretch;
-  border-radius: var(--jui-style-radius-2);
-  background: var(--jui-color-blue-300);
-}
-.layout-pick-card-cta {
-  flex: 0 0 auto;
-  padding: var(--jui-layout-gap-xxs);
-}
-.layout-pick-card-cta::before {
-  content: '';
-  width: 28px;
-  height: 4px;
-  border-radius: var(--jui-style-radius-2);
-  background: var(--jui-color-blue-100);
+  background: var(--art-pic);
+  transition: background-color 150ms ease;
 }
 
 /* 12 at 500, which is one token group's size and another's weight: our
@@ -9162,32 +9112,40 @@ button.sheet-ref:focus-visible {
   height: 40px;
 }
 
-/* The button, drawn small: a frame holding the picture and the words.
-   One size for all three, so what changes between the options is the
-   arrangement and nothing else — at three different frame heights the eye
-   reads three different objects instead of one object three ways.
+/* ── The button, drawn small ──
+   One frame for every option in both pickers: 64 by 40, holding the
+   picture and two lines. The Layout picker's Featured and the Image
+   position picker's Stacked are literally the same drawing now, built from
+   the same markup — they were two pictures of one arrangement, and the eye
+   had to work out whether the difference meant anything. It did not.
 
-   Two tones, down from four: blue-300 is the picture, blue-100 is the
-   words, blue-10 is the frame they sit in. The call-to-action bar and its
-   blue-50 went with it.
+   Scoped to the two pickers rather than left loose, because scr-477 draws
+   its miniatures as inline SVG using these same class names, and a width
+   in pixels on a <rect> that carries its own is not a thing either of them
+   survives.
+
+   Two tones, named rather than fixed: the cell says which pair it is
+   carrying and the drawing takes them. See --art-frame below.
 
    upstream: none, because this is a 64px drawing of a bio-page button, not
    a card. It holds no content, takes no children from a caller and is
    never read; DataDisplay/Card is a surface for real things. */
-.shape-pick--layout .sp-card {
+:is(.shape-pick--layout, .layout-pick) .sp-card {
   display: flex;
   width: 64px;
   height: 40px;
   overflow: hidden;
   border-radius: var(--jui-style-radius-4);
-  background: var(--jui-color-blue-10);
+  background: var(--art-frame);
+  transition: background-color 150ms ease;
 }
-.shape-pick--layout .sp-pic {
+:is(.shape-pick--layout, .layout-pick) .sp-pic {
   flex-shrink: 0;
   border-radius: var(--jui-style-radius-2);
-  background: var(--jui-color-blue-300);
+  background: var(--art-pic);
+  transition: background-color 150ms ease;
 }
-.shape-pick--layout .sp-words {
+:is(.shape-pick--layout, .layout-pick) .sp-words {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -9195,47 +9153,74 @@ button.sheet-ref:focus-visible {
   flex: 1;
   min-width: 0;
 }
-.shape-pick--layout .sp-line {
+:is(.shape-pick--layout, .layout-pick) .sp-line {
   height: 4px;
   border-radius: 2px;
-  background: var(--jui-color-blue-100);
+  background: var(--art-line);
+  transition: background-color 150ms ease;
 }
-.shape-pick--layout .sp-line--short { width: 60%; }
+:is(.shape-pick--layout, .layout-pick) .sp-line--short { width: 60%; }
 
-/* Inline — the picture at the left, the words to its right. */
-.shape-pick--layout .sp-card--beside {
+/* Inline — the picture at the left, the words to its right. A thumbnail,
+   so it is drawn as one: at 32 it filled the frame's whole height and read
+   as a picture with some words stuck on, which is the Cover arrangement's
+   job. */
+:is(.shape-pick--layout, .layout-pick) .sp-card--beside {
   align-items: center;
   gap: var(--jui-layout-gap-xxs);
   padding: var(--jui-layout-gap-xxs);
 }
-.shape-pick--layout .sp-card--beside .sp-pic { width: 32px; height: 32px; }
+:is(.shape-pick--layout, .layout-pick) .sp-card--beside .sp-pic { width: 24px; height: 24px; }
 
-/* Stacked — the picture across the top, the words under it. */
-.shape-pick--layout .sp-card--above {
+/* Stacked — the picture across the top, the words under it. Also what the
+   Layout picker draws for Featured. */
+:is(.shape-pick--layout, .layout-pick) .sp-card--above {
   flex-direction: column;
   gap: var(--jui-layout-gap-xxs);
   padding: var(--jui-layout-gap-xxs);
 }
-.shape-pick--layout .sp-card--above .sp-pic { width: 100%; height: 16px; }
+:is(.shape-pick--layout, .layout-pick) .sp-card--above .sp-pic { width: 100%; height: 16px; }
 
 /* Cover — the picture is the whole button and the words sit on it. */
-.shape-pick--layout .sp-card--behind {
+:is(.shape-pick--layout, .layout-pick) .sp-card--behind {
   position: relative;
   padding: 0;
 }
-.shape-pick--layout .sp-card--behind .sp-pic {
+:is(.shape-pick--layout, .layout-pick) .sp-card--behind .sp-pic {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border-radius: 0;
 }
-.shape-pick--layout .sp-words--over {
+:is(.shape-pick--layout, .layout-pick) .sp-words--over {
   position: relative;
   align-self: flex-end;
   padding: 0 var(--jui-layout-gap-xxs) var(--jui-layout-gap-xxs);
 }
-.shape-pick--layout .sp-words--over .sp-line { background: var(--jui-color-gray-white); }
+/* The words sit on the picture, so they take the frame's tone rather than
+   the line's — on a solid block a line the colour of the words elsewhere
+   would disappear into it. */
+:is(.shape-pick--layout, .layout-pick) .sp-words--over .sp-line { background: var(--art-over); }
+
+/* ── Which pair of tones a cell is carrying ──
+   Grey while the option is not the one chosen, blue while it is. It was
+   fixed per drawing before: the plain bar was always grey and the card
+   always blue, so picking Simple left the thing you had just chosen drawn
+   in the colour of the thing you had not. Colour says selected here, and
+   it is the cell's business, not the drawing's. */
+:is(.layout-pick-item, .shape-pick--layout .shape-pick-item) {
+  --art-frame: var(--jui-color-gray-100);
+  --art-pic: var(--jui-color-gray-300);
+  --art-line: var(--jui-color-gray-200);
+  --art-over: var(--jui-color-gray-100);
+}
+:is(.layout-pick-item, .shape-pick--layout .shape-pick-item)[aria-checked="true"] {
+  --art-frame: var(--jui-color-blue-10);
+  --art-pic: var(--jui-color-blue-300);
+  --art-line: var(--jui-color-blue-100);
+  --art-over: var(--jui-color-gray-white);
+}
 
 /* 12 at 500, the Layout picker's own label — one token group's size and
    another's weight, because nothing else on the scale is 12px. */

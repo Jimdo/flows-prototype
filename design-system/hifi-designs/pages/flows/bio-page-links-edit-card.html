@@ -5,12 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-card</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=e7f5487">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=e7f5487">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=2aaa5ed">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=2aaa5ed">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=e7f5487">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=2aaa5ed">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -85,7 +85,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=e7f5487"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=2aaa5ed"></iframe>
             </div>
           </div>
         </div>
@@ -893,8 +893,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=e7f5487"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=e7f5487"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=2aaa5ed"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=2aaa5ed"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1923,11 +1923,15 @@
 
        The note that is left is the one carrying a fact a drawing cannot:
        which button is holding the plan's one card. */
+    /* Featured is drawn with the Image position picker's own markup, not a
+       second drawing of the same thing. The two pickers were showing one
+       arrangement — a picture over the words — as two different pictures
+       twenty-four pixels apart, which invites the seller to look for a
+       difference that is not there. Built after SHAPE_ART so the one
+       definition can be borrowed rather than copied. */
     const LAYOUT_ART = {
       simple: '<span class="layout-pick-bar"></span>',
-      featured: '<span class="layout-pick-card">'
-        + '<span class="layout-pick-card-pic"></span>'
-        + '<span class="layout-pick-card-cta"></span></span>',
+      get featured() { return SHAPE_ART.above; },
     };
 
     /* ── Whether the visitor finishes on the page ──
