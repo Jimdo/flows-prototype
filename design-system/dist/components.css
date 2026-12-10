@@ -6386,10 +6386,25 @@ body {
   flex: 1 1 auto;
 }
 .split-head-edit[hidden] { display: none; }
-/* Pulled back by its own optical padding, so the arrow's drawing starts on
-   the line the panel's content starts on rather than a button's width
+/* ── One size for everything in this row ──
+   Back, the two tools and the way out are four controls on one line, and
+   the line is a small one: 32 square for each of them, with a 20px glyph
+   in the three that carry one, whether the content is a drawing or a word.
+
+   Back had to be told. .setup-back-btn is 48 with a 24px glyph on a phone,
+   because where it usually lives — a step header, a sheet's own head — it
+   is the only control in the row and a thumb has to find it. Here it has
+   three neighbours and matching them is what says they are one set.
+
+   Pulled back by its own optical padding too, so the arrow's drawing starts
+   on the line the panel's content starts on rather than a button's width
    inside it. */
-.split-head-edit .setup-back-btn { margin-left: calc(-1 * var(--jui-layout-gap-xs)); }
+.split-head-edit .setup-back-btn {
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
+  margin-left: calc(-1 * var(--jui-layout-gap-xs));
+}
+.split-head-edit .setup-back-btn svg { width: 20px; height: 20px; }
 .split-head-title {
   margin: 0;
   min-width: 0;

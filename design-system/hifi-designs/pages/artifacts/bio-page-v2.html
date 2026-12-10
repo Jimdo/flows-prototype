@@ -282,6 +282,13 @@
     outline-offset: -2px;
     box-shadow: none;
   }
+  /* The bars draw their own ground — .bio-rich-btn-meta.bio-sample-text
+     clears it and puts two pieces inside instead — and both rules are two
+     classes deep, so the later one wins on order alone. Said again at three
+     so the tint is the mark's to decide. */
+  .bio-rich-btn .bio-sample-text.is-highlighted {
+    background-color: rgba(0, 76, 237, 0.2);
+  }
 
   .bio-hero-share {
     position: absolute;
@@ -3366,13 +3373,29 @@
           el.classList.remove('is-highlighted');
         });
         var target = d.highlight ? document.getElementById('bio-' + d.highlight) : null;
-        /* A part with nothing in it is not drawn, and an outline around
-           nothing is an outline nobody can see. The line under a headline
-           is the case: the host marks it the moment the seller puts the
-           cursor in the field that writes it, which is exactly when there
-           is still nothing there. So the mark falls back to whatever
-           encloses it — the card the words will appear in. */
-        if (target && (target.hidden || !target.getBoundingClientRect().height)) {
+        /* ── A part that is not there yet ──
+           An empty part is not drawn, and the moment the seller puts a
+           cursor in the field that writes it is exactly when there is
+           nothing there. Marking whatever encloses it was tried and is
+           worse than nothing: an outline around the whole card answers
+           "somewhere in here", which is the question being asked.
+
+           The card is authored with its words as bars for this reason —
+           each one at the height the real line will take, in the place it
+           will take it — so the part comes back as its bar and the mark
+           lands on the shape the words are about to fill. The cards are
+           rebuilt from the model on every config, so this lasts exactly as
+           long as the field has focus.
+
+           The ancestor is still the answer for a target that cannot be
+           shown at all: nothing outside a card is drawn as a placeholder,
+           and an outline on a box of no height is an outline nobody can
+           see. */
+        if (target && target.hidden) {
+          target.hidden = false;
+          target.classList.add('bio-sample-text');
+        }
+        if (target && !target.getBoundingClientRect().height) {
           target = target.parentNode && target.parentNode.closest
             ? target.parentNode.closest('.bio-edit-target') : null;
         }
