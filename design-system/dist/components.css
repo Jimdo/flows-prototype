@@ -2145,25 +2145,39 @@ body {
    sit between a page title and the content it refers to.
 
    Anatomy:
-     a.upgrade-trigger
+     a.upgrade-trigger  OR  button.upgrade-trigger
        .upgrade-trigger-text   — Body/Small, the reason
        .upgrade-trigger-cta    — Label/Uppercase/Small, the action
        svg                     — arrow-right-02, 16×16
 
+   Either element, and the button is the commoner one: four screens build
+   this to open a dialog rather than to go to a URL. It was written for the
+   link alone, which is why the resets below exist — a bare <button> brings
+   its own border, its own centred text and its own font, and all three
+   showed: a dark outline round a purple strip, the reason centred over two
+   lines, with the action still pinned right. It read as a mis-built
+   component because it was one.
+
    Figma values: bg color/purple/10, radius $jui-style-radius-l (16),
    h 44, px measurements/size/16, gap $jui-layout-padding-s (12).
-   Vertical padding is expressed as centering inside the fixed 44px
-   so the rendered height matches the frame exactly.
+
+   44 is a floor, not a height. The frame draws this the width of a page,
+   where the reason is one line; in a panel half that wide it is two, and a
+   fixed 44 clipped the second. Padding plus a minimum gives 44 exactly
+   when the reason fits on one line, and grows when it does not.
    ═══════════════════════════════════════════════════════════════ */
 
 .upgrade-trigger {
   display: flex;
   align-items: center;
   gap: var(--jui-layout-gap-s);
-  height: 44px;
-  padding: 0 var(--jui-layout-padding-m);
+  min-height: 44px;
+  padding: var(--jui-layout-gap-xs) var(--jui-layout-padding-m);
+  border: none;
   border-radius: var(--jui-style-radius-l);
   background: var(--jui-color-background-upgrade-light);
+  font: inherit;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 120ms ease;
@@ -2208,15 +2222,11 @@ body {
   outline-offset: 2px;
 }
 
-/* Below 768px the reason wraps, so the row grows instead of clipping.
-   The link and arrow stay on one line at the trailing edge. */
+/* Below 768px the reason takes the whole first line and the action drops
+   under it, rather than the two sharing a row neither has the width for.
+   The row grows for both either way — see min-height above. */
 @media (max-width: 767px) {
-  .upgrade-trigger {
-    height: auto;
-    min-height: 44px;
-    flex-wrap: wrap;
-    padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m);
-  }
+  .upgrade-trigger { flex-wrap: wrap; }
   .upgrade-trigger-text { flex: 1 1 100%; }
 }
 
