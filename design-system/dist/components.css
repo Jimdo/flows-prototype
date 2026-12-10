@@ -9571,12 +9571,22 @@ button.sheet-ref:focus-visible {
    it is open on, as opposed to what Done does to the dialog. They sit
    together because they are the same kind of answer, and away from Done
    because a trash can next to the button a seller presses to finish is a
-   mis-tap waiting to happen. */
+   mis-tap waiting to happen.
+
+   The negative margin cancels the row's own padding, so the group's box
+   starts at the sheet's edge and the glyphs land on the padding line that
+   Done's right edge is set against. What has to be aligned here is the
+   drawing, not the button: an icon button is a 48px target with a 24px
+   glyph centred in it, so leaving the button box on the padding line puts
+   the glyph 12px inside it, and the row reads as a trash can that has
+   slipped to the right of everything above it. Measured, the trash ends up
+   at 15 and Done's edge 16 off the other side — a pixel, where before it
+   was seven. */
 .sheet-actions-tools {
   display: flex;
   align-items: center;
   gap: var(--jui-layout-gap-xxs);
-  margin-left: calc(-1 * var(--jui-layout-gap-s));
+  margin-left: calc(-1 * var(--jui-layout-padding-m));
 }
 .sheet-actions-tools[hidden] { display: none; }
 
