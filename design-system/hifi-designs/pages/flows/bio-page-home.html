@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=dfb1ae4">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=dfb1ae4">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=dfb1ae4">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8835141">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8835141">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8835141">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=dfb1ae4">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=dfb1ae4"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8835141">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8835141"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -77,52 +77,6 @@
   /* primitive-override */
   .ia-main .setup-split-header .btn-primary { width: auto; padding: 0 var(--jui-layout-padding-m); }
 
-  /* ─── The page's own report, at the head of the column it is about ───
-     It was under the phone to start with, which is where the dashboard
-     card had it. That fails on a phone: the preview is behind the drawer
-     there, so the one number a seller actually comes back for would have
-     been the one they could not reach. At the top of the list it is visible
-     at every width, and it lands directly above the per-row counts — which
-     is also what names what those numbers are. */
-  .bp-stats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--jui-layout-gap-m);
-    padding: var(--jui-layout-padding-m);
-    border: 1px solid var(--jui-color-stroke-gray-default);
-    border-radius: var(--jui-style-radius-12);
-    background: var(--jui-color-background-gray-light);
-  }
-  .bp-stats-row { display: flex; gap: var(--jui-layout-gap-xl); }
-  .bp-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  /* Big enough to be read as a figure. At body-small with the unit beside it
-     the pair read as a caption about the page rather than as the page's
-     result, which is the whole reason this block exists. */
-  .bp-stat-value {
-    font-size: var(--jui-typography-sub-headline-small-size);
-    font-weight: var(--jui-typography-sub-headline-small-weight);
-    line-height: var(--jui-typography-sub-headline-small-lh);
-    color: var(--jui-color-typography-gray-on-light-default);
-    font-variant-numeric: tabular-nums;
-  }
-  .bp-stat-label {
-    font-size: var(--jui-typography-body-small-regular-size);
-    line-height: var(--jui-typography-body-small-regular-lh);
-    color: var(--jui-color-typography-gray-on-light-subdued);
-  }
-  .bp-stats-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--jui-layout-gap-xs);
-  }
-  .bp-stats-note {
-    font-size: var(--jui-typography-body-small-regular-size);
-    line-height: var(--jui-typography-body-small-regular-lh);
-    color: var(--jui-color-typography-gray-on-light-subdued);
-  }
-
   /* ─── The two states of the column ───
      Each state's half is hidden by an attribute on the shell, so nothing is
      rebuilt and the scroll position survives the switch. */
@@ -135,30 +89,55 @@
   #shell[data-stats="on"] .edit-divider,
   #shell[data-stats="on"] .list-empty { display: none !important; }
 
-  /* ─── The page's own pair ───
-     Figures, not a sentence. In the edit list it was three ragged lines of
-     caption above the heading; in its own view it is the first thing and
-     has room to be read as a result. */
+  /* ─── Statistics ───
+     Figures, not a sentence. In the edit list this was three ragged lines
+     of caption above the heading; in its own view it is the first thing on
+     the screen and has room to be read as a result.
+
+     Three cells divided by rules rather than by space: at 380px the gaps
+     between three numbers are not wide enough to group each figure with its
+     own word, and a reader scanning a row of numerals needs to be told
+     where one stops. */
+  /* Two blocks and a paid row, 24 apart. Inside a block the pieces are 12
+     apart, which is what makes the note belong to the card above it and the
+     bars to their heading — one gap for binding, a bigger one for
+     separating, and no negative margins pretending to be either. */
   .bp-analytics {
     display: flex;
     flex-direction: column;
     gap: var(--jui-layout-gap-l);
   }
-  .bp-stats {
+  .bp-analytics-block {
     display: flex;
     flex-direction: column;
-    gap: var(--jui-layout-gap-m);
+    gap: var(--jui-layout-gap-s);
+  }
+  .bp-stats {
+    display: flex;
     padding: var(--jui-layout-padding-m);
     border: 1px solid var(--jui-color-stroke-gray-default);
     border-radius: var(--jui-style-radius-12);
     background: var(--jui-color-background-gray-light);
   }
-  .bp-stats-row { display: flex; gap: var(--jui-layout-gap-xl); }
-  .bp-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bp-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .bp-stat + .bp-stat {
+    padding-left: var(--jui-layout-padding-m);
+    margin-left: var(--jui-layout-padding-m);
+    border-left: 1px solid var(--jui-color-stroke-gray-decorative);
+  }
+  /* 20, not 16. At the sub-headline-small the pair read as a caption about
+     the page rather than as the page's result, which is the whole reason
+     this block exists. */
   .bp-stat-value {
-    font-size: var(--jui-typography-sub-headline-small-size);
-    font-weight: var(--jui-typography-sub-headline-small-weight);
-    line-height: var(--jui-typography-sub-headline-small-lh);
+    font-size: var(--jui-typography-sub-headline-medium-size);
+    font-weight: var(--jui-typography-sub-headline-medium-weight);
+    line-height: var(--jui-typography-sub-headline-medium-lh);
     color: var(--jui-color-typography-gray-on-light-default);
     font-variant-numeric: tabular-nums;
   }
@@ -167,14 +146,34 @@
     line-height: var(--jui-typography-body-small-regular-lh);
     color: var(--jui-color-typography-gray-on-light-subdued);
   }
-  .bp-stats-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--jui-layout-gap-xs);
-  }
+  /* The card's footnote, and the one place a figure is set in running text
+     — the per cent is the subject of the sentence, so it carries the ink. */
   .bp-stats-note {
+    margin: 0;
+    font-size: var(--jui-typography-body-small-regular-size);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+  .bp-stats-note strong {
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+
+  .bp-bars-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-s);
+  }
+  .bp-bars-title {
+    margin: 0;
+    font-size: var(--jui-typography-body-medium-medium-size);
+    font-weight: var(--jui-typography-body-medium-medium-weight);
+    line-height: var(--jui-typography-body-medium-medium-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .bp-bars-note {
+    flex-shrink: 0;
     font-size: var(--jui-typography-body-small-regular-size);
     line-height: var(--jui-typography-body-small-regular-lh);
     color: var(--jui-color-typography-gray-on-light-subdued);
@@ -182,11 +181,13 @@
 
   /* ─── One bar per link ───
      No box around each one. A list of bordered cards is what the editing
-     state is; the numbers are a reading, and a reading wants a ruler, not
-     a row of containers. The label and the figure share the line and the
-     bar sits under them at the width of its share. */
-  .bp-bars { display: flex; flex-direction: column; gap: var(--jui-layout-gap-m); margin: 0; padding: 0; list-style: none; }
-  .bp-bar { display: flex; flex-direction: column; gap: var(--jui-layout-gap-xs); }
+     state is; a reading wants a ruler, not a row of containers. The label
+     and the figure share the line and the bar sits under them at the width
+     of its share of the busiest link — of the busiest, not of the total,
+     because a seller reads this to find the quiet one and against a total
+     that includes every other link nothing looks like anything. */
+  .bp-bars { display: flex; flex-direction: column; gap: var(--jui-layout-gap-s); margin: 0; padding: 0; list-style: none; }
+  .bp-bar { display: flex; flex-direction: column; gap: var(--jui-layout-gap-xxs); }
   .bp-bar-line {
     display: flex;
     align-items: baseline;
@@ -205,18 +206,20 @@
   }
   .bp-bar-value {
     flex-shrink: 0;
-    font-size: var(--jui-typography-body-small-regular-size);
-    line-height: var(--jui-typography-body-small-regular-lh);
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    line-height: var(--jui-typography-body-small-medium-lh);
     font-variant-numeric: tabular-nums;
-    color: var(--jui-color-typography-gray-on-light-subdued);
+    color: var(--jui-color-typography-gray-on-light-default);
   }
   .bp-bar-track {
     display: block;
-    height: var(--jui-layout-padding-xs);
-    /* Half the track's own height, so it is a capsule without an off-scale
-       number standing in for one. */
+    height: var(--jui-layout-gap-xs);
+    /* gray-100, not the gray-50 the page's own grounds use: at 50 the empty
+       part of the track disappeared into the panel and a short bar read as a
+       floating dash with nothing to be short against. */
     border-radius: var(--jui-style-radius-4);
-    background: var(--jui-color-background-gray-dark);
+    background: var(--jui-color-gray-100);
     overflow: hidden;
   }
   .bp-bar-fill {
@@ -225,8 +228,9 @@
     border-radius: inherit;
     background: var(--jui-color-decorative-primary);
   }
-  /* The one with no clicks still gets its line: a link nobody presses is
-     the finding, and a row that disappears when it hits zero hides it. */
+  /* The one nobody has pressed still gets its line: a link with no clicks is
+     the finding, and a row that vanishes at zero hides it. */
+  .bp-bar--empty .bp-bar-value { color: var(--jui-color-typography-gray-on-light-subdued); }
   .bp-bar--empty .bp-bar-fill { background: var(--jui-color-gray-200); }
 
   /* ─── Share, and the address behind it ───
@@ -659,7 +663,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=dfb1ae4"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8835141"></iframe>
             </div>
           </div>
         </div>
@@ -681,7 +685,11 @@
                screen, in the drawer's head on a phone, and in neither place
                attached to the thing it adds to. One button now, at the foot
                of the list, the same on both. -->
-          <h1 class="setup-split-title" data-inspect-phrase="">Edit links</h1>
+          <!-- The drawer's own title, which is the only place the phone
+               names the view: the bar above it carries the switch, and a
+               switch scrolled off the top is not a label. -->
+          <h1 class="setup-split-title" data-stats-only="off" data-inspect-phrase="">Edit links</h1>
+          <h1 class="setup-split-title" data-stats-only="on" data-inspect-phrase="">Statistics</h1>
         </div>
         <!-- The add list is a sub-screen of the drawer on a phone, so it
              carries its own head: a way back to the list, and a title,
@@ -726,46 +734,69 @@
                state now, so this is a label again. -->
           <p class="edit-section-title edit-page-title" data-view-only="list" data-stats-only="off"
             data-inspect-phrase="">On your page</p>
-          <p class="edit-section-title edit-page-title" data-view-only="list" data-stats-only="on"
-            data-inspect-phrase="">Clicks per link</p>
 
-          <!-- ── The numbers ──
-               The page's own pair first, because "did anyone come" comes
-               before "and which thing did they press", then one bar per
-               link in the order the list has them so the two views are the
-               same list seen twice rather than two different lists.
+          <!-- ── Statistics ──
+               Three questions in the order a seller asks them: did anyone
+               come, did anyone press anything, and was that a lot. The third
+               is the one no dashboard here has ever answered — 41 clicks is
+               a number, 41 clicks out of 128 visits is a verdict — and it is
+               the only one of the three that is a judgement rather than a
+               count, so it carries the word that makes it one.
 
-               The bars are shares of the busiest link, not of the total: a
-               seller reads this to find the quiet one, and against a total
-               that includes every other link nothing looks like anything. -->
+               No heading over this: the switch above already says
+               Statistics, and a heading repeating it is a line of type
+               earning nothing. -->
           <div class="bp-analytics" data-stats-only="on">
+            <section class="bp-analytics-block">
             <div class="bp-stats"
               data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
-              data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-small-size","value":"20/500"}]'>
-              <div class="bp-stats-row">
-                <div class="bp-stat">
-                  <span class="bp-stat-value" data-no-phrase>128</span>
-                  <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.views">Views</span>
-                </div>
-                <div class="bp-stat">
-                  <span class="bp-stat-value" data-no-phrase>41</span>
-                  <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.clicks">Clicks</span>
-                </div>
+              data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-medium-size","value":"20/500"}]'>
+              <div class="bp-stat">
+                <span class="bp-stat-value" data-no-phrase>128</span>
+                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.views">Views</span>
               </div>
-              <div class="bp-stats-foot">
-                <!-- Views are recomputed once a day (STAT-001). A page shared
-                     an hour ago reads zero and reads as broken at the one
-                     moment the seller is most motivated; saying when it was
-                     counted costs a line and answers it. -->
-                <span class="bp-stats-note" data-inspect-phrase="">Counted up to this morning</span>
-                <button type="button" class="upgrade-link"
-                  data-inspect-label="Advanced analytics trigger"
-                  data-inspect-phrase="advancedAnalytics.trigger"><jimdo-icon name="crown"></jimdo-icon><span>Unlock advanced analytics</span></button>
+              <div class="bp-stat">
+                <span class="bp-stat-value" data-no-phrase>41</span>
+                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.clicks">Clicks</span>
               </div>
             </div>
+            <!-- The third number was a third cell and it does not fit as
+                 one: "Pressed something" wraps at this width and the row
+                 stopped being three of a kind. It is a reading of the two
+                 above it rather than a count beside them, so it is a
+                 sentence — and the sentence can carry the window and the
+                 freshness, which are facts about the numbers and not
+                 numbers. Views are recomputed once a day (STAT-001), which
+                 is why a page shared this morning reads low. -->
+            <p class="bp-stats-note" data-inspect-phrase=""><strong data-no-phrase>32%</strong> of the people who opened your page pressed something. Last 30 days; views are counted once a day.</p>
+            </section>
 
+            <section class="bp-analytics-block">
+            <div class="bp-bars-head">
+              <p class="bp-bars-title" data-inspect-phrase="">Clicks per link</p>
+              <span class="bp-bars-note" data-inspect-phrase="">Most pressed first</span>
+            </div>
+            <!-- Busiest first, which is the opposite of the edit list's page
+                 order and right for the opposite reason: there you are
+                 arranging, here you are ranking, and the finding is at the
+                 bottom of the list rather than the top. -->
             <ul class="bp-bars" id="statsBars"></ul>
+            </section>
 
+            <!-- The paid thing, at the end and drawn the way every other paid
+                 thing on this screen is drawn — a footer row with a crown.
+                 Inside the stat card it was the loudest element in it, which
+                 put an advert above the seller's own numbers. -->
+            <button type="button" class="edit-row edit-row--footer" data-no-phrase
+              data-inspect-label="Advanced analytics trigger"
+              data-nav-to="flows/paywall-domain.html?from=home">
+              <span class="edit-row-tile edit-row-tile--upgrade"><span class="edit-row-icon"><jimdo-icon name="analytics-01"></jimdo-icon></span></span>
+              <span class="edit-row-copy">
+                <span class="edit-row-label" data-inspect-phrase="advancedAnalytics.trigger">Unlock advanced analytics</span>
+                <span class="edit-row-sub" data-inspect-phrase="">Where your visitors come from, and which days they arrive</span>
+              </span>
+              <span class="edit-row-crown" aria-hidden="true"><jimdo-icon name="crown"></jimdo-icon></span>
+            </button>
           </div>
 
           <!-- Above the list, not under it, and outside every group in it.
@@ -1506,8 +1537,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=dfb1ae4"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=dfb1ae4"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8835141"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8835141"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -5218,6 +5249,10 @@
           var key = row.dataset.editor || row.dataset.social || name;
           rows.push({ label: name, clicks: CLICKS[key] != null ? CLICKS[key] : CLICKS[name] || 0 });
         });
+        /* Busiest first. The edit list is in the page's order because that
+           is what the seller is arranging; this one is a ranking, and a
+           ranking whose answer is in row six is a ranking nobody reads. */
+        rows.sort(function (a, b) { return b.clicks - a.clicks; });
         var top = rows.reduce(function (m, r) { return Math.max(m, r.clicks); }, 0) || 1;
         bars.innerHTML = rows.map(function (r) {
           var share = Math.round((r.clicks / top) * 100);
