@@ -256,6 +256,32 @@
     outline: 2px solid #336bff;
     outline-offset: 5px;
   }
+  /* ── The mark takes the shape of what it marks ──
+     An outline follows the element's own border-radius, so a target with
+     none gets a sharp-cornered box — around a rounded photograph that reads
+     as a mistake, and around a line of type it reads as a text selection
+     rather than as part of the page. Each of these declares a radius it
+     does not otherwise need, for the mark to find. */
+  .bio-hero-title,
+  .bio-subtitle-text,
+  .bio-rich-btn-title,
+  .bio-rich-btn-meta,
+  .bio-rich-btn-immersive-eyebrow,
+  .bio-rich-btn-immersive-headline { border-radius: 6px; }
+  /* The two that run to the card's own edge take the card's corners. */
+  .bio-rich-btn-cta { border-radius: 0 0 var(--bio-card-radius) var(--bio-card-radius); }
+  .bio-rich-btn-immersive-img { border-radius: var(--bio-card-radius); }
+
+  /* Inside a card the mark is drawn within the part rather than around it.
+     The card clips what runs past its edge, so an outline five pixels
+     outside a part that touches that edge — the bar, the picture behind the
+     words — loses three of its four sides. Drawn inside it cannot be cut,
+     and it sits on the shape rather than around it, which is the thing a
+     part of a card wants to say. */
+  .bio-rich-btn .bio-edit-target.is-highlighted {
+    outline-offset: -2px;
+    box-shadow: none;
+  }
 
   .bio-hero-share {
     position: absolute;
@@ -3218,18 +3244,31 @@
               if (l.id) {
                 var parts = layout === 'behind'
                   ? { title: '.bio-rich-btn-immersive-eyebrow',
-                      meta: '.bio-rich-btn-immersive-headline',
-                      image: '.bio-rich-btn-immersive-img' }
+                      meta: '.bio-rich-btn-immersive-headline' }
                   : { title: '.bio-rich-btn-title',
                       meta: '.bio-rich-btn-meta',
-                      cta: '.bio-rich-btn-cta',
-                      image: '.bio-rich-btn-img, .bio-rich-btn-hero' };
+                      cta: '.bio-rich-btn-cta' };
                 Object.keys(parts).forEach(function (part) {
                   var el = card.querySelector(parts[part]);
                   if (!el) return;
                   el.classList.add('bio-edit-target');
                   el.id = 'bio-link-' + l.id + '-' + part;
                 });
+                /* The picture, and not the box the picture sits in. Beside
+                   the words that box is 88 by 96 with the padding that holds
+                   the image off the card's corner, and square — so a mark on
+                   it sat offset from the thing it was marking and with the
+                   wrong corners. Whichever of the two is showing takes it:
+                   the photograph, or the placeholder standing in for one. */
+                var picture = card.querySelector('.bio-rich-btn-hero')
+                  || card.querySelector('.bio-rich-btn-immersive-img')
+                  || card.querySelector(a.image
+                    ? '.bio-rich-btn-img img'
+                    : '.bio-rich-btn-img .bio-rich-btn-img-placeholder');
+                if (picture) {
+                  picture.classList.add('bio-edit-target');
+                  picture.id = 'bio-link-' + l.id + '-image';
+                }
               }
               group.appendChild(card);
               return;

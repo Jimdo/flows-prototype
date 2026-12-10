@@ -9243,13 +9243,16 @@ button.sheet-ref:focus-visible {
 :is(.shape-pick--layout, .layout-pick) .sp-card--beside .sp-pic { width: 24px; height: 24px; }
 
 /* Stacked — the picture across the top, the words under it. Also what the
-   Layout picker draws for Featured. */
+   Layout picker draws for Featured. One line of words, so the picture gets
+   24 of the frame's 40 rather than 16: in both pickers this drawing stands
+   for "the picture is the thing", and at 16 it was the smallest part of its
+   own illustration. */
 :is(.shape-pick--layout, .layout-pick) .sp-card--above {
   flex-direction: column;
   gap: var(--jui-layout-gap-xxs);
   padding: var(--jui-layout-gap-xxs);
 }
-:is(.shape-pick--layout, .layout-pick) .sp-card--above .sp-pic { width: 100%; height: 16px; }
+:is(.shape-pick--layout, .layout-pick) .sp-card--above .sp-pic { width: 100%; height: 24px; }
 
 /* Cover — the picture is the whole button and the words sit on it. */
 :is(.shape-pick--layout, .layout-pick) .sp-card--behind {
