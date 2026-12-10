@@ -8843,8 +8843,11 @@ body {
    the second line and a pencil at the end. They keep the states that belong
    to a pressable surface; the v2 box is a div and matches neither selector. */
 button.sheet-ref { cursor: pointer; }
-button.sheet-ref:hover { background: var(--jui-color-gray-100); }
-button.sheet-ref:focus-visible {
+/* scr-477 and scr-478's box keeps the grey press it always had. Scoped away
+   from --action, because a plain `button.sheet-ref:hover` carries an element
+   and a class and outranks anything the modifier could say. */
+button.sheet-ref:hover:not(.sheet-ref--action) { background: var(--jui-color-gray-100); }
+button.sheet-ref:focus-visible:not(.sheet-ref--action) {
   outline: 2px solid var(--jui-color-actions-primary-rest);
   outline-offset: 2px;
 }
@@ -8869,6 +8872,25 @@ button.sheet-ref:focus-visible {
   background: none;
 }
 .sheet-ref--action .sheet-ref-type { flex: 1 1 auto; min-width: 0; }
+
+/* ── Pressed the way the rows in the list are pressed ──
+   .edit-row answers a pointer by leaving its border where it is and
+   drawing a blue outline two pixels outside it, and nothing else: no fill
+   on hover, and the same outline held through the press. These rows are
+   the same object one level in — a bordered white row you press to open
+   something — and they sat a scroll-position apart from those answering
+   with a grey wash instead. Two vocabularies for one gesture.
+
+   Stated for :active as well as :hover, which is what .edit-row gets for
+   free: its outline is already up by the time the press lands, because
+   the pointer is on it. */
+.sheet-ref--action:hover,
+.sheet-ref--action:active,
+.sheet-ref--action:focus-visible {
+  background: none;
+  outline: var(--jui-style-stroke-width-large) solid var(--jui-color-stroke-primary-actionable);
+  outline-offset: 2px;
+}
 
 /* ── The picture's row ──
    The same row, with a thumbnail at the front. 32 square: enough to say
