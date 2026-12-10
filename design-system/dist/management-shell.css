@@ -1266,6 +1266,11 @@ jimdo-companion { display: contents; }
 .ia-companion-fab:hover { filter: brightness(1.05); }
 .ia-shell[data-companion="open"] .ia-companion-fab,
 .ia-shell[data-companion="full"] .ia-companion-fab { display: none; }
+/* …and it stands down for anything modal. The button is fixed above the
+   page so a sheet rising from the bottom edge lands underneath it, and the
+   last row of every drawer on this screen was sitting behind it. */
+.ia-shell:has(.sheet-backdrop[data-open="true"]) .ia-companion-fab,
+.ia-shell:has(.bp-share[data-open="true"]) .ia-companion-fab { display: none; }
 
 /* ── The mobile top bar ──
    Only below 768 does upstream draw a bar at all; the rail becomes a drawer
