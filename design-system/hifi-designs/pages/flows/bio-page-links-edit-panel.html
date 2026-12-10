@@ -1,16 +1,17 @@
-<!-- Cloned from design-system/hifi-designs/pages/flows/bio-page-links-edit-v2.html — the card-preview variation. -->
+<!-- Cloned from design-system/hifi-designs/pages/flows/bio-page-links-edit-v2.html — the
+     same editor, moved out of its dialog and into the panel. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>bio-page-links-edit-card</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f91626a">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f91626a">
+<title>bio-page-links-edit-panel</title>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f70a671">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f70a671">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f91626a">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f70a671">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -47,7 +48,7 @@
       <!-- One switch for the two things you can edit about a page: what is on
            it, and what it looks like. The design editor's own Style and Layout
            headings live down in its panel, so the two never stack. -->
-      <div class="seg-control seg-control--header" role="tablist" aria-label="What to edit"
+      <div class="seg-control seg-control--header" role="tablist" aria-label="What to edit" data-view-hide="edit"
         data-inspect-label="Segmented Control — what to edit"
         data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-gray-dark","css":"--jui-color-background-gray-dark","value":"#f8f8f8"},{"prop":"border-radius","figma":"$jui-style-radius-m","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","figma":"$jui-layout-padding-xxs","css":"--jui-layout-padding-xxs","value":"4px"},{"prop":"item","figma":"Secondary / Subtle, Size=Small","css":"--jui-layout-dimension-s","value":"32px, radius 8"}]'>
         <button type="button" class="seg-control-item active" role="tab" aria-selected="true" aria-pressed="true"
@@ -55,6 +56,30 @@
         <button type="button" class="seg-control-item" role="tab" aria-selected="false" aria-pressed="false"
           data-nav-to="flows/design-editor-onboarding.html" data-nav-screen-id="scr-479"
           data-inspect-phrase="biopage.editor.design"><span>Design</span></button>
+      </div>
+
+      <!-- ── The bar, while a button is being edited ──
+           The switch and Done step aside and this takes the row: a way back
+           to the list, the icon of the row you came from, and the name of
+           the thing you are changing.
+
+           It is the same bar because it is the same question one level down.
+           The editor was a dialog over the page, which on a phone meant a
+           sheet covering the preview of the very thing being edited — you
+           typed a word and had to close the editor to see it land. Here the
+           preview is never covered, and the panel that listed the buttons
+           now holds the one you picked. The bar says which that is, the way
+           a modal's head did.
+
+           No Done. Every field in this panel writes as it is typed, so there
+           is nothing to agree to; back is the way out, and it is the control
+           a seller reaches for when a screen has taken over the one behind
+           it. Save returns only while a button is being added, because then
+           there is something that does not exist yet. -->
+      <div class="split-head-edit" data-view-only="edit">
+        <button type="button" class="setup-back-btn" id="editBack" aria-label="Back" data-no-phrase><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.99996 16.9998L4 11.9997L9 6.99976" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M4 12H20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+        <span class="sheet-type-icon" id="editTypeIcon" aria-hidden="true"></span>
+        <p class="split-head-title" id="editSheetTitle" data-no-phrase>Edit</p>
       </div>
 
       <!-- Add has left this row. It used to ride the switch's line, which
@@ -70,11 +95,34 @@
            nothing to commit. The finish control stays out of the thumb's
            reach at the top, which is the whole reason this screen does not
            take the step layout's footer. -->
-      <button type="button" class="btn btn-primary btn-sm" data-done
+      <button type="button" class="btn btn-primary btn-sm" data-done data-view-hide="edit"
         data-inspect-label="Primary Button — Done, Size=Small"
         data-inspect-tokens='[{"prop":"background","figma":"$jui-color-actions-primary-rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"},{"prop":"border-radius","figma":"button/radius","css":"--jui-component-button-radius","value":"8px"}]'
         data-inspect-phrase="biopage.editor.done"
         data-nav-to="flows/bio-page-home.html" data-nav-screen-id="scr-492">Done</button>
+
+      <!-- ── The far end of the same row ──
+           Two tools, or one commit, never both. A button already on the
+           page gets "take it off" and "hide it"; a button still being added
+           gets the thing that puts it there, because until then there is
+           nothing to hide and nothing to remove. Siblings rather than one
+           wrapper holding both, so the row's space-between always has
+           exactly two children to push apart. -->
+      <div class="split-head-tools" id="editTools" data-view-only="edit">
+        <button type="button" class="icon-btn danger" id="editRemove" aria-label="Remove"
+          data-inspect-label="Icon Button — Remove"
+          data-inspect-tokens='[{"prop":"color","figma":"$jui-color-typography-gray-on-light-subdued","css":"--jui-color-typography-gray-on-light-subdued","value":"#6b6b6b"},{"prop":"hover","figma":"$jui-color-actions-negative-rest","css":"--jui-color-actions-negative-rest","value":"#b21d18"},{"prop":"size","figma":"$jui-layout-dimension-s / $jui-layout-dimension-m","css":"--jui-layout-dimension-s","value":"32px phone / 48px desktop"},{"prop":"icon","figma":"Delete02","css":"20px / 24px","value":"20px phone / 24px desktop"}]'
+          data-no-phrase><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M19.5 5.5L18.6139 20.121C18.5499 21.1766 17.6751 22 16.6175 22H7.38246C6.32488 22 5.4501 21.1766 5.38612 20.121L4.5 5.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M3 5.5H8M21 5.5H16M16 5.5L14.7597 2.60608C14.6022 2.2384 14.2406 2 13.8406 2H10.1594C9.75937 2 9.39783 2.2384 9.24025 2.60608L8 5.5M16 5.5H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M9.5 16.5L9.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M14.5 16.5L14.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+        <button type="button" class="icon-btn" id="editVisible" aria-pressed="true"
+          aria-label="Hide from your page"
+          data-inspect-label="Icon Button — Visible"
+          data-inspect-tokens='[{"prop":"size","figma":"$jui-layout-dimension-s / $jui-layout-dimension-m","css":"--jui-layout-dimension-s","value":"32px phone / 48px desktop"},{"prop":"icon","figma":"View / ViewOff","css":"20px / 24px","value":"20px phone / 24px desktop"},{"note":"One button, two glyphs: the open eye means the button is on the page, the struck-through eye means it is off. Pressed state is carried by the glyph, not by a fill."}]'
+          data-no-phrase></button>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="editSave" data-view-only="edit" hidden
+        data-inspect-label="Primary Button — Add, Size=Small"
+        data-inspect-tokens='[{"prop":"background","figma":"color/actions/primary/rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"}]'
+        data-inspect-phrase="biopage.edit.save">Add</button>
     </div>
 
     <div class="setup-split-main">
@@ -85,7 +133,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f91626a"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f70a671"></iframe>
             </div>
           </div>
         </div>
@@ -122,6 +170,11 @@
              clipped everything past its own height on a phone and there was
              no way to reach the foot of the page. -->
         <div class="setup-split-fields setup-split-fields--scroll">
+
+          <!-- The editor's fields, in the panel the list was in. Same
+               element, same builder: showEditor fills this instead of a
+               dialog's body. -->
+          <div class="sheet-form" id="editFields" data-view-only="edit"></div>
 
           <!-- One list, in the order the pieces appear on the page. Buttons,
                quick actions and social used to be three tabs, which made one
@@ -792,49 +845,6 @@
     </div>
   </div>
 
-  <!-- Edit sheet. One surface, fields swapped by what is being edited —
-       six near-identical dialogs would be six things to keep in step. -->
-  <div class="sheet-backdrop" id="editSheet" data-open="false" role="dialog" aria-modal="true" aria-labelledby="editSheetTitle">
-    <div class="sheet">
-      <div class="sheet-head">
-        <span class="sheet-type-icon" id="editTypeIcon" aria-hidden="true"></span>
-        <p class="sheet-title" id="editSheetTitle" data-no-phrase>Edit</p>
-        <button type="button" class="setup-back-btn" id="editClose" aria-label="Close" data-no-phrase><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
-      </div>
-      <div class="sheet-body">
-        <div class="sheet-form" id="editFields"></div>
-      </div>
-      <div class="sheet-actions">
-        <!-- ── What the dialog does to the button as a whole ──
-             Two icons, left of Done: take it off the page, or put it back.
-             Both act on the button rather than on anything it holds, which
-             is why neither is a field — a form asks what the thing is, and
-             these two answer whether it is there at all.
-
-             The word "Remove" went with the icon it was next to. A trash
-             can needs no gloss, and the label was the widest thing in the
-             row for the action the seller presses least. Visible came down
-             out of the form for the same reason: it was a labelled switch
-             between the address and the layout, holding a question the
-             fields around it do not share. -->
-        <div class="sheet-actions-tools" id="editTools">
-          <button type="button" class="icon-btn danger" id="editRemove" aria-label="Remove"
-            data-inspect-label="Icon Button — Remove"
-            data-inspect-tokens='[{"prop":"color","figma":"$jui-color-typography-gray-on-light-subdued","css":"--jui-color-typography-gray-on-light-subdued","value":"#6b6b6b"},{"prop":"hover","figma":"$jui-color-actions-negative-rest","css":"--jui-color-actions-negative-rest","value":"#b21d18"},{"prop":"size","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"},{"prop":"icon","figma":"Delete02","css":"24px","value":"24px"}]'
-            data-no-phrase><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M19.5 5.5L18.6139 20.121C18.5499 21.1766 17.6751 22 16.6175 22H7.38246C6.32488 22 5.4501 21.1766 5.38612 20.121L4.5 5.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M3 5.5H8M21 5.5H16M16 5.5L14.7597 2.60608C14.6022 2.2384 14.2406 2 13.8406 2H10.1594C9.75937 2 9.39783 2.2384 9.24025 2.60608L8 5.5M16 5.5H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M9.5 16.5L9.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M14.5 16.5L14.5 10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
-          <button type="button" class="icon-btn" id="editVisible" aria-pressed="true"
-            aria-label="Hide from your page"
-            data-inspect-label="Icon Button — Visible"
-            data-inspect-tokens='[{"prop":"size","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"},{"prop":"icon","figma":"View / ViewOff","css":"24px","value":"24px"},{"note":"One button, two glyphs: the open eye means the button is on the page, the struck-through eye means it is off. Pressed state is carried by the glyph, not by a fill."}]'
-            data-no-phrase></button>
-        </div>
-        <button type="button" class="btn btn-primary" id="editSave"
-          data-inspect-label="Save"
-          data-inspect-tokens='[{"prop":"background","figma":"color/actions/primary/rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-m","css":"--jui-layout-dimension-m","value":"48px"}]'
-          data-inspect-phrase="biopage.edit.save">Save</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ── The one upgrade dialog on this screen ──
        Every paid thing here used to send the seller straight to the pricing
@@ -893,8 +903,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f91626a"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f91626a"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f70a671"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f70a671"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1489,7 +1499,6 @@
       split.sync();
     }
 
-    const editSheet = document.getElementById('editSheet');
     const editTitle = document.getElementById('editSheetTitle');
     const editFields = document.getElementById('editFields');
     const editTools = document.getElementById('editTools');
@@ -1497,9 +1506,38 @@
     const editVisible = document.getElementById('editVisible');
     const editSave = document.getElementById('editSave');
     const editTypeIcon = document.getElementById('editTypeIcon');
-    const actionsRow = editSheet.querySelector('.sheet-actions');
     let editingThing = false;
-    const openEdit = (on) => editSheet.setAttribute('data-open', String(on));
+
+    /* ── Opening the editor is a change of view, not a dialog ──
+       The panel has carried sub-screens since the add list moved into it on
+       a phone: the shell holds data-view, and everything in the panel
+       declares which view it belongs to. The editor is a third one, and it
+       is the same on a phone and on a desktop — the add list is still a
+       dialog on a wide screen, which is the thing this screen exists to
+       stop doing.
+
+       The panel scrolls back to the top on the way in and on the way out.
+       Opening a button's editor with the list's scroll position still under
+       it drops the seller halfway down a form, and coming back to the list
+       at the top loses where they were in it — the second is the cheaper
+       of the two to be wrong about. */
+    function openEdit(on) {
+      shell.setAttribute('data-view', on ? 'edit' : 'list');
+      /* The drawer comes up to its resting height if it was down, and no
+         further. Full was tried and it covered the phone, which is the one
+         thing this screen moved the editor out of a dialog to stop doing:
+         the whole argument for the panel is that you can see the button
+         change while you change it. The form scrolls inside the drawer the
+         way the list does. */
+      if (on && phone.matches && shell.getAttribute('data-drawer') === 'collapsed') {
+        split.setState('default');
+      }
+      /* After the drawer has moved, not before — the panel's scroll offset
+         survives the state change, and a form opened at the list's scroll
+         position starts halfway down itself. */
+      const fields = shell.querySelector('.setup-split-fields');
+      if (fields) fields.scrollTop = 0;
+    }
 
     let activeEditor = null;
     let activeBlock = null;
@@ -1583,7 +1621,10 @@
            hide and nothing to take off it. */
         editTools.hidden = true;
         editRemove.hidden = true;
-        actionsRow.classList.add('sheet-actions--end');
+        /* This pass builds something that does not exist yet, so it keeps a
+           button to build it with — see the bar's note on why editing a
+           button that already exists has none. */
+        editSave.hidden = false;
         editSave.textContent = blockKey ? 'Done' : 'Save';
         openEdit(true);
         return;
@@ -1616,14 +1657,6 @@
 
       if (!t.noLabel) {
         const nameField = field('Button label', 'text', labelOf(kind, b));
-        /* The field that the card's title takes over. A featured button
-           draws its label as the headline on the card, and the card is
-           editable here — so the field would be a second place to type one
-           word, which is the duplication the reference box above already
-           gave up. It is hidden while the card is on and back the moment the
-           button is Simple, because a plain bar has no headline to type on.
-           See paintLabelField. */
-        nameField.id = 'editLabelField';
         /* The card's headline is this field, so the preview has to follow it
            while it is being typed — there is no second field holding a copy
            to update instead. Live, like every field the card owns; Save
@@ -1687,21 +1720,20 @@
            happens inside layoutRow against a picker that is not yet attached,
            and the line under it does not exist at that point. */
         paintLayoutPick(advTarget);
-        paintLabelField(advTarget);
       }
 
-      /* Nothing to remove while the thing is still being added, and nothing
-         to be done with — the dialog is where it gets filled in, and the
-         button at the end is what puts it on the page. */
+      /* Which half of the bar's right-hand end is showing. A button that is
+         already on the page gets the two tools — take it off, or hide it —
+         and no commit, because every field here writes as it is typed and
+         back is the way out. A button still being added gets the commit and
+         neither tool: it is not on the page yet, so there is nothing to
+         hide and nothing to remove. */
       const adding = !!(activeAdd || activeMake);
-      // Both tools go while the button is still being added. Hiding a button
-      // that is not on the page yet is a question with no answer, and the
-      // one at the end of the row is what puts it there.
       editTools.hidden = adding;
       editRemove.hidden = adding;
+      editSave.hidden = !adding;
       if (!adding) wireVisible(kind, b);
-      actionsRow.classList.toggle('sheet-actions--end', adding);
-      editSave.textContent = adding ? 'Add' : 'Done';
+      editSave.textContent = 'Add';
       openEdit(true);
     }
 
@@ -2032,7 +2064,6 @@
           }
           paintLayoutPick(b);
           paintAdvancedFields(b);
-          paintLabelField(b);
           refresh();
           split.sync();
         });
@@ -2089,20 +2120,6 @@
         el.setAttribute('data-inspect-label',
           sel ? 'Layout option — selected' : 'Layout option — resting');
       });
-    }
-
-    /* Whose job the button's name is. The card has a headline and the plain
-       bar does not, so exactly one control asks for that word at any moment:
-       the card's title while it is a card, the field while it is a bar. */
-    function paintLabelField(b) {
-      const f = document.getElementById('editLabelField');
-      if (!f) return;
-      const on = !!(b && b.advanced && b.advanced.on);
-      f.hidden = on;
-      /* Back from the card with whatever was typed on it, because the two
-         hold the same word and only one of them was on screen. */
-      const input = f.querySelector('input');
-      if (input && !on && b) input.value = b.label || '';
     }
 
     /* What the card is made of, revealed by picking Featured above. The
@@ -2170,8 +2187,38 @@
       if (box.hidden) { box.innerHTML = ''; return; }
       box.innerHTML = '';
 
-      /* The card, with its parts as the controls. See cardEdit. */
-      box.appendChild(cardEdit(b));
+      /* 80 square at radius 8, which is the picture's own size on the card
+         — the control and the thing it changes read as one object. */
+      const pic = document.createElement('div');
+      pic.className = 'sheet-field';
+      const picLabel = document.createElement('span');
+      picLabel.className = 'sheet-label';
+      picLabel.textContent = 'Image';
+      const picBtn = document.createElement('button');
+      picBtn.type = 'button';
+      picBtn.className = 'pic-upload';
+      picBtn.id = 'editAdvImage';
+      picBtn.setAttribute('data-inspect-label', 'Picture upload');
+      picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
+      picBtn.setAttribute('data-no-phrase', '');
+      const paintPic = () => {
+        picBtn.innerHTML =
+          (a.image ? '<img class="pic-upload-img" src="' + a.image + '" alt="">' : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
+          '<span class="pic-upload-badge" aria-hidden="true">' + (a.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
+        picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
+      };
+      paintPic();
+      /* No file dialog in a prototype — the one picture this page has stands
+         in for whichever the seller would choose, and pressing again takes
+         it off so the empty state stays reachable. */
+      picBtn.addEventListener('click', () => {
+        a.image = a.image ? '' : SAMPLE_PICTURE;
+        paintPic();
+        refresh();
+        split.sync();
+      });
+      pic.append(picLabel, picBtn);
+      box.appendChild(pic);
 
       /* Three shapes, and the whole of the difference between them is where
          the picture sits — so that is what they are called. Beside the
@@ -2229,193 +2276,35 @@
       style.append(styleLabel, seg);
       box.appendChild(style);
 
-      /* The switch stays a switch. It is not a part of the card you can
-         retype — it decides whether the card has a middle at all, and the
-         middle it adds is drawn from the booking's own hours or the form's
-         own questions. The card above shows the answer. */
+      const addField = ([label, key, hint]) => {
+        const f = field(label, 'text', a[key] || '');
+        const input = f.querySelector('input');
+        if (input) {
+          input.placeholder = hint;
+          input.addEventListener('input', () => {
+            a[key] = input.value;
+            refresh();
+            split.sync();
+          });
+        }
+        box.appendChild(f);
+      };
+
+      addField(['Description', 'meta', 'One line about it']);
+
+      /* The group reads down the card: the picture, where it sits, the line
+         under the title, then the middle, then the bar. The switch is placed
+         where what it adds appears. */
       const inlineKind = inlineFor(b);
       if (inlineKind) box.appendChild(inlineRow(b, inlineKind));
-    }
-
-    /* ── The card as the form ──
-       scr-484 asks for the card in labelled fields: Picture, Description,
-       Button text, with the title up in Button label. Four controls in a
-       column, none of them shaped like the thing they change, and a seller
-       who wants a shorter line on the bar has to work out that "Button text"
-       is the bar.
-
-       Here the card is drawn and its parts are the controls. The picture is
-       a button, and each run of words is typed into where it appears. What
-       the seller presses is the thing they meant to change — there is no
-       mapping step.
-
-       Three things this costs, stated:
-
-       · The words are typed at the size the card sets them, which is 14px
-         for the line under the title. A labelled field is a 16px input and
-         easier to type in. The trade is that the field was in a different
-         place from its result.
-
-       · Button label goes, for a featured button. The card's title is the
-         button's label, and two places to type one word is what the
-         reference box above already gave up. The field comes back the moment
-         the button is Simple, because then there is no card to type it on.
-
-       · A part with nothing in it is a grey stub with a placeholder, which is
-         a weaker invitation than an empty labelled field. The placeholders do
-         the work the labels did, so they say what belongs rather than what
-         the part is called.
-
-       Not a skin of the seller's page: the colours and the typeface on the
-       phone behind the dialog are theirs, and copying them here would make
-       the question "is this the page or the editor". The shape is the card's;
-       the surface is the dialog's. */
-    const CARD_PART_HINT = {
-      label: 'Name it',
-      meta: 'Add a line about it',
-      cta: 'Words on the button',
-    };
-
-    function cardEdit(b) {
-      const a = b.advanced;
-      const layout = a.layout || 'beside';
-      const card = document.createElement('div');
-      card.className = 'card-edit';
-      card.id = 'editCard';
-      card.setAttribute('data-layout', layout);
-      card.setAttribute('data-inspect-label', 'The card, with its parts as the controls');
-
-      const top = document.createElement('div');
-      top.className = 'card-edit-top';
-
-      /* No file dialog in a prototype — the one picture this page has stands
-         in for whichever the seller would choose, and pressing again takes
-         it off so the empty state stays reachable. */
-      const picBtn = document.createElement('button');
-      picBtn.type = 'button';
-      picBtn.className = 'card-edit-pic';
-      picBtn.id = 'editAdvImage';
-      picBtn.setAttribute('data-inspect-label', 'Picture, pressed on the card');
-      picBtn.setAttribute('data-no-phrase', '');
-      const paintPic = () => {
-        picBtn.innerHTML =
-          (a.image
-            ? '<img class="card-edit-pic-img" src="' + a.image + '" alt="">'
-            : '<span class="card-edit-pic-empty" aria-hidden="true"></span>') +
-          '<span class="card-edit-pic-badge" aria-hidden="true">' + (a.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
-        picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
-      };
-      paintPic();
-      picBtn.addEventListener('click', () => {
-        a.image = a.image ? '' : SAMPLE_PICTURE;
-        paintPic();
-        refresh();
-        split.sync();
-      });
-      top.appendChild(picBtn);
-
-      const words = document.createElement('div');
-      words.className = 'card-edit-words';
-      words.appendChild(cardPart(b, 'title', 'label'));
-      words.appendChild(cardPart(b, 'meta', 'meta'));
-      top.appendChild(words);
-      card.appendChild(top);
-
-      /* What a visitor would find between the words and the bar. Named, not
-         drawn in full: the real days come from the booking's hours and the
-         real questions from the form, both of which have their own editors,
-         and a card that invited a seller to retype them here would be
-         offering to change something this dialog does not own. */
-      if (a.inline) {
-        const mid = document.createElement('div');
-        mid.className = 'card-edit-inline';
-        mid.setAttribute('data-inspect-label', 'What the visitor finishes on the page');
-        (a.inline === 'booking'
-          ? ['Sat 10', 'Sun 11', 'Tue 13']
-          : (Array.isArray(b.fields) && b.fields.length
-            ? b.fields.slice(0, 3).map((f) => f.label)
-            : ['Name', 'Email', 'Your message'])
-        ).forEach((text) => {
-          const chip = document.createElement('span');
-          chip.className = 'card-edit-chip';
-          chip.setAttribute('data-inspect-phrase', '');
-          chip.textContent = text;
-          mid.appendChild(chip);
-        });
-        card.appendChild(mid);
-      }
 
       /* The immersive shape draws an arrow where the others draw a labelled
-         bar, and a booking taking its times on the page writes its own bar
-         from the slot the visitor pressed. Offering to retype words that
-         will not appear is how a seller ends up believing they wrote
-         something the page never showed. */
-      const noBar = layout === 'behind' || a.inline === 'booking';
-      if (!noBar) {
-        const bar = document.createElement('div');
-        bar.className = 'card-edit-bar';
-        bar.appendChild(cardPart(b, 'cta', 'cta'));
-        card.appendChild(bar);
-      }
-      return card;
-    }
-
-    /* One run of words on the card, typed where it appears. `key` is where
-       the words live: the title is the button's own label, because that is
-       what the page draws at the top of the card and what the row in the
-       list is called — one word, one place. */
-    function cardPart(b, part, key) {
-      const a = b.advanced;
-      const wrap = document.createElement('span');
-      wrap.className = 'card-edit-part card-edit-' + part;
-
-      const text = document.createElement('span');
-      text.className = 'card-edit-text';
-      text.contentEditable = 'plaintext-only';
-      text.spellcheck = false;
-      text.setAttribute('role', 'textbox');
-      text.setAttribute('data-part', part);
-      text.setAttribute('data-placeholder', CARD_PART_HINT[key] || '');
-      text.setAttribute('data-inspect-phrase', '');
-      text.setAttribute('aria-label', CARD_PART_HINT[key] || part);
-      text.textContent = (key === 'label' ? b.label : a[key]) || '';
-
-      text.addEventListener('input', () => {
-        const value = text.textContent;
-        if (key === 'label') {
-          b.label = value;
-          // The row in the list behind the dialog carries the same word.
-          if (activeBlock) paintRow(activeBlock);
-        } else {
-          a[key] = value;
-        }
-        refresh();
-        split.sync();
-      });
-      /* Enter finishes the line rather than starting a second one. None of
-         these parts wraps to a paragraph on the page, so a return key that
-         made one would be writing something the card cannot draw. */
-      text.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); text.blur(); }
-      });
-
-      wrap.appendChild(text);
-      wrap.appendChild(svgNode(PENCIL_SVG, 'card-edit-pencil'));
-      /* The pencil is inside the chip, so pressing it has to do what
-         pressing the words does. Without this it is a picture of a control
-         sitting on one. */
-      wrap.addEventListener('mousedown', (e) => {
-        if (e.target === text) return;
-        e.preventDefault();
-        text.focus();
-        const sel = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        range.collapse(false);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      });
-      return wrap;
+         bar, and a booking taking times on the page writes its own bar from
+         the slot the visitor pressed. Asking for words that will not appear
+         is how a seller ends up believing they wrote something the page
+         never showed. */
+      const noBar = (a.layout || 'beside') === 'behind' || a.inline === 'booking';
+      if (!noBar) addField(['Button text', 'cta', ADV_CTA[b.kind] || ADV_CTA.link]);
     }
 
     /* The switch that fills the card's middle. Only a booking and a form get
@@ -3667,7 +3556,7 @@
        another round and the head that folded it away have all gone with the
        cards. makeCarousel is still here: the add list's ideas run on it. */
 
-    document.getElementById('editClose').addEventListener('click', () => openEdit(false));
+    document.getElementById('editBack').addEventListener('click', () => openEdit(false));
     /* Saving the setup of a suggestion is what finishes it. The same sheet
        saves an ordinary row, where there is nothing to finish. */
     /* Saving the setup of a suggestion is what finishes it. The same sheet
@@ -3874,7 +3763,6 @@
       refresh();
       split.sync();
     });
-    editSheet.addEventListener('click', (e) => { if (e.target === editSheet) openEdit(false); });
 
     /* ── Ideas ──
        Three guesses at what the seller could sell, each naming what it

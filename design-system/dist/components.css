@@ -6362,8 +6362,72 @@ body {
    are both about. There is one copy of the list; the screen moves it between
    the two hosts at the breakpoint, and these rules say which host is in
    play. */
-.app-shell-setup-split[data-view="add"] [data-view-only="list"],
-.app-shell-setup-split[data-view="list"] [data-view-only="add"] { display: none; }
+/* Three views now, so the rule is stated the other way round: a block
+   declaring which view it belongs to is out whenever that is not the view.
+   The pair-wise form only covered two and had to grow a line per view per
+   other view. */
+.app-shell-setup-split:not([data-view="list"]) [data-view-only="list"],
+.app-shell-setup-split:not([data-view="add"]) [data-view-only="add"],
+.app-shell-setup-split:not([data-view="edit"]) [data-view-only="edit"] { display: none; }
+/* And the other direction, for the two controls that belong to every view
+   but one: the switch and Done are the page's, and while a single button is
+   open the bar is that button's. */
+.app-shell-setup-split[data-view="edit"] [data-view-hide="edit"] { display: none; }
+
+/* ── The bar, while a button is being edited (scr-491) ──
+   Back, the row's own icon, the name. It sits where the switch sits, takes
+   the same row, and carries the same height — what changes is which
+   question the bar is asking. */
+.split-head-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.split-head-edit[hidden] { display: none; }
+/* Pulled back by its own optical padding, so the arrow's drawing starts on
+   the line the panel's content starts on rather than a button's width
+   inside it. */
+.split-head-edit .setup-back-btn { margin-left: calc(-1 * var(--jui-layout-gap-xs)); }
+.split-head-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--jui-typography-sub-headline-medium-size);
+  font-weight: var(--jui-typography-sub-headline-medium-weight);
+  line-height: var(--jui-typography-sub-headline-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
+}
+/* The far end of the same row: the two tools, or the one commit, never
+   both — see showEditor. */
+.split-head-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+  flex: 0 0 auto;
+}
+.split-head-tools[hidden] { display: none; }
+/* The row is 32 high on a desktop and the icon buttons are 48. They are the
+   row's own controls here rather than a dialog footer's, so they take the
+   row's height — and the ground they draw on hover with it. */
+.split-head-tools .icon-btn {
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
+}
+.split-head-tools .icon-btn svg { width: 20px; height: 20px; }
+@media (min-width: 768px) {
+  .split-head-tools .icon-btn {
+    width: var(--jui-layout-dimension-m);
+    height: var(--jui-layout-dimension-m);
+  }
+  .split-head-tools .icon-btn svg { width: 24px; height: 24px; }
+}
+/* The row's padding is the panel's, and the last control's ground should
+   finish on it rather than a gap inside it. */
+.split-head-tools > :last-child { margin-right: calc(-1 * var(--jui-layout-gap-xs)); }
 
 /* The editor's action row holds one full-width control, not a pair of
    auto-width ones, so it opts out of the row's own button sizing. */
@@ -9273,256 +9337,6 @@ button.sheet-ref:focus-visible {
   outline: 2px solid var(--jui-color-stroke-primary-on-light);
   outline-offset: 4px;
   border-radius: var(--jui-style-radius-8);
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   The card, drawn as the thing you edit (.card-edit)
-
-   scr-491's variation on the featured button's fields. The stack of
-   labelled inputs — Picture, Description, Button text — asks the seller to
-   hold a picture of the card in their head and work out which field moves
-   which part of it. Here the card is the form: press the picture to change
-   it, press the title to retype it, press the line under it, press the
-   words on the bar.
-
-   Not a skin of the real card. The page behind the dialog already shows the
-   seller's own colours; this is the card's shape on the dialog's ground, so
-   that what reads as pressable is the part and not the theme. The parts
-   carry a tinted ground and a pencil for the same reason an input carries a
-   border: nothing else on a card says "type here".
-
-   upstream: none, because @jimdo/ui ships no editable-preview component —
-   this is a prototype of one.
-   ═══════════════════════════════════════════════════════════════ */
-.card-edit {
-  display: flex;
-  flex-direction: column;
-  /* A phone's width, because that is the width the card is read at. The
-     dialog is wider than this on a desktop, and a card stretched across it
-     put a 72px picture at one end of 780px of white and nothing like the
-     thing it is previewing. Below that width it fills, which is every
-     phone. */
-  max-width: 390px;
-  border: 1px solid var(--jui-color-stroke-gray-default);
-  border-radius: var(--jui-style-radius-12);
-  background: var(--jui-color-gray-white);
-  overflow: hidden;
-}
-
-/* Beside — the picture square at the left, the words filling what is left.
-   The three arrangements are the same three the shape picker names, and the
-   picker sits under this, so switching one redraws the other. */
-.card-edit-top {
-  display: flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-s);
-  padding: var(--jui-layout-padding-s);
-}
-.card-edit-words {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--jui-layout-gap-xxs);
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.card-edit-pic {
-  position: relative;
-  flex-shrink: 0;
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.card-edit-pic-img,
-.card-edit-pic-empty {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--jui-style-radius-8);
-  object-fit: cover;
-}
-.card-edit-pic-empty { background: var(--jui-color-blue-10); }
-.card-edit-pic-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--jui-layout-dimension-xs, 24px);
-  height: var(--jui-layout-dimension-xs, 24px);
-  border-radius: 999px;
-  background: var(--jui-color-actions-primary-rest);
-  color: var(--jui-color-gray-white);
-}
-.card-edit-pic-badge svg { width: 14px; height: 14px; }
-.card-edit-pic:focus-visible {
-  outline: 2px solid var(--jui-color-actions-primary-rest);
-  outline-offset: 4px;
-  border-radius: var(--jui-style-radius-8);
-}
-
-/* Above — the picture full width over the words. */
-.card-edit[data-layout='above'] .card-edit-top {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 0;
-}
-.card-edit[data-layout='above'] .card-edit-pic {
-  width: 100%;
-  height: 120px;
-}
-.card-edit[data-layout='above'] .card-edit-pic-img,
-.card-edit[data-layout='above'] .card-edit-pic-empty { border-radius: 0; }
-.card-edit[data-layout='above'] .card-edit-pic-badge { top: 8px; right: 8px; }
-.card-edit[data-layout='above'] .card-edit-words {
-  padding: var(--jui-layout-padding-s);
-}
-
-/* Behind — the words over the picture, and no bar at all, which is what the
-   page draws. The scrim is the page's: dark enough to hold white text on
-   whatever photograph is under it. */
-.card-edit[data-layout='behind'] .card-edit-top {
-  position: relative;
-  display: block;
-  padding: 0;
-  min-height: 160px;
-}
-.card-edit[data-layout='behind'] .card-edit-pic {
-  width: 100%;
-  height: 160px;
-}
-.card-edit[data-layout='behind'] .card-edit-pic-img,
-.card-edit[data-layout='behind'] .card-edit-pic-empty { border-radius: 0; }
-.card-edit[data-layout='behind'] .card-edit-pic-badge { top: 8px; right: 8px; }
-.card-edit[data-layout='behind'] .card-edit-words {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: var(--jui-layout-padding-m) var(--jui-layout-padding-s) var(--jui-layout-padding-s);
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--jui-color-gray-black) 78%, transparent),
-    transparent
-  );
-}
-.card-edit[data-layout='behind'] .card-edit-part {
-  background: color-mix(in srgb, var(--jui-color-gray-black) 45%, transparent);
-}
-.card-edit[data-layout='behind'] .card-edit-part:hover {
-  background: color-mix(in srgb, var(--jui-color-gray-black) 62%, transparent);
-}
-.card-edit[data-layout='behind'] .card-edit-part:focus-within {
-  background: color-mix(in srgb, var(--jui-color-gray-black) 70%, transparent);
-}
-/* The placeholder goes light too. It inherits the subdued grey that reads
-   on the dialog's white and disappears on a photograph. */
-.card-edit[data-layout='behind'] .card-edit-text:empty::before {
-  color: color-mix(in srgb, var(--jui-color-gray-white) 78%, transparent);
-}
-.card-edit[data-layout='behind'] .card-edit-pencil { color: var(--jui-color-gray-white); }
-
-/* The bar at the foot, divided from the words the way the page divides it. */
-.card-edit-bar {
-  display: flex;
-  align-items: center;
-  padding: var(--jui-layout-padding-s);
-  border-top: 1px solid var(--jui-color-stroke-gray-decorative);
-}
-.card-edit-bar[hidden] { display: none; }
-
-/* A part: the words and the pencil, on one ground. The ground is on the
-   pair rather than on the words alone — with it under the text only, the
-   pencil floated in the white beside the chip and read as a second mark
-   rather than as the chip's own handle.
-
-   It hugs its words rather than spanning the card, so an empty line is
-   visibly a short empty line and not a missing row. */
-.card-edit-part {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-xxs);
-  max-width: 100%;
-  min-height: var(--jui-layout-dimension-xs, 24px);
-  padding: 2px var(--jui-layout-gap-xs);
-  border-radius: var(--jui-style-radius-4);
-  background: var(--jui-color-gray-50);
-  cursor: text;
-}
-.card-edit-part:hover { background: var(--jui-color-gray-100); }
-.card-edit-part:focus-within {
-  background: var(--jui-color-gray-white);
-  box-shadow: 0 0 0 2px var(--jui-color-actions-primary-rest);
-}
-.card-edit-text {
-  min-width: 16px;
-  outline: none;
-  overflow-wrap: anywhere;
-}
-/* Empty says what belongs here. A card with three grey grounds and no words
-   is a card the seller cannot read back. */
-.card-edit-text:empty::before {
-  content: attr(data-placeholder);
-  color: var(--jui-color-typography-gray-on-light-subdued);
-}
-.card-edit-pencil {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  color: var(--jui-color-typography-gray-on-light-subdued);
-}
-/* The pencil stays while the part is being typed in. Hiding it left a
-   14px hole inside the chip, which is worse than an invitation that has
-   already been taken. */
-.card-edit-part:focus-within .card-edit-pencil {
-  color: var(--jui-color-actions-primary-rest);
-}
-
-.card-edit-title .card-edit-text {
-  font-size: var(--jui-typography-sub-headline-small-size);
-  font-weight: var(--jui-typography-sub-headline-small-weight);
-  line-height: var(--jui-typography-sub-headline-small-lh);
-  color: var(--jui-color-typography-gray-on-light-default);
-}
-.card-edit-meta .card-edit-text {
-  font-size: var(--jui-typography-body-small-regular-size);
-  font-weight: var(--jui-typography-body-small-regular-weight);
-  line-height: var(--jui-typography-body-small-regular-lh);
-  color: var(--jui-color-typography-gray-on-light-subdued);
-}
-.card-edit-cta .card-edit-text {
-  font-size: var(--jui-typography-body-small-medium-size);
-  font-weight: var(--jui-typography-body-small-medium-weight);
-  line-height: var(--jui-typography-body-small-medium-lh);
-  color: var(--jui-color-typography-gray-on-light-default);
-}
-.card-edit[data-layout='behind'] .card-edit-title .card-edit-text,
-.card-edit[data-layout='behind'] .card-edit-meta .card-edit-text {
-  color: var(--jui-color-gray-white);
-}
-
-/* What the visitor would see between the words and the bar, when the card
-   takes its times or its questions on the page. Not editable — the slots
-   come from the booking and the questions from the form, both of which have
-   their own editors — so it carries no ground and no pencil. */
-.card-edit-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jui-layout-gap-xxs);
-  padding: 0 var(--jui-layout-padding-s) var(--jui-layout-padding-s);
-}
-.card-edit-inline[hidden] { display: none; }
-.card-edit-chip {
-  padding: var(--jui-layout-gap-xxs) var(--jui-layout-gap-xs);
-  border: 1px solid var(--jui-color-stroke-gray-default);
-  border-radius: var(--jui-style-radius-8);
-  font-size: var(--jui-typography-body-small-regular-size);
-  font-weight: var(--jui-typography-body-small-regular-weight);
-  line-height: var(--jui-typography-body-small-regular-lh);
-  color: var(--jui-color-typography-gray-on-light-subdued);
 }
 
 /* Hidden, not gone. The row keeps its place in the list so it can be
