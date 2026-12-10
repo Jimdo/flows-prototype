@@ -738,6 +738,7 @@
    ═══════════════════════════════════════════════════════ */
 
 .ia-shell {
+  --ia-nav-item-h: 40px;
   flex-direction: row;
   background: var(--jui-color-background-gray-light);
 }
@@ -791,9 +792,15 @@ jimdo-companion { display: contents; }
 }
 
 /* One rail, two contents. Which one shows is the same question as which
-   width the rail is at, so it is answered by the same selectors. */
-.ia-rail-full { display: none; flex-direction: column; flex: 1; min-height: 0; }
-.ia-rail-collapsed { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 64px; }
+   width the rail is at, so it is answered by the same selectors.
+
+   width:100%, never 64: box-sizing is border-box everywhere here, so the
+   rail's content box is 63 and a child declared at 64 hangs a pixel over
+   its own border. Every child with a ground — the header, the user footer —
+   then painted out the rail's right edge, which is why the line appeared to
+   stop at the top and start again under the nav. */
+.ia-rail-full { display: none; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+.ia-rail-collapsed { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 
 .ia-shell[data-rail="pinned"] .ia-rail-full,
 .ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
@@ -871,7 +878,10 @@ jimdo-companion { display: contents; }
   align-items: center;
   gap: var(--jui-layout-gap-s);
   width: 100%;
-  height: var(--jui-layout-dimension-m);
+  /* @jimdo/ia's $sidebarMenuItemHeight. 40 is not on the dimension scale —
+     s is 32 and m is 48 — so it is stated here with its source rather than
+     rounded to a token the package does not use. */
+  height: var(--ia-nav-item-h);
   margin: var(--jui-layout-gap-xxs) 0;
   padding: 0 10px;
   border: 2px solid transparent;
@@ -910,7 +920,7 @@ jimdo-companion { display: contents; }
 /* ── Collapsed rail items ── */
 .ia-rail-collapsed .ia-nav-item {
   justify-content: center;
-  width: var(--jui-layout-dimension-m);
+  width: var(--ia-nav-item-h);
   margin: var(--jui-layout-gap-xxs) auto;
   padding: 0;
 }
@@ -1037,7 +1047,8 @@ jimdo-companion { display: contents; }
   height: 100%;
   transition: width 300ms ease-out;
 }
-.ia-shell[data-companion="open"] .ia-companion { width: var(--ia-companion-width, 420px); }
+.ia-shell[data-companion="open"] .ia-companion,
+.ia-shell[data-companion="full"] .ia-companion { width: var(--ia-companion-width, 420px); }
 
 /* Clips the panel. The panel is wider than this box while it opens, which is
    what makes the edge travel instead of the content squashing. */
@@ -1048,7 +1059,20 @@ jimdo-companion { display: contents; }
   left: 0;
   width: 100%;
   overflow: hidden;
+  transition: width 300ms ease-out;
 }
+/* The header's full-width control. Upstream calls it closing the canvas:
+   the wrapper keeps the page's layout — and the page's state — while the
+   panel spreads over it to the window's edge. --ia-nav-w is published by
+   the rail, so the spread stops at the navigation and follows it. */
+.ia-shell[data-companion="full"] .ia-companion-clip {
+  width: calc(100vw - var(--ia-nav-w, 64px));
+  z-index: 3;
+}
+.ia-shell[data-companion="full"] .ia-companion-resize { display: none; }
+[data-ia-companion-shrink] { display: none; }
+.ia-shell[data-companion="full"] [data-ia-companion-full] { display: none; }
+.ia-shell[data-companion="full"] [data-ia-companion-shrink] { display: flex; }
 
 .ia-companion-panel {
   position: relative;
@@ -1190,7 +1214,8 @@ jimdo-companion { display: contents; }
 }
 .ia-companion-fab jimdo-icon svg { width: var(--jui-layout-dimension-xs); height: var(--jui-layout-dimension-xs); }
 .ia-companion-fab:hover { filter: brightness(1.05); }
-.ia-shell[data-companion="open"] .ia-companion-fab { display: none; }
+.ia-shell[data-companion="open"] .ia-companion-fab,
+.ia-shell[data-companion="full"] .ia-companion-fab { display: none; }
 
 /* ── The mobile top bar ──
    Only below 768 does upstream draw a bar at all; the rail becomes a drawer
@@ -1240,7 +1265,8 @@ jimdo-companion { display: contents; }
     transition: transform 300ms ease-out;
     box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
   }
-  .ia-shell[data-companion="open"] .ia-companion { width: 360px; transform: none; }
+  .ia-shell[data-companion="open"] .ia-companion,
+  .ia-shell[data-companion="full"] .ia-companion { width: 360px; transform: none; }
   .ia-companion-clip { position: static; width: auto; height: 100%; }
   .ia-companion-panel { width: 100%; border-right: 0; }
   /* Nothing to resize: the panel is not holding a column open. */
@@ -1272,7 +1298,8 @@ jimdo-companion { display: contents; }
   .ia-rail-header { display: none; }
 
   .ia-companion { width: 100vw; }
-  .ia-shell[data-companion="open"] .ia-companion { width: 100vw; }
+  .ia-shell[data-companion="open"] .ia-companion,
+  .ia-shell[data-companion="full"] .ia-companion { width: 100vw; }
   .ia-companion-fab { right: var(--jui-layout-padding-m); bottom: var(--jui-layout-padding-m); }
 }
 
@@ -1288,9 +1315,13 @@ jimdo-companion { display: contents; }
 .ia-tips {
   display: flex;
   flex-direction: column;
+  align-items: center;
   flex: 1;
   min-height: 0;
 }
+/* The same centred, capped column the chat uses, so the tips do not stretch
+   across the panel at full width. Upstream's BusinessAssistantTips .root. */
+.ia-tips > * { width: 100%; max-width: 720px; }
 
 /* A heading and the control that asks for different ones. */
 .ia-tips-head {
@@ -1315,6 +1346,8 @@ jimdo-companion { display: contents; }
   padding-top: var(--jui-layout-padding-l);
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
 }
 
 /* One card in front, the rest behind it and further away. Upstream stacks
@@ -1396,10 +1429,9 @@ jimdo-companion { display: contents; }
 /* One call to action, and it is the card's width. The first build gave the
    card a Not-now beside it, which made a suggestion look like a decision. */
 .ia-tips-more {
-  align-self: center;
-  width: auto;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--jui-layout-gap-xs);
 }
 .ia-tips-more jimdo-icon { display: flex; }
@@ -1411,12 +1443,12 @@ jimdo-companion { display: contents; }
 .ia-composer {
   flex-shrink: 0;
   margin-top: auto;
+  margin-bottom: var(--jui-layout-gap-xs);
   padding-top: var(--jui-layout-padding-xs);
 }
 .ia-composer-box {
   display: flex;
   flex-direction: column;
-  gap: var(--jui-layout-gap-xs);
   padding: var(--jui-layout-padding-s);
   border: 1px solid var(--jui-color-stroke-gray-default);
   border-radius: var(--jui-style-radius-m);
@@ -1427,7 +1459,9 @@ jimdo-companion { display: contents; }
 .ia-composer-field {
   width: 100%;
   min-height: var(--jui-layout-dimension-xs);
-  padding: 0;
+  /* TextArea's own padding inside the card's 12 — upstream's
+     `> textarea { padding: $jui-layout-padding-xs }`. */
+  padding: var(--jui-layout-padding-xs);
   border: 0;
   background: none;
   resize: none;
@@ -1438,7 +1472,7 @@ jimdo-companion { display: contents; }
 }
 .ia-composer-field::placeholder { color: var(--jui-color-typography-gray-on-light-subdued); }
 .ia-composer-field:focus { outline: none; }
-.ia-composer-row { display: flex; align-items: center; justify-content: flex-end; }
+.ia-composer-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--jui-layout-gap-xxs); }
 /* primitive-override */
 .ia-composer-send {
   display: flex;
@@ -1448,6 +1482,9 @@ jimdo-companion { display: contents; }
   height: var(--jui-layout-dimension-s);
   flex-shrink: 0;
   border: 0;
+  /* ChatInput.module.scss .actions .sendButton — a circle, not the button
+     radius. Changed to 8 on a guess in an earlier pass; the stylesheet says
+     50%, and the Stop button that swaps in for it is the same shape. */
   border-radius: 50%;
   background: var(--jui-color-actions-primary-rest);
   color: var(--jui-color-gray-white);

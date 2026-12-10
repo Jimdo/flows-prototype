@@ -989,10 +989,17 @@ customElements.define('flows-companion-input', FlowsCompanionInput);
 
 /* Order and labels follow the Jimdo dashboard a Flows seller lands in —
    the same list JIMDO_NAV above carries, with the Flows children the
-   product-level rail used to hold as a separate screen. */
+   product-level rail used to hold as a separate screen.
+
+   The icons are Jimdo/ia-backend's sidebarEntries, read rather than
+   guessed: dashboard.ts iconHome, builder.ts Store01Icon for Website (a
+   storefront, not a grid), loops.ts OrthogonalEdgeIcon, storeManagement.ts
+   iconStore, bookings.ts iconCalendar, contacts.ts Task01Icon for Smart
+   Forms and ContactBookIcon for Contacts, statistics.ts iconStatistics,
+   marketing.ts iconMarketing, email.ts iconMail. */
 const IA_RAIL_NAV = [
   { id: 'dashboard',   label: 'Dashboard',  phrase: 'core.main-nav.dashboard',  iconName: 'home-11' },
-  { id: 'website',     label: 'Website',    phrase: 'core.main-nav.website-builder', iconName: 'layout-grid' },
+  { id: 'website',     label: 'Website',    phrase: 'core.main-nav.website-builder', iconName: 'store-01' },
   { id: 'flows',       label: 'Flows',      phrase: 'core.main-nav.flows',      iconName: 'orthogonal-edge',
     children: [
       { id: 'flows-bio',     label: 'Bio Page',          phrase: 'biosite.productName', screen: 'flows/bio-page-home.html' },
@@ -1002,7 +1009,7 @@ const IA_RAIL_NAV = [
     ] },
   { id: 'store',       label: 'Store',       phrase: 'core.main-nav.store',       iconName: 'store-02' },
   { id: 'bookings',    label: 'Bookings',    phrase: 'core.main-nav.bookings',    iconName: 'calendar-02' },
-  { id: 'smart-forms', label: 'Smart Forms', phrase: 'core.main-nav.smart-forms', iconName: 'file-lines', muted: true },
+  { id: 'smart-forms', label: 'Smart Forms', phrase: 'core.main-nav.smart-forms', iconName: 'task-01', muted: true },
   { id: 'statistics',  label: 'Statistics',  phrase: 'core.main-nav.statistics',  iconName: 'analytics-01' },
   { id: 'marketing',   label: 'Marketing',   phrase: 'core.main-nav.marketing',   iconName: 'megaphone-03' },
   { id: 'contacts',    label: 'Contacts',    phrase: 'core.main-nav.contacts',    iconName: 'contact-01' },
@@ -1110,9 +1117,20 @@ class JimdoRail extends HTMLElement {
 
     const shell = this.closest('.ia-shell') || document.querySelector('.ia-shell');
 
+    /* Tells the page how wide the navigation is right now, the way
+       @jimdo/ia publishes it, so the Companion spread over the page can
+       stop at the rail's edge and move with it. */
+    const publishWidth = () => {
+      const rail = this.querySelector('.ia-rail');
+      if (rail && shell) shell.style.setProperty('--ia-nav-w', Math.round(rail.getBoundingClientRect().width) + 'px');
+    };
+    publishWidth();
+    this.querySelector('.ia-rail')?.addEventListener('transitionend', publishWidth);
+
     this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', () => {
       if (!shell) return;
       shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      publishWidth();
     });
 
     /* The collapsed rail's marks pin it rather than floating it away the
@@ -1181,8 +1199,9 @@ class JimdoCompanion extends HTMLElement {
                   data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">Tips</button>
               </div>
               <div class="ia-companion-head-side ia-companion-head-side--end">
-                ${iconBtn('arrow-expand-diagonal-01', 'Companion at full width')}
-                ${iconBtn('arrow-left-double', 'Hide Companion', 'data-ia-companion-close')}
+                ${iconBtn('arrow-expand-diagonal-01', 'Companion at full width', 'data-ia-companion-full')}
+                ${iconBtn('arrow-shrink-01', 'Show the page again', 'data-ia-companion-shrink')}
+                ${iconBtn('cancel-01', 'Close Companion', 'data-ia-companion-close')}
               </div>
             </div>
             <div class="ia-companion-body">${tips}</div>
@@ -1202,6 +1221,11 @@ class JimdoCompanion extends HTMLElement {
     const set = (state) => { if (shell) shell.dataset.companion = state; };
     this.querySelector('[data-ia-companion-close]')?.addEventListener('click', () => set('closed'));
     this.querySelector('[data-ia-companion-open]')?.addEventListener('click', () => set('open'));
+    /* Upstream calls this closing the canvas: the page keeps its layout and
+       its state, and the panel spreads over it to the window's edge. Which
+       of the two arrows shows is which state it is in. */
+    this.querySelector('[data-ia-companion-full]')?.addEventListener('click', () => set('full'));
+    this.querySelector('[data-ia-companion-shrink]')?.addEventListener('click', () => set('open'));
 
     /* The two tabs. Chat is a stub here — the real one is a remote module —
        so the switch says what the panel would hold rather than pretending. */

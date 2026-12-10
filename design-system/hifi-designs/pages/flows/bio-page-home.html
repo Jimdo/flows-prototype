@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8236fb1">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8236fb1">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8236fb1">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f75b0b2">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f75b0b2">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=f75b0b2">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8236fb1">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8236fb1"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f75b0b2">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=f75b0b2"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -72,45 +72,6 @@
     }
   }
 
-  /* The address, drawn as the address bar it is. Same fill, radius and
-     type the dashboard's own link container used — this is that component
-     moved, not a new one. */
-  .bp-address {
-    display: flex;
-    align-items: center;
-    gap: var(--jui-layout-gap-xs);
-    flex: 0 1 380px;
-    min-width: 0;
-    height: var(--jui-layout-dimension-s);
-    padding: 0 var(--jui-layout-padding-xxs) 0 var(--jui-layout-padding-s);
-    border-radius: var(--jui-style-radius-s);
-    background: var(--jui-color-background-gray-canvas);
-  }
-  .bp-address > jimdo-icon svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    color: var(--jui-color-typography-gray-on-light-subdued);
-  }
-  .bp-address-text {
-    flex: 1 1 auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    text-align: left;
-    cursor: pointer;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--jui-typography-body-small-medium-size);
-    font-weight: var(--jui-typography-body-small-medium-weight);
-    letter-spacing: var(--jui-typography-link-small-ls);
-    color: var(--jui-color-typography-gray-on-light-default);
-  }
-  /* Says it worked, in the place the thing it copied is. A toast for a copy
-     is a second surface for a fact that fits in the control. */
-  .bp-address[data-copied="true"] .bp-address-text { color: var(--jui-color-typography-positive-on-light); }
 
   /* Content-width, because the bar is a row and not a column. */
   /* primitive-override */
@@ -162,48 +123,310 @@
     color: var(--jui-color-typography-gray-on-light-subdued);
   }
 
-  /* ─── What each button has done ───
-     The number sits on the row it belongs to, at the end of it. A seller
-     looking at this list to change something is the same seller asking
-     which one people press; splitting those into two screens means
-     learning the answer somewhere you cannot act on it.
-
-     The first attempt wrote "18 clicks" on every row, which repeated the
-     unit eight times down a column nobody was reading for it, and made the
-     contact chips so wide they stopped wrapping and became a list. The unit
-     is said once, in the card above. What is left is the figure, in the
-     subdued ink, on a tabular column so the numbers line up with each other
-     rather than with the labels. A mark beside it was tried and dropped: at
-     14px a tap glyph is a smudge, and eight of them down a list is texture
-     where the point was to take texture away. */
-  .edit-row-stat {
+  /* ─── The two states of the list ───
+     The head carries the name of the state and the way to the other one.
+     Each state's half is hidden by an attribute on the shell, so nothing
+     is rebuilt and the scroll position of the column survives the switch. */
+  .edit-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-s);
+  }
+  .edit-page-head .edit-page-title { margin: 0; }
+  /* primitive-override */
+  .edit-stats-toggle {
+    width: auto;
+    height: var(--jui-layout-dimension-s);
     display: inline-flex;
     align-items: center;
-    gap: var(--jui-layout-gap-xxs);
+    gap: var(--jui-layout-gap-xs);
+    padding: 0 var(--jui-layout-padding-s);
+    font-size: var(--jui-typography-body-small-medium-size);
+  }
+  .edit-stats-toggle jimdo-icon { display: flex; }
+  .edit-stats-toggle jimdo-icon svg { width: 16px; height: 16px; }
+
+  #shell[data-stats="off"] [data-stats-only="on"],
+  #shell[data-stats="on"]  [data-stats-only="off"] { display: none !important; }
+  /* The whole editing half steps aside, not just the rows: the add button,
+     the rules and the footer fold belong to editing too. */
+  #shell[data-stats="on"] .edit-section,
+  #shell[data-stats="on"] .edit-add-wide,
+  #shell[data-stats="on"] .edit-divider,
+  #shell[data-stats="on"] .list-empty { display: none !important; }
+
+  /* ─── The page's own pair ───
+     Figures, not a sentence. In the edit list it was three ragged lines of
+     caption above the heading; in its own view it is the first thing and
+     has room to be read as a result. */
+  .bp-analytics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jui-layout-gap-l);
+  }
+  .bp-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jui-layout-gap-m);
+    padding: var(--jui-layout-padding-m);
+    border: 1px solid var(--jui-color-stroke-gray-default);
+    border-radius: var(--jui-style-radius-12);
+    background: var(--jui-color-background-gray-light);
+  }
+  .bp-stats-row { display: flex; gap: var(--jui-layout-gap-xl); }
+  .bp-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bp-stat-value {
+    font-size: var(--jui-typography-sub-headline-small-size);
+    font-weight: var(--jui-typography-sub-headline-small-weight);
+    line-height: var(--jui-typography-sub-headline-small-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+    font-variant-numeric: tabular-nums;
+  }
+  .bp-stat-label {
+    font-size: var(--jui-typography-body-small-regular-size);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+  .bp-stats-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-xs);
+  }
+  .bp-stats-note {
+    font-size: var(--jui-typography-body-small-regular-size);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+
+  /* ─── One bar per link ───
+     No box around each one. A list of bordered cards is what the editing
+     state is; the numbers are a reading, and a reading wants a ruler, not
+     a row of containers. The label and the figure share the line and the
+     bar sits under them at the width of its share. */
+  .bp-bars { display: flex; flex-direction: column; gap: var(--jui-layout-gap-m); margin: 0; padding: 0; list-style: none; }
+  .bp-bar { display: flex; flex-direction: column; gap: var(--jui-layout-gap-xs); }
+  .bp-bar-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--jui-layout-gap-s);
+  }
+  .bp-bar-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    line-height: var(--jui-typography-body-small-medium-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .bp-bar-value {
     flex-shrink: 0;
-    padding-left: var(--jui-layout-padding-xs);
     font-size: var(--jui-typography-body-small-regular-size);
     line-height: var(--jui-typography-body-small-regular-lh);
     font-variant-numeric: tabular-nums;
     color: var(--jui-color-typography-gray-on-light-subdued);
   }
-  /* A row nobody has pressed says nothing rather than "0". A column of
-     zeros on a page that went up yesterday is a report that the page has
-     failed, which is not what it means. */
-  .edit-row-stat[hidden] { display: none; }
+  .bp-bar-track {
+    display: block;
+    height: var(--jui-layout-padding-xs);
+    /* Half the track's own height, so it is a capsule without an off-scale
+       number standing in for one. */
+    border-radius: var(--jui-style-radius-4);
+    background: var(--jui-color-background-gray-dark);
+    overflow: hidden;
+  }
+  .bp-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--jui-color-decorative-primary);
+  }
+  /* The one with no clicks still gets its line: a link nobody presses is
+     the finding, and a row that disappears when it hits zero hides it. */
+  .bp-bar--empty .bp-bar-fill { background: var(--jui-color-gray-200); }
 
-  /* ─── Below the dock ───
-     @jimdo/ia docks the Companion from 1400 and floats it as a card under
-     that. This screen docks it from 1200 instead, and says why in the
-     annotations: the dock is the subject of the screen, and 1200 is the
-     only desktop width the workbench and the funnel simulator capture. The
-     floating card and the bottom sheet below 1200 are upstream's. */
-  /* The "Preview" tag goes. It earned its place on a setup step, where the
-     phone was a thing being built and the column beside it was the question
-     — without the label the page was a picture with no name. Here the bar
-     above says the page's address, the phone under it is that page, and the
-     tag sits on top of a narrower stage than the step gives it, landing on
-     the artifact rather than beside it. */
+  /* ─── Share, and the address behind it ───
+     The address was in the bar and crowded it. It is not gone from the
+     screen, it is one press further in: Share opens, and the first thing the
+     menu holds is the thing you are about to hand over. The domain offer is
+     in the same menu for the same reason — the moment a seller is looking at
+     "jimdosite.com" is the only moment that offer is about anything. */
+  .bp-share { position: relative; }
+  /* primitive-override */
+  .bp-share-btn {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-xxs);
+    padding: 0 var(--jui-layout-padding-s) 0 var(--jui-layout-padding-m);
+  }
+  .bp-share-btn jimdo-icon { display: flex; }
+  .bp-share-btn jimdo-icon svg { width: 16px; height: 16px; transition: transform 150ms ease-out; }
+  .bp-share[data-open="true"] .bp-share-btn jimdo-icon svg { transform: rotate(180deg); }
+
+  .bp-share-menu {
+    position: absolute;
+    top: calc(100% + var(--jui-layout-gap-xs));
+    right: 0;
+    z-index: 30;
+    display: none;
+    flex-direction: column;
+    width: 320px;
+    padding: var(--jui-layout-padding-xxs);
+    border: 1px solid var(--jui-color-stroke-gray-default);
+    border-radius: var(--jui-style-radius-12);
+    background: var(--jui-color-background-gray-light);
+    box-shadow: var(--jui-effects-on-light-shadow-lvl-2);
+  }
+  .bp-share[data-open="true"] .bp-share-menu { display: flex; }
+
+  /* The address as a thing to take rather than a thing to read: the whole
+     row is the copy target, and it reports where it is for two seconds
+     instead of in a toast somewhere else. */
+  .bp-share-url {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-xs);
+    width: 100%;
+    padding: var(--jui-layout-padding-s);
+    border: 0;
+    border-radius: var(--jui-style-radius-s);
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .bp-share-url:hover { background: var(--jui-color-background-gray-canvas); }
+  .bp-share-url jimdo-icon { display: flex; flex-shrink: 0; }
+  .bp-share-url > jimdo-icon svg { width: 16px; height: 16px; color: var(--jui-color-typography-gray-on-light-subdued); }
+  .bp-share-url-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    color: var(--jui-color-typography-gray-on-light-default);
+  }
+  .bp-share[data-copied="true"] .bp-share-url-text { color: var(--jui-color-typography-positive-on-light); }
+  .bp-share-url-copy { flex-shrink: 0; }
+  .bp-share-url-copy jimdo-icon svg { width: 16px; height: 16px; color: var(--jui-color-typography-gray-on-light-subdued); }
+
+  .bp-share-sep {
+    height: 1px;
+    margin: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
+    border: 0;
+    background: var(--jui-color-stroke-gray-decorative);
+  }
+
+  .bp-share-item {
+    display: flex;
+    align-items: center;
+    gap: var(--jui-layout-gap-s);
+    width: 100%;
+    padding: var(--jui-layout-padding-s);
+    border: 0;
+    border-radius: var(--jui-style-radius-s);
+    background: none;
+    font-family: inherit;
+    font-size: var(--jui-typography-body-small-medium-size);
+    font-weight: var(--jui-typography-body-small-medium-weight);
+    line-height: var(--jui-typography-body-small-medium-lh);
+    color: var(--jui-color-typography-gray-on-light-default);
+    text-align: left;
+    cursor: pointer;
+  }
+  .bp-share-item:hover { background: var(--jui-color-background-gray-canvas); }
+  .bp-share-item jimdo-icon { display: flex; flex-shrink: 0; }
+  .bp-share-item jimdo-icon svg { width: 16px; height: 16px; }
+  /* The one paid thing in the menu wears the upgrade family and a crown,
+     the same as every other trigger in the product. */
+  .bp-share-item--upgrade { color: var(--jui-color-typography-upgrade-on-light); }
+  .bp-share-item--upgrade > jimdo-icon svg { color: var(--jui-color-decorative-upgrade); }
+  .bp-share-item-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bp-share-item-sub {
+    font-size: var(--jui-typography-body-small-regular-size);
+    font-weight: var(--jui-typography-body-small-regular-weight);
+    line-height: var(--jui-typography-body-small-regular-lh);
+    color: var(--jui-color-typography-gray-on-light-subdued);
+  }
+
+  /* ─── The page on the right, the controls on the left ───
+     `order`, not row-reverse, so the row still reads left to right and
+     overflow and scrollbars keep meaning what they say — the same technique
+     the frame's own mirrored variant uses. Reading order and edit order now
+     agree: you answer on the left and look right at what answering did.
+
+     And the edit column is a FIXED width while the preview absorbs
+     everything. That is what stops the Companion's animation shifting the
+     whole screen: opening it used to take 300ms off both halves of a 50/50
+     split, so every row re-wrapped and the phone jumped inside its box for
+     the length of the transition. Now only the preview column changes, and
+     the phone is a fixed size centred in it, so it travels rather than
+     resizes. The list does not move at all. */
+  @media (min-width: 768px) {
+    .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
+      order: 1;
+      flex: 0 1 380px;
+      min-width: 300px;
+      /* The frame reserves 56 at the top of this column for a bar standing
+         over it. The bar is in the flow here — see the header override
+         above — so the clearance would be counted twice and the list would
+         start 56px below the one thing it reads from. */
+      padding-top: 0;
+    }
+    /* flex-basis 0, so the column beside it gets the 400 it asked for
+       rather than the two negotiating over the preview's content width. */
+    .ia-main .setup-split-preview {
+      order: 2;
+      flex: 1 1 0;
+      min-width: 0;
+      /* Even room on all four sides, and the page centred in what is left
+         both ways. With the tray gone there is nothing drawing the page's
+         edge, so the white around it is the only thing saying where it
+         stops — uneven, it reads as a page that has drifted rather than one
+         that has been placed. */
+      padding: var(--layout-spacing-lg);
+    }
+    .ia-main .setup-preview-panel {
+      justify-content: center;
+      align-items: center;
+    }
+    /* 16 above the list, 24 at the sides — the column's outer edge is the
+       left one now, and its text starts under the switch in the bar. */
+    .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-fields {
+      padding: var(--jui-layout-padding-m) var(--layout-spacing-lg) var(--layout-spacing-lg);
+    }
+
+    /* The page is drawn at a size the narrowest column it ever gets can
+       hold, so opening the Companion never rescales it — it only moves.
+       At 1400 and up there is room for the frame's own 0.7778 whether the
+       panel is open or not, so it takes it back. */
+    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
+  }
+
+  @media (min-width: 1400px) {
+    .ia-main .app-shell-setup-split { --bp-scale: 0.7778; }
+  }
+
+  /* ─── No tray under the page ───
+     The grey panel was the ground a setup step stood its artifact on, one
+     of two halves of a question. Here the page is the thing itself and the
+     screen is already a column of bordered boxes; a filled tray behind it
+     added a fourth container and made the phone look like an illustration
+     of a page rather than the page. */
+  .ia-main .setup-preview-panel {
+    background: none;
+    border-radius: 0;
+    padding: 0;
+    overflow: visible;
+  }
   .ia-main .setup-preview-tag { display: none; }
 
   /* ─── Three columns on a 1200 screen ───
@@ -220,18 +443,7 @@
     }
   }
 
-  @media (max-width: 1199px) {
-    .bp-address { flex: 0 1 260px; }
-  }
 
-  /* On a phone the bar holds the switch and Share and nothing else. The
-     address is 28 characters against a 360px row that already carries two
-     controls, and it had been truncated to four of them — a URL you cannot
-     read is not an address, it is an ornament. Share is where a phone goes
-     to get the link anyway. */
-  @media (max-width: 767px) {
-    .bp-address { display: none; }
-  }
 </style>
 </head>
 <body class="app-shell ia-shell" data-rail="collapsed" data-companion="open">
@@ -271,7 +483,7 @@
     <div class="ia-tips" data-companion-view="tips">
       <div class="ia-tips-head">
         <p class="ia-tips-title" data-inspect-phrase="companion.tips.title">Tips</p>
-        <button type="button" class="icon-btn-sm subtle" aria-label="Other tips" data-no-phrase>
+        <button type="button" class="icon-btn subtle" aria-label="Other tips" data-no-phrase>
           <jimdo-icon name="exchange-01"></jimdo-icon>
         </button>
       </div>
@@ -328,7 +540,7 @@
 
   <main class="ia-main">
 
-  <div class="app-shell app-shell-setup-split" id="shell" data-drawer="default" data-view="list" data-mode="editor" data-layout="step">
+  <div class="app-shell app-shell-setup-split" id="shell" data-drawer="default" data-view="list" data-mode="editor" data-layout="step" data-stats="off">
 
     <!-- Figma 17631:1736 .stepTopBar, with one slot answered differently.
          The frame put Done at the right because the editor was a place you
@@ -363,25 +575,56 @@
            chrome — next to Done, above everything. It belongs to the list it
            adds to, so it is at the foot of that list now. -->
 
-      <!-- The address. A press copies it; the label says so for the two
-           seconds after, in the control rather than in a toast, because the
-           fact fits where the thing is. Opening the live page is the arrow
-           at the end — a different job from copying, so a different target. -->
-      <div class="bp-address" id="pageAddress"
-        data-inspect-label="Address — @jimdo/ia LinkContainer, moved off the dashboard card"
-        data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-gray-canvas","css":"--jui-color-background-gray-canvas","value":"#f8f8f8"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"},{"prop":"border-radius","figma":"$jui-style-radius-s","css":"--jui-style-radius-s","value":"8px"}]'>
-        <jimdo-icon name="link-square-02"></jimdo-icon>
-        <button type="button" class="bp-address-text" id="pageAddressCopy" data-no-phrase
-          aria-label="Copy the address of your page">claranstone.jimdosite.com/bio</button>
-        <a class="icon-btn-sm subtle" href="#" target="_blank" rel="noopener"
-          aria-label="Open your page in a new tab" data-no-phrase><jimdo-icon name="open-external"></jimdo-icon></a>
-      </div>
+      <!-- Share carries the address now. The bar has room for a mode switch
+           and a commit; a 28-character URL between them was the one thing on
+           it nobody was going to press. What a seller wants the address FOR
+           is handing it to someone, so it lives one press inside the control
+           that hands it over — and the domain offer lives there too, because
+           the moment they are looking at "jimdosite.com" is the only moment
+           that offer is about anything. -->
+      <div class="bp-share" id="shareMenu" data-open="false">
+        <button type="button" class="btn btn-primary btn-sm bp-share-btn" id="shareToggle"
+          aria-haspopup="menu" aria-expanded="false"
+          data-inspect-label="Primary Button — Share, Size=Small"
+          data-inspect-tokens='[{"prop":"background","figma":"$jui-color-actions-primary-rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"}]'
+          data-inspect-phrase="linkContainer.shareCta">Share<jimdo-icon name="chevron-down"></jimdo-icon></button>
 
-      <button type="button" class="btn btn-primary btn-sm" data-share
-        data-inspect-label="Primary Button — Share, Size=Small"
-        data-inspect-tokens='[{"prop":"background","figma":"$jui-color-actions-primary-rest","css":"--jui-color-actions-primary-rest","value":"#004ced"},{"prop":"height","figma":"$jui-layout-dimension-s","css":"--jui-layout-dimension-s","value":"32px"},{"prop":"border-radius","figma":"button/radius","css":"--jui-component-button-radius","value":"8px"}]'
-        data-inspect-phrase="linkContainer.shareCta"
-        data-nav-to="flows/onboarding-share.html?from=dashboard" data-nav-screen-id="scr-030">Share</button>
+        <div class="bp-share-menu" role="menu" aria-labelledby="shareToggle">
+          <button type="button" class="bp-share-url" id="shareCopy" role="menuitem" data-no-phrase
+            aria-label="Copy the address of your page">
+            <jimdo-icon name="link-square-02"></jimdo-icon>
+            <span class="bp-share-url-text">claranstone.jimdosite.com/bio</span>
+            <span class="bp-share-url-copy" aria-hidden="true"><jimdo-icon name="copy"></jimdo-icon></span>
+          </button>
+
+          <button type="button" class="bp-share-item" role="menuitem" data-share
+            data-inspect-phrase="linkContainer.shareCta"
+            data-nav-to="flows/onboarding-share.html?from=dashboard" data-nav-screen-id="scr-030">
+            <jimdo-icon name="share-05"></jimdo-icon>More ways to share
+          </button>
+
+          <button type="button" class="bp-share-item" role="menuitem" data-no-phrase
+            aria-label="Open your page in a new tab">
+            <jimdo-icon name="open-external"></jimdo-icon>Open the page
+          </button>
+
+          <hr class="bp-share-sep">
+
+          <!-- Upgrade trigger. Not a price list and not a feature list: the
+               address the menu is showing, against the one they could have
+               instead. This is the only moment "jimdosite.com" is a thing
+               the seller is actually looking at. -->
+          <button type="button" class="bp-share-item bp-share-item--upgrade" role="menuitem"
+            data-inspect-label="Domain upgrade trigger"
+            data-nav-to="flows/paywall-domain.html?from=home">
+            <jimdo-icon name="crown"></jimdo-icon>
+            <span class="bp-share-item-copy">
+              <span data-inspect-phrase="domainUpgrade.cta">Get your own web address</span>
+              <span class="bp-share-item-sub" data-no-phrase>claraandstone.de is free with Start</span>
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="setup-split-main">
@@ -392,7 +635,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8236fb1"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f75b0b2"></iframe>
             </div>
           </div>
         </div>
@@ -453,48 +696,68 @@
                the page — and the space between them is enough to say where one
                ends. The suggestions keep their own label: they are not on the
                page yet, which is the whole difference. -->
-          <!-- ── What the page has done ──
-               The two counts the dashboard card carried, drawn as numbers
-               rather than as a sentence. The first attempt set them in
-               body-small with the unit beside each one and a purple link
-               under them, which read as a caption apologising for itself —
-               three ragged lines of three weights above the list's own
-               heading.
 
-               A card, because everything else in this column is one, and
-               two cells, because there are two numbers. The note and the
-               paid offer share the foot: when the number was counted belongs
-               with the number, and the offer is the quietest thing in the box
-               rather than the loudest. -->
-          <div class="bp-stats" data-view-only="list"
-            data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
-            data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-small-size","value":"20/500"}]'>
-            <div class="bp-stats-row">
-              <div class="bp-stat">
-                <span class="bp-stat-value" data-no-phrase>128</span>
-                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.views">Views</span>
-              </div>
-              <div class="bp-stat">
-                <span class="bp-stat-value" data-no-phrase>41</span>
-                <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.clicks">Clicks</span>
-              </div>
-            </div>
-            <div class="bp-stats-foot">
-              <!-- Views are recomputed once a day (STAT-001). A page shared an
-                   hour ago reads zero and reads as broken at the one moment
-                   the seller is most motivated; saying when it was counted
-                   costs a line and answers it. -->
-              <span class="bp-stats-note" data-inspect-phrase="">Counted up to this morning</span>
-              <!-- AdvancedAnalyticsTrigger: a crown and a word in the upgrade
-                   colour, no box around it. Unchanged from the dashboard. -->
-              <button type="button" class="upgrade-link"
-                data-inspect-label="Advanced analytics trigger"
-                data-inspect-phrase="advancedAnalytics.trigger"><jimdo-icon name="crown"></jimdo-icon><span>Unlock advanced analytics</span></button>
-            </div>
+          <!-- ── Two ways to look at one list ──
+               The counts were on the rows. They did not work: a figure at
+               the end of every row is a second thing to read on a line whose
+               job is to be dragged, renamed or opened, and the one list was
+               doing two jobs badly. So the list has a state. Editing is the
+               one it rests in and it carries nothing but the page; the
+               numbers are a press away and have the column to themselves.
+
+               One control, not a second segmented switch: the bar above
+               already carries one, and two trays of tabs on a screen is a
+               screen that has stopped saying which choice is the big one. -->
+          <div class="edit-page-head" data-view-only="list">
+            <p class="edit-section-title edit-page-title" data-stats-only="off"
+              data-inspect-phrase="">On your page</p>
+            <p class="edit-section-title edit-page-title" data-stats-only="on"
+              data-inspect-phrase="">Clicks per link</p>
+            <button type="button" class="btn btn-subtle edit-stats-toggle" data-stats-toggle data-stats-only="off"
+              data-inspect-label="Toggle — the list's numbers"
+              data-inspect-phrase=""><jimdo-icon name="analytics-01"></jimdo-icon>Numbers</button>
+            <button type="button" class="btn btn-subtle edit-stats-toggle" data-stats-toggle data-stats-only="on"
+              data-inspect-phrase=""><jimdo-icon name="pencil-edit-01"></jimdo-icon>Edit</button>
           </div>
 
-          <p class="edit-section-title edit-page-title" data-view-only="list"
-            data-inspect-phrase="">On your page</p>
+          <!-- ── The numbers ──
+               The page's own pair first, because "did anyone come" comes
+               before "and which thing did they press", then one bar per
+               link in the order the list has them so the two views are the
+               same list seen twice rather than two different lists.
+
+               The bars are shares of the busiest link, not of the total: a
+               seller reads this to find the quiet one, and against a total
+               that includes every other link nothing looks like anything. -->
+          <div class="bp-analytics" data-stats-only="on">
+            <div class="bp-stats"
+              data-inspect-label="Page counts — BioPageStats, moved off the dashboard card"
+              data-inspect-tokens='[{"prop":"border-radius","css":"--jui-style-radius-12","value":"12px"},{"prop":"padding","css":"--jui-layout-padding-m","value":"16px"},{"prop":"value","css":"--jui-typography-sub-headline-small-size","value":"20/500"}]'>
+              <div class="bp-stats-row">
+                <div class="bp-stat">
+                  <span class="bp-stat-value" data-no-phrase>128</span>
+                  <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.views">Views</span>
+                </div>
+                <div class="bp-stat">
+                  <span class="bp-stat-value" data-no-phrase>41</span>
+                  <span class="bp-stat-label" data-inspect-phrase="bioPagePreviewCard.clicks">Clicks</span>
+                </div>
+              </div>
+              <div class="bp-stats-foot">
+                <!-- Views are recomputed once a day (STAT-001). A page shared
+                     an hour ago reads zero and reads as broken at the one
+                     moment the seller is most motivated; saying when it was
+                     counted costs a line and answers it. -->
+                <span class="bp-stats-note" data-inspect-phrase="">Counted up to this morning</span>
+                <button type="button" class="upgrade-link"
+                  data-inspect-label="Advanced analytics trigger"
+                  data-inspect-phrase="advancedAnalytics.trigger"><jimdo-icon name="crown"></jimdo-icon><span>Unlock advanced analytics</span></button>
+              </div>
+            </div>
+
+            <ul class="bp-bars" id="statsBars"></ul>
+
+          </div>
 
           <!-- Above the list, not under it, and outside every group in it.
                Outside, because the thing it adds could be any of them — a
@@ -537,7 +800,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: WhatsApp" data-no-phrase>
                     <span class="edit-row-label">WhatsApp</span>
-                    <span class="edit-row-stat" aria-label="18 clicks" data-inspect-phrase="bioPageStats.rowClicks">18</span>
                   </button>
                 </div>
               </li>
@@ -549,7 +811,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Email me" data-no-phrase>
                     <span class="edit-row-label">Email me</span>
-                    <span class="edit-row-stat" aria-label="6 clicks" data-inspect-phrase="bioPageStats.rowClicks">6</span>
                   </button>
                 </div>
               </li>
@@ -561,7 +822,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Call" data-no-phrase>
                     <span class="edit-row-label">Call</span>
-                    <span class="edit-row-stat" aria-label="11 clicks" data-inspect-phrase="bioPageStats.rowClicks">11</span>
                   </button>
                 </div>
               </li>
@@ -573,7 +833,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Directions" data-no-phrase>
                     <span class="edit-row-label">Directions</span>
-                    <span class="edit-row-stat" aria-label="3 clicks" data-inspect-phrase="bioPageStats.rowClicks">3</span>
                   </button>
                 </div>
               </li>
@@ -598,7 +857,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: My website" data-no-phrase>
                     <span class="edit-row-label">My website</span>
-                    <span class="edit-row-stat" aria-label="9 clicks" data-inspect-phrase="bioPageStats.rowClicks">9</span>
                   </button>
                 </div>
               </li>
@@ -610,7 +868,6 @@
                   </span>
                   <button type="button" class="edit-row-open" data-row-open aria-haspopup="dialog" aria-label="Edit: Elbe Einkaufszentrum" data-no-phrase>
                     <span class="edit-row-label">Elbe Einkaufszentrum</span>
-                    <span class="edit-row-stat" aria-label="2 clicks" data-inspect-phrase="bioPageStats.rowClicks">2</span>
                   </button>
                 </div>
               </li>
@@ -1240,8 +1497,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8236fb1"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8236fb1"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f75b0b2"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f75b0b2"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -4920,6 +5177,58 @@
     (function () {
       var shell = document.querySelector('.ia-shell');
 
+      /* ── The list's two states ──
+         Every row the page has, with what it has done, drawn as a share of
+         the busiest one. The numbers are written here rather than generated
+         because they are the thing under discussion and a random figure is
+         not an argument. They are also fiction: nothing on a bio page is
+         counted per button yet (STAT-002).
+
+         Built from the rows the page actually has, so a link the seller
+         deletes leaves this list too and the two states never disagree. */
+      var CLICKS = {
+        whatsapp: 18, email: 6, call: 11, directions: 3,
+        mainlink: 9, map: 2, instagram: 7, tiktok: 1,
+        'Free intro call': 23, 'Private class enquiry': 23,
+      };
+
+      var shellEl = document.getElementById('shell');
+      var bars = document.getElementById('statsBars');
+
+      function renderBars() {
+        if (!bars) return;
+        var rows = [];
+        /* The footer rows are Jimdo's, not the seller's — a banner and a
+           legal page are not links anybody is choosing between. */
+        shellEl.querySelectorAll(
+          '.edit-row:not([hidden]):not(.edit-row--footer), .edit-chip:not([hidden])'
+        ).forEach(function (row) {
+          var label = row.querySelector('.edit-row-label');
+          if (!label) return;
+          var name = label.textContent.trim();
+          var key = row.dataset.editor || row.dataset.social || name;
+          rows.push({ label: name, clicks: CLICKS[key] != null ? CLICKS[key] : CLICKS[name] || 0 });
+        });
+        var top = rows.reduce(function (m, r) { return Math.max(m, r.clicks); }, 0) || 1;
+        bars.innerHTML = rows.map(function (r) {
+          var share = Math.round((r.clicks / top) * 100);
+          return '<li class="bp-bar' + (r.clicks ? '' : ' bp-bar--empty') + '">'
+            + '<span class="bp-bar-line"><span class="bp-bar-label">' + r.label + '</span>'
+            + '<span class="bp-bar-value">' + r.clicks + '</span></span>'
+            + '<span class="bp-bar-track"><span class="bp-bar-fill" style="width:'
+            + Math.max(share, r.clicks ? 4 : 2) + '%"></span></span></li>';
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-stats-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var on = shellEl.dataset.stats === 'on';
+          shellEl.dataset.stats = on ? 'off' : 'on';
+          if (!on) renderBars();
+        });
+      });
+
+
       /* The panel rests open, because the whole argument of this screen is
          that the advice is beside the page rather than under it — and on a
          wide screen it costs the editor nothing. Under 1200 it lays over the
@@ -4939,6 +5248,21 @@
       if (q.get('rail') === 'pinned' || q.get('rail') === 'collapsed') {
         shell.dataset.rail = q.get('rail');
       }
+      if (q.get('share') === 'open') {
+        window.addEventListener('load', function () {
+          var w = document.getElementById('shareMenu');
+          if (w) w.dataset.open = 'true';
+        });
+      }
+      /* After the editor has built its list: this block is a classic script
+         and runs while the document parses, the editor's is a module and
+         runs after it. Reading the rows now would find none. */
+      if (q.get('stats') === 'on') {
+        window.addEventListener('load', function () {
+          shellEl.dataset.stats = 'on';
+          renderBars();
+        });
+      }
 
       /* Below 768 the rail is a drawer and this is the only way to it. */
       var menu = document.getElementById('railMenu');
@@ -4950,23 +5274,43 @@
         });
       }
 
-      /* Copying the address reports in the control rather than in a toast:
-         the fact is two words long and the thing it is about is right
-         there. Reverts after two seconds so the label goes back to being
-         the address. */
-      var addr = document.getElementById('pageAddress');
-      var copy = document.getElementById('pageAddressCopy');
-      if (addr && copy) {
-        var url = copy.textContent;
-        var revert;
-        copy.addEventListener('click', function () {
-          if (navigator.clipboard) navigator.clipboard.writeText('https://' + url).catch(function () {});
-          addr.setAttribute('data-copied', 'true');
-          copy.textContent = 'Copied';
-          clearTimeout(revert);
-          revert = setTimeout(function () {
-            addr.removeAttribute('data-copied');
-            copy.textContent = url;
+
+      /* ── The share menu ──
+         Closes on a press outside it and on Escape: a menu that only closes
+         by pressing the control that opened it is a menu you have to aim at
+         twice. */
+      var shareWrap = document.getElementById('shareMenu');
+      var shareBtn = document.getElementById('shareToggle');
+      var shareCopy = document.getElementById('shareCopy');
+      if (shareWrap && shareBtn) {
+        var setShare = function (open) {
+          shareWrap.dataset.open = String(open);
+          shareBtn.setAttribute('aria-expanded', String(open));
+        };
+        shareBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          setShare(shareWrap.dataset.open !== 'true');
+        });
+        document.addEventListener('click', function (e) {
+          if (!shareWrap.contains(e.target)) setShare(false);
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') setShare(false);
+        });
+      }
+      if (shareCopy) {
+        var urlEl = shareCopy.querySelector('.bp-share-url-text');
+        var shareUrl = urlEl.textContent;
+        var shareRevert;
+        shareCopy.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (navigator.clipboard) navigator.clipboard.writeText('https://' + shareUrl).catch(function () {});
+          shareWrap.setAttribute('data-copied', 'true');
+          urlEl.textContent = 'Copied';
+          clearTimeout(shareRevert);
+          shareRevert = setTimeout(function () {
+            shareWrap.removeAttribute('data-copied');
+            urlEl.textContent = shareUrl;
           }, 2000);
         });
       }
