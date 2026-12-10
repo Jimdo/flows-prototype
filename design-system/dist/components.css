@@ -8856,12 +8856,23 @@ button.sheet-ref:focus-visible {
   line-height: var(--jui-typography-body-small-regular-lh);
   color: var(--jui-color-typography-gray-on-light-subdued);
 }
+/* ── One rhythm, not two ──
+   The card's fields used to sit 12 apart while the fields above the rule
+   sat 24 apart, and every label sits 8 above the control it names. 12
+   against 8 is a ratio of one and a half: too close to say which way a
+   label belongs, so the group read as an undifferentiated column of bold
+   words and boxes with no grouping in it at all. 24 against 8 is three to
+   one, and the binding is unmistakable.
+
+   So the gap here is the form's gap. What separates these fields from the
+   ones above is the rule, which is a line rather than a number, and the
+   padding either side of it. */
 .sheet-adv-fields {
   display: flex;
   flex-direction: column;
-  gap: var(--jui-layout-gap-s);
-  margin-top: var(--jui-layout-gap-xs);
-  padding-top: var(--jui-layout-gap-s);
+  gap: var(--jui-layout-gap-l);
+  margin-top: var(--jui-layout-gap-zero);
+  padding-top: var(--jui-layout-gap-l);
   border-top: 1px solid var(--jui-color-stroke-gray-decorative);
 }
 .sheet-adv-fields[hidden] { display: none; }
@@ -8974,27 +8985,30 @@ button.sheet-ref:focus-visible {
 }
 
 /* One box for both miniatures, so the two options are the same height
-   whichever drawing is in them. 33 is the Figma's own figure for the
-   taller of the two. */
+   whichever drawing is in them. 40, matching the Image position picker
+   twenty-four pixels further down the same dialog — the two were drawing
+   the same object, a bio-page button, at two different sizes, which is the
+   kind of disagreement that reads as carelessness rather than as meaning
+   anything. */
 .layout-pick-art {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 33px;
+  height: 40px;
 }
 
-/* Simple — the plain bar, at about a fifth of its size. */
+/* Simple — the plain bar. */
 .layout-pick-bar {
   display: flex;
   align-items: center;
   width: 64px;
-  padding: 3px;
+  padding: var(--jui-layout-gap-xxs);
   border-radius: var(--jui-style-radius-4);
   background: var(--jui-color-gray-100);
 }
 .layout-pick-bar::before {
   content: '';
-  width: 22px;
+  width: 28px;
   height: 4px;
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-gray-200);
@@ -9004,13 +9018,19 @@ button.sheet-ref:focus-visible {
    to action. Drawn in blue where the plain one is grey, which is the whole
    of what the two options have to say about each other.
 
-   upstream: none, because it is a 48px drawing of a bio-page button, not a
+   The bar stays here, unlike in the Image position picker where it was
+   dropped. There it was in all three drawings and said nothing about the
+   choice; here it is half of what Featured means — a button with its own
+   call to action, against a bar with none.
+
+   upstream: none, because it is a 64px drawing of a bio-page button, not a
    card. It holds no content, takes no children from a caller and is never
    read; DataDisplay/Card is a surface for real things. */
 .layout-pick-card {
   display: flex;
   flex-direction: column;
-  width: 48px;
+  width: 64px;
+  height: 40px;
   overflow: hidden;
   border-radius: var(--jui-style-radius-4);
   background: var(--jui-color-blue-10);
@@ -9023,18 +9043,24 @@ button.sheet-ref:focus-visible {
 }
 /* No padding at the foot: the picture runs into the bar under it, the way
    it does on the card itself. */
-.layout-pick-card-pic { padding: 2px 2px 0; }
+.layout-pick-card-pic {
+  flex: 1 1 auto;
+  padding: var(--jui-layout-gap-xxs) var(--jui-layout-gap-xxs) 0;
+}
 .layout-pick-card-pic::before {
   content: '';
   flex: 1;
-  height: 20px;
+  align-self: stretch;
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-300);
 }
-.layout-pick-card-cta { padding: 3px; }
+.layout-pick-card-cta {
+  flex: 0 0 auto;
+  padding: var(--jui-layout-gap-xxs);
+}
 .layout-pick-card-cta::before {
   content: '';
-  width: 22px;
+  width: 28px;
   height: 4px;
   border-radius: var(--jui-style-radius-2);
   background: var(--jui-color-blue-100);
@@ -9124,30 +9150,34 @@ button.sheet-ref:focus-visible {
   border-color: var(--jui-color-blue-500);
 }
 
-/* One box for all three, so the cards are the same height whichever drawing
-   is in them — 33, the Layout picker's own figure. */
+/* One box for all three, so the cards are the same height whichever
+   drawing is in them. 40, up from 33, with the frame itself a third wider
+   — the drawings were small enough that two of the three differed by where
+   an 11px block sat, which is not a difference you can see without leaning
+   in. */
 .shape-pick--layout .shape-pick-art {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  height: 33px;
+  height: 40px;
 }
 
-/* The button, at a fifth of its size: a frame holding the picture and the
-   words, with the call-to-action bar under it. */
-/* The Featured art's three tones, in the same order: blue-10 for the frame,
-   blue-50 for the blocks inside it, blue-300 for the picture and blue-100
-   for the words. Built flat at first — frame and call-to-action bar both
-   blue-50 — which made the bar invisible against the thing it sits under.
+/* The button, drawn small: a frame holding the picture and the words.
+   One size for all three, so what changes between the options is the
+   arrangement and nothing else — at three different frame heights the eye
+   reads three different objects instead of one object three ways.
 
-   upstream: none, because this is a 48px drawing of a bio-page button, not a
-   card. It holds no content, takes no children from a caller and is never
-   read; DataDisplay/Card is a surface for real things. */
+   Two tones, down from four: blue-300 is the picture, blue-100 is the
+   words, blue-10 is the frame they sit in. The call-to-action bar and its
+   blue-50 went with it.
+
+   upstream: none, because this is a 64px drawing of a bio-page button, not
+   a card. It holds no content, takes no children from a caller and is
+   never read; DataDisplay/Card is a surface for real things. */
 .shape-pick--layout .sp-card {
   display: flex;
-  width: 48px;
+  width: 64px;
+  height: 40px;
   overflow: hidden;
   border-radius: var(--jui-style-radius-4);
   background: var(--jui-color-blue-10);
@@ -9161,40 +9191,36 @@ button.sheet-ref:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: var(--jui-layout-gap-xxs);
   flex: 1;
   min-width: 0;
 }
 .shape-pick--layout .sp-line {
-  height: 3px;
-  border-radius: 1.5px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--jui-color-blue-100);
 }
 .shape-pick--layout .sp-line--short { width: 60%; }
 
-/* Beside — the picture at the left, the words to its right.
-   upstream: none, because it is a variant of the drawing above. */
+/* Inline — the picture at the left, the words to its right. */
 .shape-pick--layout .sp-card--beside {
   align-items: center;
-  gap: 3px;
-  padding: 3px;
+  gap: var(--jui-layout-gap-xxs);
+  padding: var(--jui-layout-gap-xxs);
 }
-.shape-pick--layout .sp-card--beside .sp-pic { width: 12px; height: 12px; }
+.shape-pick--layout .sp-card--beside .sp-pic { width: 32px; height: 32px; }
 
-/* Above — the picture across the top, the words under it.
-   upstream: none, because it is a variant of the drawing above. */
+/* Stacked — the picture across the top, the words under it. */
 .shape-pick--layout .sp-card--above {
   flex-direction: column;
-  gap: 3px;
-  padding: 3px;
+  gap: var(--jui-layout-gap-xxs);
+  padding: var(--jui-layout-gap-xxs);
 }
-.shape-pick--layout .sp-card--above .sp-pic { width: 100%; height: 11px; }
+.shape-pick--layout .sp-card--above .sp-pic { width: 100%; height: 16px; }
 
-/* Behind — the picture is the card, the words sit on it.
-   upstream: none, because it is a variant of the drawing above. */
+/* Cover — the picture is the whole button and the words sit on it. */
 .shape-pick--layout .sp-card--behind {
   position: relative;
-  height: 28px;
   padding: 0;
 }
 .shape-pick--layout .sp-card--behind .sp-pic {
@@ -9207,28 +9233,9 @@ button.sheet-ref:focus-visible {
 .shape-pick--layout .sp-words--over {
   position: relative;
   align-self: flex-end;
-  padding: 0 3px 3px;
+  padding: 0 var(--jui-layout-gap-xxs) var(--jui-layout-gap-xxs);
 }
 .shape-pick--layout .sp-words--over .sp-line { background: var(--jui-color-gray-white); }
-
-/* The bar that carries the call to action, under the card the way it is on
-   the page. Behind has none: the immersive shape draws an arrow instead of
-   a labelled bar, which is why its editor drops the Button text field. */
-.shape-pick--layout .sp-cta {
-  display: flex;
-  align-items: center;
-  width: 48px;
-  padding: 2px 3px;
-  border-radius: var(--jui-style-radius-2);
-  background: var(--jui-color-blue-50);
-}
-.shape-pick--layout .sp-cta::before {
-  content: '';
-  width: 18px;
-  height: 3px;
-  border-radius: 1.5px;
-  background: var(--jui-color-blue-100);
-}
 
 /* 12 at 500, the Layout picker's own label — one token group's size and
    another's weight, because nothing else on the scale is 12px. */

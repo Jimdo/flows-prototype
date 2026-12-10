@@ -5,12 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>bio-page-links-edit-card</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=c001aa7">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=c001aa7">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=e7f5487">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=e7f5487">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=c001aa7">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=e7f5487">
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -85,7 +85,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=c001aa7"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=e7f5487"></iframe>
             </div>
           </div>
         </div>
@@ -893,8 +893,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=c001aa7"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=c001aa7"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=e7f5487"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=e7f5487"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -2129,15 +2129,21 @@
        Spans rather than SVG, for the same reason the Layout picker uses
        them: the parts are rectangles with radii, and a box model draws
        those without a viewBox to keep in step. */
+    /* One frame, three arrangements of two things: the picture and the
+       words. The call-to-action bar that used to hang under each drawing is
+       gone — it was identical in two of the three and absent from the
+       third, so it was the busiest part of the picture and the part saying
+       least about the choice. What is being chosen is where the picture
+       goes, and now that is all there is to see. */
     const SHAPE_ART = {
       beside: '<span class="sp-card sp-card--beside">'
         + '<span class="sp-pic"></span>'
         + '<span class="sp-words"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
-        + '</span><span class="sp-cta"></span>',
+        + '</span>',
       above: '<span class="sp-card sp-card--above">'
         + '<span class="sp-pic"></span>'
         + '<span class="sp-words"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
-        + '</span><span class="sp-cta"></span>',
+        + '</span>',
       behind: '<span class="sp-card sp-card--behind">'
         + '<span class="sp-pic"></span>'
         + '<span class="sp-words sp-words--over"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
@@ -2174,16 +2180,23 @@
       style.className = 'sheet-field';
       const styleLabel = document.createElement('span');
       styleLabel.className = 'sheet-label';
-      /* Named for the answer it takes, not for the thing it is about: the
-         upload above it is already called Picture, and two fields under one
-         word is a dialog that cannot be read down its left edge. */
-      styleLabel.textContent = 'Where the picture sits';
+      /* "Where the picture sits" was a sentence where every other label in
+         the dialog is a noun, so it broke the column it was read down. The
+         pair is Image and Image position now: same noun, and the second one
+         says which question it is. */
+      styleLabel.textContent = 'Image position';
       const seg = document.createElement('div');
       seg.className = 'shape-pick shape-pick--layout';
       seg.id = 'editAdvLayout';
       seg.setAttribute('role', 'radiogroup');
-      seg.setAttribute('aria-label', 'Where the picture sits');
-      [['beside', 'Beside'], ['above', 'Above'], ['behind', 'Behind']].forEach(([value, text]) => {
+      seg.setAttribute('aria-label', 'Image position');
+      /* Named for the look they make, not for the geometry. Beside / Above
+         / Behind described where a block sat relative to another block,
+         which is a fact about the drawing rather than about the button the
+         seller ends up with. The stored values are unchanged — the page
+         still reads beside / above / behind — because what the artifact
+         draws has not moved. */
+      [['beside', 'Inline'], ['above', 'Stacked'], ['behind', 'Cover']].forEach(([value, text]) => {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'shape-pick-item' + ((a.layout || 'beside') === value ? ' active' : '');
