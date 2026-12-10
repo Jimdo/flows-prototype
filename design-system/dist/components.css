@@ -9547,7 +9547,11 @@ button.sheet-ref:focus-visible {
   justify-content: space-between;
   gap: var(--jui-layout-gap-s);
   flex-shrink: 0;
-  padding: var(--jui-layout-padding-s) var(--jui-layout-padding-m) var(--jui-layout-padding-m);
+  /* Equal on all four sides. It was 12 at the top and 16 everywhere else,
+     which left the row's contents sitting on three different lines — and a
+     row holding an icon button at one end and a filled button at the other
+     needs one inset both of them can be set against. */
+  padding: var(--jui-layout-padding-m);
 }
 /* display:flex outranks the hidden attribute, and a sheet one level down
    swaps what its row carries. */
@@ -9573,71 +9577,18 @@ button.sheet-ref:focus-visible {
    because a trash can next to the button a seller presses to finish is a
    mis-tap waiting to happen.
 
-   The negative margin cancels the row's own padding, so the group's box
-   starts at the sheet's edge and the glyphs land on the padding line that
-   Done's right edge is set against. What has to be aligned here is the
-   drawing, not the button: an icon button is a target with a glyph centred
-   in it, so leaving the button box on the padding line puts the glyph a
-   whole padding further in, and the row reads as a trash can that has
-   slipped to the right of everything above it. */
+   No negative margin and no optical nudge. The buttons sit on the row's
+   padding, the same line Done's edge is set from at the other end, and the
+   glyph sits where an icon button puts it. Two attempts went the other way
+   — pulling the group out so the drawing landed on that line — and the
+   second one put the hover ground on the sheet's own edge, where the modal
+   sliced its corner off. What is aligned here is the button. */
 .sheet-actions-tools {
   display: flex;
   align-items: center;
   gap: var(--jui-layout-gap-xxs);
-  margin-left: calc(-1 * var(--jui-layout-padding-m));
 }
 .sheet-actions-tools[hidden] { display: none; }
-
-/* ── Why these two do not use .icon-btn's own ground ──
-   A 48px button draws its hover as a 48px square. Put the glyph on the
-   left-hand line the fields are read down, and that square starts at the
-   sheet's own edge: the hover came up as a rounded rectangle with its left
-   side sliced off by the modal.
-
-   The two things cannot both sit on that line, so they are separated. The
-   button keeps 48 square as the thing you press — that is the target, and
-   it may reach the edge because nothing draws it. The ground moves onto a
-   layer inset 8 from it: 32 square, which is this system's small icon
-   button, leaving the hover 8 clear of the sheet.
-
-   The glyph goes to 20, which is the size the rows in the list behind the
-   dialog use. At 24 there was no ground left to see — and at 20 the ink
-   lands within half a pixel of the padding line Done's edge is set from on
-   the other side.
-
-   upstream: Buttons/IconButton — same component, with the target and the
-   surface separated, which @jimdo/ui does not offer a prop for. */
-.sheet-actions-tools .icon-btn {
-  position: relative;
-  background: none;
-  border-radius: 0;
-}
-.sheet-actions-tools .icon-btn::before {
-  content: '';
-  position: absolute;
-  inset: var(--jui-layout-gap-xs);
-  border-radius: var(--jui-style-radius-8);
-  background: transparent;
-  transition: background-color 120ms ease;
-}
-.sheet-actions-tools .icon-btn svg {
-  position: relative;
-  width: 20px;
-  height: 20px;
-}
-.sheet-actions-tools .icon-btn:hover,
-.sheet-actions-tools .icon-btn:active { background: none; }
-.sheet-actions-tools .icon-btn:hover::before { background: var(--jui-color-background-gray-canvas); }
-.sheet-actions-tools .icon-btn:active::before { background: var(--jui-color-background-gray-dark); }
-.sheet-actions-tools .icon-btn.danger:hover::before { background: var(--jui-color-background-negative-light); }
-.sheet-actions-tools .icon-btn.danger:active::before { background: var(--jui-color-background-negative-medium); }
-/* The ring follows the ground, not the target, for the same reason the
-   wash does. */
-.sheet-actions-tools .icon-btn:focus-visible { outline: none; }
-.sheet-actions-tools .icon-btn:focus-visible::before {
-  outline: 2px solid var(--jui-color-actions-primary-rest);
-  outline-offset: 2px;
-}
 
 .btn-danger-subtle[hidden] { display: none; }
 /* Figma 11241:80471. A subtle button in the action colour, not the
