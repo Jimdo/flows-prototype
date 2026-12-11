@@ -766,8 +766,10 @@ jimdo-companion { display: contents; }
   height: 100%;
   background: var(--jui-color-background-gray-light);
   border-right: 1px solid var(--jui-color-stroke-gray-default);
-  /* Both widths animate on the same curve upstream uses for the accordion. */
-  transition: width 150ms ease-out;
+  /* 300, not 150. The rail's width is the animation now — the page yields
+     to it rather than being slid out from under it — so it is the same
+     movement the Companion's window makes and runs for the same length. */
+  transition: width 300ms ease-out;
 }
 
 /* No gutter: upstream's Frame sets the content's margin to the navigation's
@@ -1082,6 +1084,28 @@ jimdo-companion { display: contents; }
   transition: none;
 }
 
+/* ── The closing edge ──
+   At rest the panel's own right border is the edge, and the window sits
+   exactly on it. While the window is narrowing the border is 420px out and
+   clipped away, so the editor arrived butting straight into the middle of
+   the chat text with nothing between them — two white fields and two type
+   scales, which reads as a layer that failed to paint rather than as a
+   panel closing. The window carries its own edge for the length of the
+   move, which is the thing actually travelling. */
+.ia-shell[data-moving] .ia-companion-clip {
+  border-right: 1px solid var(--jui-color-stroke-gray-default);
+}
+
+/* The wrapper reaches its new width in one frame, so while the Companion is
+   opening there is a band between the rail and the page that the window has
+   not filled in yet. Left bare it is a hole; carrying the panel's own ground
+   it is the panel's surface arriving ahead of its contents, which is what a
+   sheet does. Nothing to paint on the way out — closing, the wrapper is
+   already zero and the window overflows it. */
+.ia-shell[data-moving] .ia-companion {
+  background: var(--jui-color-background-gray-light);
+}
+
 /* The header's full-width control. Upstream calls it closing the canvas:
    the wrapper keeps the page's layout — and the page's state — while the
    panel spreads over it to the window's edge. --ia-nav-w is published by
@@ -1104,7 +1128,17 @@ jimdo-companion { display: contents; }
   box-sizing: border-box;
   width: max(var(--ia-companion-width, 420px), 100%);
   height: 100%;
-  padding: 0 var(--jui-layout-padding-m);
+  /* 24, not upstream's 16. Upstream's Companion is an overlay with nothing
+     beside it to agree with; here it is the left column of a three-column
+     dashboard, and the other two inset their content 24 — the list from
+     this panel's border, the page from the window's edge. At 16 the chat
+     sat 16 from the rail while the list sat 24 from this border, so the
+     one distance a seller can compare across the screen was 41 on one side
+     of the editor and 48 on the other.
+
+     The number is still the design system's: layout/padding/l rather than
+     /m. The whole dashboard reads 24 on every side of every divider now. */
+  padding: 0 var(--jui-layout-padding-l);
   background: var(--jui-color-background-gray-light);
   border-right: 1px solid var(--jui-color-stroke-gray-default);
 }

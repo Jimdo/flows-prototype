@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=9fed433">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=9fed433">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=9fed433">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8dd5465">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8dd5465">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8dd5465">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=9fed433">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=9fed433"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8dd5465">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8dd5465"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -421,12 +421,9 @@
   @media (min-width: 768px) {
     .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
       order: 1;
-      /* Half of whatever the Companion leaves, and never under 360. The
-         edit column held a fixed width before, which was what kept the list
-         from re-wrapping while the panel opened; an even split is the
-         trade, and the phone still only travels, because it is a fixed size
-         centred in its half rather than something that scales with it. */
-      flex: 1 1 0;
+      /* Whatever the page does not need, and never under 360 — the width
+         the list was designed against. */
+      flex: 1 1 auto;
       min-width: 360px;
       /* The frame reserves 56 at the top of this column for a bar standing
          over it. The bar is in the flow here — see the header override
@@ -434,18 +431,13 @@
          start 56px below the one thing it reads from. */
       padding-top: 0;
     }
-    /* flex-basis 0, so the column beside it gets the 400 it asked for
-       rather than the two negotiating over the preview's content width. */
     /* [data-mode="editor"] is carried because components.css gives this
-       column a 24 left padding at that specificity, and it is the whole
-       reason an even split measured 552/576: box-sizing is border-box, so
-       a flex-basis of 0 is floored at the padding, and 24 on one half and
-       none on the other is 24 of permanent lean. The room around the page
-       moves inside the panel, where it belongs anyway. */
+       column a 24 left padding at that specificity, which would land on top
+       of the panel's own and put the page 48 from one side and 24 from the
+       other. The room around the page belongs inside the panel, where it is
+       even on all four sides. */
     .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
       order: 2;
-      flex: 1 1 0;
-      min-width: 0;
       padding: 0;
     }
     .ia-main .setup-preview-panel {
@@ -458,15 +450,42 @@
       padding: var(--jui-layout-padding-m) var(--layout-spacing-lg) var(--layout-spacing-lg);
     }
 
-    /* The page is drawn at a size the narrowest column it ever gets can
-       hold, so opening the Companion never rescales it — it only moves.
-       At 1400 and up there is room for the frame's own 0.7778 whether the
-       panel is open or not, so it takes it back. */
-    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
-  }
+    /* ── The page is as big as the page, and the column is as big as the
+       page ──
+       Both halves were 50/50, with the phone centred in its half. That put
+       the slack wherever the window happened to leave it: at 1200 with the
+       panel shut the preview column was 564 holding a 280 phone, so the
+       page sat 142 from the editor and 142 from the window's edge while the
+       list sat 24 from the Companion. Three different gaps reading left to
+       right, none of them chosen.
 
-  @media (min-width: 1400px) {
-    .ia-main .app-shell-setup-split { --bp-scale: 0.7778; }
+       The preview column is the page plus even room now, and the editor
+       takes what is left. That makes the row read 24 | 48 | 24 at every
+       width: the list is 24 from the panel, the page is 24 from the
+       window's edge, and the gutter between them is the two columns' own
+       padding meeting. Nothing is centred in slack because there is none.
+
+       This gives up the even split asked for earlier. It has to: a fixed
+       page centred in a growing column and equal outer insets are the same
+       measurement answered two ways, and they agree at exactly one window
+       width. */
+    /* 0.68, not the frame's own 0.7778. The page is a reference here, not
+       the subject: the seller is editing the list beside it and glancing
+       across to check. Smaller leaves the column it needs smaller too,
+       which is where the rest of the width goes. */
+    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
+    .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
+      flex: 0 0 auto;
+      width: calc(360px * var(--bp-scale) + 2 * var(--layout-spacing-lg));
+    }
+    .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
+      flex: 1 1 auto;
+    }
+    /* The two columns' own padding is the gutter: 24 from the list and 24
+       round the page, meeting at 48. The row carried another 8 on top,
+       which made the gutter 56 where both outer insets are 24 — the one
+       measurement on the screen that was not a multiple of the others. */
+    .ia-main .setup-split-main { gap: 0; }
   }
 
   /* ─── No tray under the page ───
@@ -744,13 +763,6 @@
 
         <div class="bp-share-menu" role="menu" aria-labelledby="shareToggle">
           <span class="bp-share-handle" aria-hidden="true"></span>
-          <button type="button" class="bp-share-url" id="shareCopy" role="menuitem" data-no-phrase
-            aria-label="Copy the address of your page">
-            <jimdo-icon name="link-square-02"></jimdo-icon>
-            <span class="bp-share-url-text">claranstone.jimdosite.com/bio</span>
-            <span class="bp-share-url-copy" aria-hidden="true"><jimdo-icon name="copy"></jimdo-icon></span>
-          </button>
-
           <button type="button" class="bp-share-item" role="menuitem" data-share
             data-inspect-phrase="linkContainer.shareCta"
             data-nav-to="flows/onboarding-share.html?from=dashboard" data-nav-screen-id="scr-030">
@@ -762,21 +774,6 @@
             <jimdo-icon name="open-external"></jimdo-icon>Open the page
           </button>
 
-          <hr class="bp-share-sep">
-
-          <!-- Upgrade trigger. Not a price list and not a feature list: the
-               address the menu is showing, against the one they could have
-               instead. This is the only moment "jimdosite.com" is a thing
-               the seller is actually looking at. -->
-          <button type="button" class="bp-share-item bp-share-item--upgrade" role="menuitem"
-            data-inspect-label="Domain upgrade trigger"
-            data-nav-to="flows/paywall-domain.html?from=home">
-            <jimdo-icon name="crown"></jimdo-icon>
-            <span class="bp-share-item-copy">
-              <span data-inspect-phrase="domainUpgrade.cta">Get your own web address</span>
-              <span class="bp-share-item-sub" data-no-phrase>claraandstone.de is free with Start</span>
-            </span>
-          </button>
         </div>
       </div>
     </div>
@@ -789,8 +786,26 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=9fed433"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8dd5465"></iframe>
             </div>
+          </div>
+          <!-- The address of the thing above it, at the thing's own width.
+               The domain offer comes with it: the moment a seller is
+               looking at "jimdosite.com" is the only moment that offer is
+               about anything. -->
+          <div class="bp-address" id="pageAddress" data-copied="false">
+            <button type="button" class="bp-address-url" id="shareCopy" data-no-phrase
+              aria-label="Copy the address of your page"
+              data-inspect-label="The page's address — press to copy">
+              <jimdo-icon name="link-square-02"></jimdo-icon>
+              <span class="bp-address-text">claranstone.jimdosite.com/bio</span>
+            </button>
+            <button type="button" class="upgrade-link"
+              data-inspect-label="Domain upgrade trigger"
+              data-nav-to="flows/paywall-domain.html?from=home">
+              <jimdo-icon name="crown"></jimdo-icon>
+              <span data-inspect-phrase="domainUpgrade.cta">Get your own web address</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1672,8 +1687,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=9fed433"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=9fed433"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8dd5465"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8dd5465"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1945,8 +1960,19 @@
     /* Which block is holding the free one, if any. A key rather than a
        boolean, so the ramp can name the button the seller would have to
        take it off. */
+    /* ── Which button is carrying the plan's one card ──
+       BLOCKS and the page's own main link, which is a META entry rather
+       than a block. It was only BLOCKS, which was correct while that row
+       drew nothing on the page; now that it is a button like any other it
+       can wear the card, and a limit that counts only some of the things it
+       limits is not a limit. */
+    function advTargetFor(key) {
+      if (!key) return null;
+      return BLOCKS.get(key) || (key === 'mainlink' ? META.mainlink : null);
+    }
     function advancedHolder() {
       for (const [key, b] of BLOCKS) if (b.advanced && b.advanced.on) return key;
+      if (META.mainlink.advanced && META.mainlink.advanced.on) return 'mainlink';
       return null;
     }
     /* Free for this block when nothing holds it, or when this block is what
@@ -2056,7 +2082,7 @@
         const k = row.getAttribute('data-edits');
         if (k !== 'mainlink' || !ON[k] || META[k].visible === false) return;
         out.push({ id: k, label: META[k].label, pending: false,
-          advanced: null, mark: markOut(META[k]) });
+          advanced: advancedOf(META[k]), mark: markOut(META[k]) });
       });
       return out;
     }
@@ -2455,6 +2481,13 @@
       let advTarget = null;
       if (ADV_EDITORS.indexOf(kind) !== -1) {
         if (b) advTarget = b;
+        /* The page's own main link. It is a switch rather than an entry, so
+           there is no block to hang the card on — META is where its label
+           and its visibility already live. It had no Layout picker for that
+           reason, which was invisible while the row drew nothing on the
+           page: it is a button on the page now, and the row under it could
+           be made featured while this one could not. */
+        else if (kind === 'mainlink') advTarget = META[kind];
         else if (activeMake) {
           /* Where the card's settings live while the button is still being
              added: there is no entry to hang them on until Save. */
@@ -2521,14 +2554,13 @@
          changed is which form. It governs the picture and the bar, and it
          never governed the button's name or where it points, so it has no
          business above those. */
-      /* The page's own main link is a switch rather than an entry, so there
-         is no block to hang a mark on — META is where its label and its
-         visibility already live, and the mark goes with them. */
-      const markTarget = advTarget || (kind === 'mainlink' ? META[kind] : null);
-
-      if (advTarget) editFields.appendChild(layoutRow(kind, advTarget));
-      if (markTarget) editFields.appendChild(markField(markTarget));
       if (advTarget) {
+        /* The picture first, then the shape it is drawn in. It sat under
+           Layout while it only belonged to the plain bar; now one row
+           answers for both shapes, and the thing the button has comes
+           before the question of how big to draw it. */
+        editFields.appendChild(markField(advTarget));
+        editFields.appendChild(layoutRow(kind, advTarget));
         editFields.appendChild(advancedFields(advTarget));
         /* Again, now that the whole group is in the dialog: the first paint
            happens inside layoutRow against a picker that is not yet attached,
@@ -2826,7 +2858,10 @@
       label.textContent = 'Layout';
       wrap.appendChild(label);
 
-      const free = advancedFree(activeBlock);
+      /* Which button is asking. activeBlock is null for the page's own main
+         link, and asking advancedFree(null) said the slot was taken by
+         somebody else even when this row was the one holding it. */
+      const free = advancedFree(activeBlock || (kind === 'mainlink' ? 'mainlink' : null));
 
       const pick = document.createElement('div');
       pick.className = 'layout-pick';
@@ -2873,8 +2908,20 @@
              should return the card the seller left. */
           if (isCard) {
             b.advanced = Object.assign(advancedSeed(b), b.advanced || {}, { on: true });
+            /* The picture comes with it. One row asks for it in both
+               shapes, so a seller who adds a picture to a bar and then
+               makes it a card should find the card already wearing it
+               rather than an empty frame where their picture was. */
+            if (!b.advanced.image) {
+              const m = markOf(b);
+              if (m.kind === 'image' && m.image) b.advanced.image = m.image;
+            }
           } else {
             b.advanced = Object.assign({}, b.advanced || {}, { on: false });
+            const m = markOf(b);
+            if (b.advanced.image && m.kind === 'none') {
+              b.mark = { kind: 'image', emoji: '', image: b.advanced.image };
+            }
           }
           paintLayoutPick(b);
           paintMarkField(b);
@@ -2905,7 +2952,7 @@
       if (!free) {
         /* Taken, and by which button — a limit that will not say what is
            using it leaves the seller hunting for it. */
-        const held = BLOCKS.get(advancedHolder());
+        const held = advTargetFor(advancedHolder());
         const note = document.createElement('p');
         note.className = 'sheet-adv-note';
         note.setAttribute('data-inspect-phrase', '');
@@ -2986,28 +3033,72 @@
         + '</span>',
     };
 
-    /* ── What the button wears in front of its name ──
-       A main link can carry an emoji or a small picture. This was a
+    /* ── The picture in front of the name ──
+       A main link can carry a small picture or an emoji. This was a
        three-cell picker — None / Emoji / Image — built in the shape of the
        Layout picker above it, and that was the mistake: two identical
        segmented controls stacked in one dialog read as one control shown
-       twice, and pressing either of them lit up something that looked like
-       the other.
+       twice, and pressing either lit up something that looked like the
+       other.
 
-       So nothing is asked until there is something to answer. The field is
-       an empty slot; pressing it opens the menu the rows already use, with
-       the two ways to fill it and — once it is filled — the way back to
-       empty. Choosing the emoji opens the grid in the same panel, which is
-       as far as the disclosure goes.
+       It is the row the featured card's picture already uses on scr-484 and
+       scr-491 — .sheet-ref--image: a thumbnail, one line saying what
+       pressing it does, and a mark at the end. One picture control on this
+       screen, one shape, whichever button it belongs to. No label above it,
+       for the reason that row has none anywhere else: the line inside says
+       what pressing it does, and a word over a row already saying "image"
+       is one noun twice.
+
+       Pressing it opens the menu the list rows already use, with the two
+       ways to fill it and — once it is filled — the way back to empty.
+       Choosing the emoji opens the grid in the same panel, which is as far
+       as the disclosure goes.
 
        Still below Layout. The mark belongs to the plain bar; a featured
-       link already has an Image field of its own, and asking twice for one
-       picture is the fault that took the Headline field out of here. */
+       link has this same row of its own further down, and asking twice for
+       one picture is the fault that took the Headline field out of here. */
     const MARK_ICON = {
       image: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 2.5L4.5 2.5C3.39543 2.5 2.5 3.39543 2.5 4.5V19.5C2.5 20.6046 3.39543 21.5 4.5 21.5H19.5C20.6046 21.5 21.5 20.6046 21.5 19.5V12.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M5.5 21.5L14.3453 13.5393C15.0247 12.9278 16.0321 12.8547 16.7926 13.3617L21.5 16.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 5L18.5 2.5L21 5M18.5 10V3.10878" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>',
       emoji: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M8 15C8.91212 16.2144 10.3643 17 12 17C13.6357 17 15.0879 16.2144 16 15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M8.00897 9L8 9M16 9L15.991 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>',
       back: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>',
     };
+
+    /* ── Where this button's picture lives ──
+       One control, two stores, because they are two different pictures on
+       the page. A featured card's picture is the card's and always has
+       been — advanced.image, drawn at the card's size and positioned by the
+       picker under it. A plain bar's is the mark in front of its name, and
+       it can be an emoji instead, which a card has no way to draw.
+
+       The dialog used to show these as two unrelated controls: an 80px
+       square for the card and a row for the bar, one of which appeared as
+       the other disappeared. Same question, so the same row asks it, and it
+       sits above Layout because the picture is the button's whichever shape
+       the button takes. */
+    function markStore(target) {
+      const a = target && target.advanced;
+      if (a && a.on) {
+        return {
+          kind: a.image ? 'image' : 'none',
+          image: a.image || '',
+          emoji: '',
+          canEmoji: false,
+          setImage: (v) => { a.image = v; },
+          setEmoji: null,
+          clear: () => { a.image = ''; },
+        };
+      }
+      const m = markOf(target);
+      return {
+        kind: m.kind,
+        image: m.image || '',
+        emoji: m.emoji || '',
+        canEmoji: true,
+        setImage: (v) => { target.mark = Object.assign(markOf(target), { kind: 'image', image: v }); },
+        setEmoji: (g) => { target.mark = Object.assign(markOf(target), { kind: 'emoji', emoji: g }); },
+        clear: () => { target.mark = { kind: 'none', emoji: '', image: '' }; },
+      };
+    }
 
     function markField(target) {
       const box = document.createElement('div');
@@ -3020,44 +3111,49 @@
     function paintMarkField(target, into) {
       const box = into || document.getElementById('editMarkField');
       if (!box) return;
-      /* A featured link is a card with its own picture, so the question
-         does not apply — and the field goes rather than greying out,
-         because there is nothing here the seller could act on. */
-      box.hidden = !target || !!(target.advanced && target.advanced.on);
+      box.hidden = !target;
       box.innerHTML = '';
       if (box.hidden) return;
-
-      const label = document.createElement('span');
-      label.className = 'sheet-label';
-      label.setAttribute('data-inspect-phrase', '');
-      label.textContent = 'Icon';
-      box.appendChild(label);
 
       const menu = document.createElement('div');
       menu.className = 'menu mark-menu';
 
       const slot = document.createElement('button');
       slot.type = 'button';
-      slot.className = 'pic-upload mark-slot';
+      slot.className = 'sheet-ref sheet-ref--action sheet-ref--image';
       slot.setAttribute('aria-haspopup', 'menu');
       slot.setAttribute('aria-expanded', 'false');
-      slot.setAttribute('data-no-phrase', '');
+      slot.setAttribute('data-edit-part', 'image');
 
       const drop = document.createElement('div');
       drop.className = 'menu-dropdown menu-dropdown--start';
       drop.setAttribute('role', 'menu');
       drop.hidden = true;
 
+      /* "Image", full stop. It said "Change emoji" when an emoji was in the
+         thumbnail, which is the row renaming itself to whatever it happens
+         to be holding — so the one line a seller reads down the dialog
+         changed word depending on an answer further in. The thumbnail
+         already says what is there. */
       const paintSlot = () => {
-        const m = markOf(target);
-        const set = m.kind === 'emoji' ? !!m.emoji : m.kind === 'image' ? !!m.image : false;
-        const inner = !set ? '<span class="pic-upload-empty" aria-hidden="true"></span>'
-          : m.kind === 'emoji' ? '<span class="pic-upload-emoji" aria-hidden="true">' + m.emoji + '</span>'
-          : '<img class="pic-upload-img" src="' + m.image + '" alt="">';
-        slot.innerHTML = inner +
-          '<span class="pic-upload-badge" aria-hidden="true">' + (set ? PENCIL_SVG : PLUS_SVG) + '</span>';
-        slot.setAttribute('aria-label', set ? 'Change the icon' : 'Add an icon');
-        slot.setAttribute('data-inspect-label', set ? 'Icon — chosen' : 'Icon — empty');
+        const st = markStore(target);
+        const set = st.kind === 'emoji' ? !!st.emoji : st.kind === 'image' ? !!st.image : false;
+        slot.innerHTML = '';
+        const thumb = document.createElement('span');
+        thumb.className = 'sheet-ref-thumb' + (set ? '' : ' sheet-ref-thumb--empty');
+        thumb.setAttribute('aria-hidden', 'true');
+        if (st.kind === 'image' && st.image) thumb.innerHTML = '<img src="' + st.image + '" alt="">';
+        else if (st.kind === 'emoji' && st.emoji) {
+          thumb.innerHTML = '<span class="sheet-ref-emoji">' + st.emoji + '</span>';
+        }
+        const line = document.createElement('span');
+        line.className = 'sheet-ref-type';
+        line.setAttribute('data-inspect-phrase', '');
+        line.textContent = 'Image';
+        slot.append(thumb, line);
+        slot.appendChild(svgNode(set ? PENCIL_SVG : PLUS_SVG, 'sheet-ref-more'));
+        slot.setAttribute('aria-label', set ? 'Change the image' : 'Add an image');
+        slot.setAttribute('data-inspect-label', 'Image — the row that changes it');
       };
 
       /* closeMenus() is the file's own: a click anywhere closes every
@@ -3091,44 +3187,46 @@
         return b;
       };
 
-      /* Step one: the two ways to fill it, and — only once it is filled —
-         the way back to empty. An always-present Remove on a slot with
-         nothing in it is an action with nothing to act on. */
+      const done = () => { paintSlot(); close(); refresh(); split.sync(); };
+
+      /* Step one: the ways to fill it, and — only once it is filled — the
+         way back to empty. An always-present Remove on a row with nothing
+         in it is an action with nothing to act on.
+
+         A card gets no emoji. There is nowhere on it to draw one: the
+         picture is the top half of the card at the card's own size, and a
+         glyph stretched into that is not a picture of anything. */
       const showChoices = () => {
         drop.classList.remove('menu-dropdown--emoji');
         drop.innerHTML = '';
+        const st = markStore(target);
 
         const pic = item('image', 'Upload an image');
         pic.addEventListener('click', () => {
           /* No file dialog in a prototype — the one picture this page has
              stands in for whichever the seller would choose. */
-          target.mark = Object.assign(markOf(target), { kind: 'image', image: SAMPLE_PICTURE });
-          paintSlot();
-          close();
-          refresh();
-          split.sync();
+          st.setImage(SAMPLE_PICTURE);
+          done();
         });
+        drop.appendChild(pic);
 
-        const emo = item('emoji', 'Choose an emoji');
-        emo.addEventListener('click', showEmoji);
+        if (st.canEmoji) {
+          const emo = item('emoji', 'Choose an emoji');
+          emo.addEventListener('click', showEmoji);
+          drop.appendChild(emo);
+        }
 
-        drop.append(pic, emo);
-
-        const m = markOf(target);
-        const set = m.kind === 'emoji' ? !!m.emoji : m.kind === 'image' ? !!m.image : false;
+        const set = st.kind === 'emoji' ? !!st.emoji : st.kind === 'image' ? !!st.image : false;
         if (set) {
           const rule = document.createElement('hr');
           rule.className = 'menu-divider';
           const off = item('remove', 'Remove', ' menu-item--destructive');
           off.addEventListener('click', () => {
-            /* Back to no icon, and the two answers go with it. Keeping the
+            /* Back to nothing, and both answers go with it. Keeping the
                emoji a seller removed means the next press of Choose an
                emoji silently re-applies a choice they took off. */
-            target.mark = { kind: 'none', emoji: '', image: '' };
-            paintSlot();
-            close();
-            refresh();
-            split.sync();
+            st.clear();
+            done();
           });
           drop.append(rule, off);
         }
@@ -3156,10 +3254,7 @@
         title.textContent = 'Emoji';
         head.append(back, title);
 
-        drop.append(head, emojiPicker(target, () => {
-          paintSlot();
-          close();
-        }));
+        drop.append(head, emojiPicker(target, () => { paintSlot(); close(); }));
         place();
         const search = drop.querySelector('.emoji-pick .form-input');
         if (search) search.focus();
@@ -3272,38 +3367,11 @@
       if (box.hidden) { box.innerHTML = ''; return; }
       box.innerHTML = '';
 
-      /* 80 square at radius 8, which is the picture's own size on the card
-         — the control and the thing it changes read as one object. */
-      const pic = document.createElement('div');
-      pic.className = 'sheet-field';
-      const picLabel = document.createElement('span');
-      picLabel.className = 'sheet-label';
-      picLabel.textContent = 'Image';
-      const picBtn = document.createElement('button');
-      picBtn.type = 'button';
-      picBtn.className = 'pic-upload';
-      picBtn.id = 'editAdvImage';
-      picBtn.setAttribute('data-inspect-label', 'Picture upload');
-      picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
-      picBtn.setAttribute('data-no-phrase', '');
-      const paintPic = () => {
-        picBtn.innerHTML =
-          (a.image ? '<img class="pic-upload-img" src="' + a.image + '" alt="">' : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
-          '<span class="pic-upload-badge" aria-hidden="true">' + (a.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
-        picBtn.setAttribute('aria-label', a.image ? 'Change picture' : 'Add a picture');
-      };
-      paintPic();
-      /* No file dialog in a prototype — the one picture this page has stands
-         in for whichever the seller would choose, and pressing again takes
-         it off so the empty state stays reachable. */
-      picBtn.addEventListener('click', () => {
-        a.image = a.image ? '' : SAMPLE_PICTURE;
-        paintPic();
-        refresh();
-        split.sync();
-      });
-      pic.append(picLabel, picBtn);
-      box.appendChild(pic);
+      /* No picture control here. It was an 80px square — the picture's own
+         size on the card — and it has moved up above Layout, where one row
+         now answers for the card and the plain bar alike. Two controls for
+         one picture, one appearing as the other vanished, was the dialog
+         asking the same question in two places again. */
 
       /* Three shapes, and the whole of the difference between them is where
          the picture sits — so that is what they are called. Beside the
@@ -3762,6 +3830,7 @@
         const row = document.getElementById('row' + k.charAt(0).toUpperCase() + k.slice(1));
         if (!row) return;
         row.toggleAttribute('data-off', META[k].visible === false);
+        if (k === 'mainlink') paintFeatured(row, META[k]);
         paintMark(row, META[k]);
       });
       BLOCKS.forEach((b, key) => {
@@ -6004,18 +6073,23 @@
           if (e.key === 'Escape') setShare(false);
         });
       }
+      /* The address sits under the page now rather than inside the Share
+         menu, so the copied state belongs to its own block — reporting it
+         on the menu's wrapper would be marking something that is not on
+         screen. */
       if (shareCopy) {
-        var urlEl = shareCopy.querySelector('.bp-share-url-text');
+        var addrWrap = shareCopy.closest('.bp-address');
+        var urlEl = shareCopy.querySelector('.bp-address-text');
         var shareUrl = urlEl.textContent;
         var shareRevert;
         shareCopy.addEventListener('click', function (e) {
           e.stopPropagation();
           if (navigator.clipboard) navigator.clipboard.writeText('https://' + shareUrl).catch(function () {});
-          shareWrap.setAttribute('data-copied', 'true');
+          addrWrap.setAttribute('data-copied', 'true');
           urlEl.textContent = 'Copied';
           clearTimeout(shareRevert);
           shareRevert = setTimeout(function () {
-            shareWrap.removeAttribute('data-copied');
+            addrWrap.setAttribute('data-copied', 'false');
             urlEl.textContent = shareUrl;
           }, 2000);
         });

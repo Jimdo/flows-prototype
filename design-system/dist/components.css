@@ -3252,6 +3252,87 @@ body {
   height: calc(var(--bp-natural-h, 686px) * var(--bp-scale, 1));
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   The page's address, under the page (.bp-address)
+
+   upstream: none, because @jimdo/ui has no component for a thing's own
+   address. The row is Buttons/Button's subtle ground and the line under
+   it is a text action, both at this file's own sizes.
+
+   It lived one press inside the Share control, on the argument that what
+   a seller wants the address FOR is handing it to someone. That is still
+   true of sharing it, and "More ways to share" is still in there — but
+   the address is also the one fact on this screen that says which page
+   all of this is, and it was the only one you had to open a menu to see.
+
+   Under the page, because that is what it is the address of, and at the
+   page's own width so the two read as one object. The domain offer comes
+   with it: the moment a seller is looking at "jimdosite.com" is the only
+   moment that offer is about anything.
+   ═══════════════════════════════════════════════════════════════ */
+.bp-address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jui-layout-gap-xs);
+  flex-shrink: 0;
+  /* The page's width on a desktop, so the two read as one object — but
+     never under what the address needs. On a phone the preview is drawn at
+     0.41 and matching it gave the row 148px, which truncated the address
+     and wrapped the offer onto two lines: aligned and unreadable. */
+  width: min(100%, max(245px, calc(360px * var(--bp-scale, 1))));
+  margin-top: var(--jui-layout-gap-l);
+}
+
+/* The address as a thing to take rather than a thing to read: the whole
+   line is the copy target, and it reports where it is by becoming the word
+   "Copied" rather than by a toast somewhere else.
+
+   No box. It was a white row with a hairline border on a white page, which
+   is the weakest shape a control can take — and it read as a text field
+   that would not take text. The offer under it is .upgrade-link, whose
+   whole argument is that an offer beside content is a line you can ignore
+   rather than a button you must decide about; the address is the same kind
+   of thing, so it is drawn the same way and the two line up. */
+.bp-address-url {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  /* .upgrade-link's gap, so the glyph sits off its sentence by the same
+     distance in both lines and the two sentences start on one edge. */
+  gap: var(--jui-layout-gap-xs);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.bp-address-url jimdo-icon { display: flex; flex-shrink: 0; }
+.bp-address-url jimdo-icon svg {
+  width: 16px;
+  height: 16px;
+  color: var(--jui-color-actions-primary-rest);
+}
+/* Body/small/medium, the size .upgrade-link is. There is no trailing copy
+   glyph: a 16px icon at each end of a 245 line leaves 197 for an address
+   that needs 203, and the line came out truncated — which is the one fact
+   it exists to carry, cut off. The leading mark is the one that earns its
+   place, because it is what makes this line and the offer under it read as
+   a pair. */
+.bp-address-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  color: var(--jui-color-actions-primary-rest);
+}
+.bp-address[data-copied="true"] .bp-address-text { color: var(--jui-color-typography-positive-on-light); }
+
 /* ═══ Colour picker ═══════════════════════════════════════════════════
    upstream: Inputs/ColorPicker — ported, not imported, because this
    prototype has no React. Every number below is the installed package's
@@ -6115,15 +6196,21 @@ body {
    inset in a coloured square reads as a sticker rather than as the
    thumbnail it is on the page. */
 .edit-row-tile[data-mark="emoji"] > .edit-row-icon { display: none; }
+/* 8 of padding round a 24 glyph, where the kind's icon takes 12 round a 16.
+   The cell is 40 either way, so the row does not move — but the glyph is
+   the size the page draws it, and the list is a map of the page. At the
+   icon's 16 the emoji was the smallest thing in a column of 40 cells and
+   read as a fallback for a picture that had failed to load. */
+.edit-row-tile[data-mark="emoji"] { padding: var(--jui-layout-padding-xs); }
 .edit-row-emoji {
-  font-size: 20px;
-  line-height: 1;
-  /* The 16 the icon occupies, so the tile is 40 whichever is in it. */
-  width: 16px;
-  height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+  line-height: 1;
+  transition: opacity 120ms ease;
 }
 .edit-row-tile > .edit-row-icon {
   width: 16px;
@@ -6197,12 +6284,15 @@ body {
 .edit-chip:focus-within .edit-row-grip,
 .edit-list li.is-dragging .edit-row-grip,
 .edit-chips li.is-dragging .edit-row-grip { opacity: 1; }
-.edit-row:hover .edit-row-tile > .edit-row-icon,
-.edit-row:focus-within .edit-row-tile > .edit-row-icon,
-.edit-chip:hover .edit-row-tile > .edit-row-icon,
-.edit-chip:focus-within .edit-row-tile > .edit-row-icon,
-.edit-list li.is-dragging .edit-row-tile > .edit-row-icon,
-.edit-chips li.is-dragging .edit-row-tile > .edit-row-icon { opacity: 0; }
+/* The seller's emoji goes with the kind's icon. The handle is stacked over
+   the whole cell, so anything left showing underneath it draws through the
+   dots — and a 24px glyph behind a 16px grip is most of what you see. */
+.edit-row:hover .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji),
+.edit-row:focus-within .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji),
+.edit-chip:hover .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji),
+.edit-chip:focus-within .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji),
+.edit-list li.is-dragging .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji),
+.edit-chips li.is-dragging .edit-row-tile > :is(.edit-row-icon, .edit-row-emoji) { opacity: 0; }
 
 /* ── The tile a picture fills ──
    Below the swap above, not with the emoji rules, because that swap sets
@@ -9484,7 +9574,7 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   The mark a main link wears (.mark-slot, .mark-menu, .emoji-pick)
+   The mark a main link wears (.mark-menu, .emoji-pick)
 
    upstream: none, because @jimdo/ui ships no emoji picker. The nearest
    thing in the package is Inputs/ColorPicker, whose preset grid is 32px
@@ -9499,39 +9589,29 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
    control that had been duplicated, and the eye could not tell which of
    them it had just pressed.
 
-   One empty slot now, and the choice is behind it. Nothing is asked until
-   the seller presses the thing they want to fill, and what opens is the
-   same menu their rows already use.
+   One row now, the same row .sheet-ref--image already is on the screens
+   that give a featured card its picture — a thumbnail, a line saying what
+   pressing it does, and a mark at the end. Nothing is asked until the
+   seller presses it, and what opens is the menu their list rows already
+   use.
 
    Used by: bio-page-home (scr-492).
    ═══════════════════════════════════════════════════════════════ */
 
-/* 48, the dialog's own row height. The card's picture control is 80 and
-   this is not that: it produces a 40 mark, and an 80 square under a label
-   would be the largest thing in a column of 48-high rows for the control
-   that makes the smallest thing on the page. */
-.mark-slot,
-.mark-slot .pic-upload-empty,
-.mark-slot .pic-upload-img {
-  width: var(--jui-layout-dimension-m);
-  height: var(--jui-layout-dimension-m);
-}
-/* Empty, the slot is an invitation rather than a filled tile: a dashed
-   edge on the ground the filled one uses, so the two read as the same
-   square in two states instead of as two different controls. */
-.mark-slot .pic-upload-empty {
-  border: 1px dashed var(--jui-color-stroke-primary-on-light);
-  background: var(--jui-color-blue-10);
-}
-.mark-slot .pic-upload-emoji {
+/* The row is the trigger, so the menu hangs off the whole of it. */
+.mark-menu { width: 100%; }
+
+/* An emoji in the picture's own thumbnail, so the control shows what the
+   button will wear whichever of the two it is. 16 in a 24 square: the glyph
+   sits where a photograph's subject would, and the thumb keeps the inset
+   every other child of this row has. */
+.sheet-ref-emoji {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--jui-layout-dimension-m);
-  height: var(--jui-layout-dimension-m);
-  border-radius: var(--jui-style-radius-8);
-  background: var(--jui-color-blue-10);
-  font-size: 24px;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
   line-height: 1;
 }
 

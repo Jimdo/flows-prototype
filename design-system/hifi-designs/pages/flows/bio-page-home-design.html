@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the design editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=9fed433">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=9fed433">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=9fed433">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=8dd5465">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=8dd5465">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=8dd5465">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=9fed433">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=9fed433"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=8dd5465">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=8dd5465"></script>
 <style>
   /* ─── Screen overrides ───
      The frame is the setup split in editor mode, same as the link editor.
@@ -1001,12 +1001,9 @@
   @media (min-width: 768px) {
     .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
       order: 1;
-      /* Half of whatever the Companion leaves, and never under 360. The
-         edit column held a fixed width before, which was what kept the list
-         from re-wrapping while the panel opened; an even split is the
-         trade, and the phone still only travels, because it is a fixed size
-         centred in its half rather than something that scales with it. */
-      flex: 1 1 0;
+      /* Whatever the page does not need, and never under 360 — the width
+         the list was designed against. */
+      flex: 1 1 auto;
       min-width: 360px;
       /* The frame reserves 56 at the top of this column for a bar standing
          over it. The bar is in the flow here — see the header override
@@ -1014,18 +1011,13 @@
          start 56px below the one thing it reads from. */
       padding-top: 0;
     }
-    /* flex-basis 0, so the column beside it gets the 400 it asked for
-       rather than the two negotiating over the preview's content width. */
     /* [data-mode="editor"] is carried because components.css gives this
-       column a 24 left padding at that specificity, and it is the whole
-       reason an even split measured 552/576: box-sizing is border-box, so
-       a flex-basis of 0 is floored at the padding, and 24 on one half and
-       none on the other is 24 of permanent lean. The room around the page
-       moves inside the panel, where it belongs anyway. */
+       column a 24 left padding at that specificity, which would land on top
+       of the panel's own and put the page 48 from one side and 24 from the
+       other. The room around the page belongs inside the panel, where it is
+       even on all four sides. */
     .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
       order: 2;
-      flex: 1 1 0;
-      min-width: 0;
       padding: 0;
     }
     .ia-main .setup-preview-panel {
@@ -1038,15 +1030,42 @@
       padding: var(--jui-layout-padding-m) var(--layout-spacing-lg) var(--layout-spacing-lg);
     }
 
-    /* The page is drawn at a size the narrowest column it ever gets can
-       hold, so opening the Companion never rescales it — it only moves.
-       At 1400 and up there is room for the frame's own 0.7778 whether the
-       panel is open or not, so it takes it back. */
-    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
-  }
+    /* ── The page is as big as the page, and the column is as big as the
+       page ──
+       Both halves were 50/50, with the phone centred in its half. That put
+       the slack wherever the window happened to leave it: at 1200 with the
+       panel shut the preview column was 564 holding a 280 phone, so the
+       page sat 142 from the editor and 142 from the window's edge while the
+       list sat 24 from the Companion. Three different gaps reading left to
+       right, none of them chosen.
 
-  @media (min-width: 1400px) {
-    .ia-main .app-shell-setup-split { --bp-scale: 0.7778; }
+       The preview column is the page plus even room now, and the editor
+       takes what is left. That makes the row read 24 | 48 | 24 at every
+       width: the list is 24 from the panel, the page is 24 from the
+       window's edge, and the gutter between them is the two columns' own
+       padding meeting. Nothing is centred in slack because there is none.
+
+       This gives up the even split asked for earlier. It has to: a fixed
+       page centred in a growing column and equal outer insets are the same
+       measurement answered two ways, and they agree at exactly one window
+       width. */
+    /* 0.68, not the frame's own 0.7778. The page is a reference here, not
+       the subject: the seller is editing the list beside it and glancing
+       across to check. Smaller leaves the column it needs smaller too,
+       which is where the rest of the width goes. */
+    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
+    .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
+      flex: 0 0 auto;
+      width: calc(360px * var(--bp-scale) + 2 * var(--layout-spacing-lg));
+    }
+    .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
+      flex: 1 1 auto;
+    }
+    /* The two columns' own padding is the gutter: 24 from the list and 24
+       round the page, meeting at 48. The row carried another 8 on top,
+       which made the gutter 56 where both outer insets are 24 — the one
+       measurement on the screen that was not a multiple of the others. */
+    .ia-main .setup-split-main { gap: 0; }
   }
 
   /* ─── No tray under the page ───
@@ -1307,13 +1326,6 @@
 
         <div class="bp-share-menu" role="menu" aria-labelledby="shareToggle">
           <span class="bp-share-handle" aria-hidden="true"></span>
-          <button type="button" class="bp-share-url" id="shareCopy" role="menuitem" data-no-phrase
-            aria-label="Copy the address of your page">
-            <jimdo-icon name="link-square-02"></jimdo-icon>
-            <span class="bp-share-url-text">claranstone.jimdosite.com/bio</span>
-            <span class="bp-share-url-copy" aria-hidden="true"><jimdo-icon name="copy"></jimdo-icon></span>
-          </button>
-
           <button type="button" class="bp-share-item" role="menuitem" data-share
             data-inspect-phrase="linkContainer.shareCta"
             data-nav-to="flows/onboarding-share.html?from=dashboard" data-nav-screen-id="scr-030">
@@ -1325,21 +1337,6 @@
             <jimdo-icon name="open-external"></jimdo-icon>Open the page
           </button>
 
-          <hr class="bp-share-sep">
-
-          <!-- Upgrade trigger. Not a price list and not a feature list: the
-               address the menu is showing, against the one they could have
-               instead. This is the only moment "jimdosite.com" is a thing
-               the seller is actually looking at. -->
-          <button type="button" class="bp-share-item bp-share-item--upgrade" role="menuitem"
-            data-inspect-label="Domain upgrade trigger"
-            data-nav-to="flows/paywall-domain.html?from=home">
-            <jimdo-icon name="crown"></jimdo-icon>
-            <span class="bp-share-item-copy">
-              <span data-inspect-phrase="domainUpgrade.cta">Get your own web address</span>
-              <span class="bp-share-item-sub" data-no-phrase>claraandstone.de is free with Start</span>
-            </span>
-          </button>
         </div>
       </div>
     </div>
@@ -1352,7 +1349,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=9fed433"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=8dd5465"></iframe>
             </div>
             <!-- On the stage rather than inside the frame: the frame is
                  scaled to fit, and a mark inside it would shrink with the
@@ -1371,6 +1368,24 @@
               data-inspect-tokens='[{"prop":"background","figma":"$jui-color-background-upgrade-light","css":"--jui-color-background-upgrade-light","value":"#fcecff"},{"prop":"color","figma":"$jui-color-typography-upgrade-on-light","css":"--jui-color-typography-upgrade-on-light","value":"#4e0079"}]'
               data-inspect-phrase="flows.designEditor.layout.upgrade.cta"
               aria-label="Get pro layout"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+          </div>
+          <!-- The address of the thing above it, at the thing's own width.
+               The domain offer comes with it: the moment a seller is
+               looking at "jimdosite.com" is the only moment that offer is
+               about anything. -->
+          <div class="bp-address" id="pageAddress" data-copied="false">
+            <button type="button" class="bp-address-url" id="shareCopy" data-no-phrase
+              aria-label="Copy the address of your page"
+              data-inspect-label="The page's address — press to copy">
+              <jimdo-icon name="link-square-02"></jimdo-icon>
+              <span class="bp-address-text">claranstone.jimdosite.com/bio</span>
+            </button>
+            <button type="button" class="upgrade-link"
+              data-inspect-label="Domain upgrade trigger"
+              data-nav-to="flows/paywall-domain.html?from=home">
+              <jimdo-icon name="crown"></jimdo-icon>
+              <span data-inspect-phrase="domainUpgrade.cta">Get your own web address</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1694,8 +1709,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=9fed433"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=9fed433"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=8dd5465"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=8dd5465"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
 
@@ -2211,18 +2226,23 @@ document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') setShare(false);
         });
       }
+      /* The address sits under the page now rather than inside the Share
+         menu, so the copied state belongs to its own block — reporting it
+         on the menu's wrapper would be marking something that is not on
+         screen. */
       if (shareCopy) {
-        var urlEl = shareCopy.querySelector('.bp-share-url-text');
+        var addrWrap = shareCopy.closest('.bp-address');
+        var urlEl = shareCopy.querySelector('.bp-address-text');
         var shareUrl = urlEl.textContent;
         var shareRevert;
         shareCopy.addEventListener('click', function (e) {
           e.stopPropagation();
           if (navigator.clipboard) navigator.clipboard.writeText('https://' + shareUrl).catch(function () {});
-          shareWrap.setAttribute('data-copied', 'true');
+          addrWrap.setAttribute('data-copied', 'true');
           urlEl.textContent = 'Copied';
           clearTimeout(shareRevert);
           shareRevert = setTimeout(function () {
-            shareWrap.removeAttribute('data-copied');
+            addrWrap.setAttribute('data-copied', 'false');
             urlEl.textContent = shareUrl;
           }, 2000);
         });

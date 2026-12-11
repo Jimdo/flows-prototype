@@ -1127,11 +1127,22 @@ class JimdoRail extends HTMLElement {
     publishWidth();
     this.querySelector('.ia-rail')?.addEventListener('transitionend', publishWidth);
 
+    /* ── The rail just grows ──
+       This used to hand the move to iaSlide: the rail's width landed in one
+       frame and the page slid in from under it. Expanding looked broken for
+       it — the nav was 296 wide immediately and painted over the page, so
+       the chat and the editor sat clipped mid-word and crawled out from
+       beneath the menu.
+
+       The reason for the trick is gone. It was there because the editor was
+       an even split and animating its width spent the whole movement
+       re-wrapping both halves; the preview column is a fixed width now, so
+       narrowing the page only resizes a column of full-width rows. The rail
+       animates its own width and everything to the right of it yields,
+       which is what @jimdo/ia does and what a nav opening looks like. */
     this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', () => {
       if (!shell) return;
-      iaSlide(shell, () => {
-        shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
-      });
+      shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
       publishWidth();
     });
 
@@ -1139,7 +1150,7 @@ class JimdoRail extends HTMLElement {
        moment the pointer lands on the content — a click is a decision. */
     this.querySelectorAll('.ia-rail-collapsed .ia-nav-item').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (shell) iaSlide(shell, () => { shell.dataset.rail = 'pinned'; });
+        if (shell) shell.dataset.rail = 'pinned';
       });
     });
 
@@ -1166,6 +1177,20 @@ customElements.define('jimdo-rail', JimdoRail);
    width, so the clip is held at the old one and slid out under the rail.
 
    Both run on the same 300ms ease-out, because they are one movement. */
+/* Two different things can move the Companion, and they do not look alike.
+
+   Closing it takes it away: upstream narrows the window onto the panel and
+   leaves the panel itself alone — .ia-companion-panel is max(420, 100%)
+   precisely so it keeps its width while the clip shrinks under it, and the
+   content never moves. The first version of this slid the whole panel left
+   instead, so what showed mid-close was a vertical sliver of whatever
+   happened to be in the middle of the chat — a stray timestamp and half a
+   chevron standing next to the editor, which reads as a rendering fault
+   rather than as a panel closing.
+
+   The editor's layout lands in one frame and never re-flows again. The
+   rail does not come through here at all — it animates its own width and
+   the page yields, which is what a nav opening looks like. */
 const SHELL_MOVE_MS = 300;
 
 function iaSlide(shell, mutate) {
@@ -1176,10 +1201,8 @@ function iaSlide(shell, mutate) {
   const mainBefore = main.getBoundingClientRect().left;
   const clipBefore = clip ? clip.getBoundingClientRect() : null;
 
-  /* Suspends the width transitions on the rail and the panel. The rail's
-     edge lands at once and the content slides to meet it — the rail, the
-     shell and the panel all carry the same gray-light ground, so the strip
-     it crosses is the same colour either way and reads as one surface. */
+  /* Suspends the width transitions, so the measurement below reads the
+     destination rather than a value part-way through an older one. */
   shell.dataset.moving = '';
   mutate();
 
@@ -1189,41 +1212,69 @@ function iaSlide(shell, mutate) {
      here for this reason; this is the backstop. */
   if (!mainDx) { delete shell.dataset.moving; return; }
 
-  const travel = [[main, mainDx, 0]];
+  /* [element, from, to] — properties this drives by hand, because the
+     stylesheet's own transitions are suspended for the duration. */
+  const steps = [];
+  const clipAfter = clip ? clip.getBoundingClientRect() : null;
+  /* Which of the two moves this is. The Companion opening or closing
+     changes how wide its window is; the rail only changes where that
+     window starts. */
+  const opening = !!clipBefore && Math.round(clipBefore.width) !== Math.round(clipAfter.width);
 
   if (clip && clipBefore) {
-    /* Measured before the held width is forced on, or the destination width
-       reads back as the held one and the panel never travels. */
-    const clipAfter = clip.getBoundingClientRect();
-    const held = Math.max(clipBefore.width, clipAfter.width);
-    if (held) {
-      clip.style.width = held + 'px';
-      /* Two things move the panel and they do not cancel: the rail shifts
-         where it sits, and its own open/close slides it out from under the
-         rail. The rect's left is the shift, the width delta is the reveal. */
-      const shift = clipBefore.left - clipAfter.left;
-      travel.push([clip, shift + clipBefore.width - held, clipAfter.width - held]);
+    const from = {};
+    const to = {};
+    /* Carried by the rail, measured off the rect rather than assumed. */
+    const shift = Math.round(clipBefore.left - clipAfter.left);
+    if (shift) {
+      from.transform = `translateX(${shift}px)`;
+      to.transform = 'translateX(0px)';
     }
+    /* Opened or closed. The window changes size; the panel under it does
+       not, so its content holds still and the edge travels. */
+    if (opening) {
+      from.width = `${clipBefore.width}px`;
+      to.width = `${clipAfter.width}px`;
+    }
+    if (Object.keys(from).length) steps.push([clip, from, to]);
   }
 
-  travel.forEach(([el, from]) => {
+  /* The page holds still while the Companion opens over it. Sliding it was
+     the complaint: the editor is at its destination size from the first
+     frame, so sliding it in from the left leaves a 420px band of nothing at
+     the right that only closes when the movement ends — the editor reads as
+     having come unstuck from the window's edge for the length of it. The
+     window is the thing being opened, so the window is the thing that
+     moves.
+
+     The rail is the other case and does need it. Collapsing it takes 232px
+     off the left of everything, and with the rail's own width landing at
+     once the page would jump that distance in one frame. */
+  if (!opening) {
+    steps.unshift([main, { transform: `translateX(${mainDx}px)` }, { transform: 'translateX(0px)' }]);
+  }
+
+  steps.forEach(([el, from]) => {
     el.style.transition = 'none';
-    el.style.transform = `translateX(${from}px)`;
+    Object.assign(el.style, from);
   });
 
   void main.offsetWidth;              // flush, so the next frame animates
 
-  travel.forEach(([el, , to]) => {
-    el.style.transition = `transform ${SHELL_MOVE_MS}ms ease-out`;
-    el.style.transform = `translateX(${to}px)`;
+  steps.forEach(([el, , to]) => {
+    el.style.transition = Object.keys(to)
+      .map((prop) => `${prop} ${SHELL_MOVE_MS}ms ease-out`).join(', ');
+    Object.assign(el.style, to);
   });
 
   setTimeout(() => {
     /* Held values are dropped while the width transitions are still
        suspended. The other way round, the clip animates its 420 down to
        nothing a second time, after the movement has finished. */
-    travel.forEach(([el]) => { el.style.transition = ''; el.style.transform = ''; });
-    if (clip) clip.style.width = '';
+    steps.forEach(([el, from]) => {
+      el.style.transition = '';
+      Object.keys(from).forEach((prop) => { el.style[prop] = ''; });
+    });
     void main.offsetWidth;
     delete shell.dataset.moving;
   }, SHELL_MOVE_MS);

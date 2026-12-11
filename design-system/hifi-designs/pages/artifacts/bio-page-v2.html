@@ -1321,40 +1321,38 @@
 
   /* ── The mark a main link wears ──
      An emoji or a small picture in front of the name, chosen in the editor.
-     The two are not the same object and do not take the same room. An emoji
-     is a glyph on the line the label is already on, so the button keeps the
-     height it has. A picture is a tile, and a tile cannot live inside 16px
-     of vertical padding — the content box is 16 tall, which is smaller than
-     any thumbnail worth showing.
+     Both take the same 40 slot and the same room around it. They did not at
+     first: the emoji was a glyph on the label's own line and only a picture
+     got a tile, so a list holding one of each had two different left
+     columns and the names started at two different places. The editor's row
+     draws every mark in one 40 cell — it is a map of the page, and a map
+     that disagrees with the ground about where things are is not one.
 
-     So with a picture the padding comes in to 8 on the end the picture is
-     at and the button stands 56. The arrow keeps its 20: the picture is a
-     tile inset by the padding that holds it off the corner, and the arrow
-     is a glyph set in from the edge. They are not the same measurement and
-     making them agree would push the picture off its corner. */
+     16px of vertical padding leaves a 16px content box, which is smaller
+     than any thumbnail worth showing, so a marked button takes 8 on the end
+     the mark is at and stands 56. The arrow keeps its 20: the mark is a
+     tile inset by the padding holding it off the corner, the arrow is a
+     glyph set in from the edge, and making those agree would push the mark
+     off its corner. */
   .bio-link-label { flex: 1; min-width: 0; }
   .bio-link-mark {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 40px;
+    height: 40px;
   }
-  /* A box wider than the glyph, so the label starts at the same place
-     whichever emoji is in front of it — and exactly as tall as the label's
-     own line box, so it does not. At 20px the glyph made the button 52
-     where every other button on the page is 48, and a list where only the
-     marked rows are taller reads as a list that has gone wrong. The glyph
-     is set two pixels over the label and overflows the box by one either
-     side, which is what an emoji does in a line of text anyway. */
+  /* No ground under the glyph. The buttons on this page are already the
+     page's ink at 15%, so a tinted square behind an emoji either matches
+     the button and does nothing or fights it — and an emoji on a chip reads
+     as a sticker stuck to the button rather than as the button's own mark.
+     The box is there for the alignment, not to be seen. */
   .bio-link-mark[data-mark="emoji"] {
-    width: 24px;
-    height: 16px;
-    font-size: 18px;
+    font-size: 24px;
     line-height: 1;
   }
   .bio-link-mark[data-mark="image"] {
-    width: 40px;
-    height: 40px;
     /* The button's own radius less the padding holding the picture off the
        corner — nested radius, so a square at the full 16 does not read as a
        corner trying to escape. Clamped at zero because the square themes
@@ -1369,7 +1367,7 @@
     height: 100%;
     object-fit: cover;
   }
-  .bio-link-btn[data-mark="image"] {
+  .bio-link-btn[data-mark] {
     min-height: 56px;
     padding: 8px 20px 8px 8px;
   }
