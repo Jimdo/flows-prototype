@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=3832ce3">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=3832ce3">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=3832ce3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=9fed433">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=9fed433">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=9fed433">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=3832ce3">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=3832ce3"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=9fed433">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=9fed433"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -789,7 +789,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=3832ce3"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=9fed433"></iframe>
             </div>
           </div>
         </div>
@@ -1672,8 +1672,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=3832ce3"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=3832ce3"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=9fed433"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=9fed433"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -2987,18 +2987,27 @@
     };
 
     /* ── What the button wears in front of its name ──
-       A main link can carry an emoji or a small picture. Which of the two
-       is a question that decides what is asked under it, so it is built the
-       way the Layout picker above it is built — three cells, a drawing of
-       the button each one makes, and the control it governs revealed
-       underneath.
+       A main link can carry an emoji or a small picture. This was a
+       three-cell picker — None / Emoji / Image — built in the shape of the
+       Layout picker above it, and that was the mistake: two identical
+       segmented controls stacked in one dialog read as one control shown
+       twice, and pressing either of them lit up something that looked like
+       the other.
 
-       Below Layout rather than above it. The mark belongs to the plain bar;
-       a featured link already has an Image field of its own, and two
-       picture fields on one button is the Headline mistake this dialog
-       made once already. Putting the question above the picker that
-       removes it would mean a field vanishing over the control the seller
-       just pressed. */
+       So nothing is asked until there is something to answer. The field is
+       an empty slot; pressing it opens the menu the rows already use, with
+       the two ways to fill it and — once it is filled — the way back to
+       empty. Choosing the emoji opens the grid in the same panel, which is
+       as far as the disclosure goes.
+
+       Still below Layout. The mark belongs to the plain bar; a featured
+       link already has an Image field of its own, and asking twice for one
+       picture is the fault that took the Headline field out of here. */
+    const MARK_ICON = {
+      image: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12.5 2.5L4.5 2.5C3.39543 2.5 2.5 3.39543 2.5 4.5V19.5C2.5 20.6046 3.39543 21.5 4.5 21.5H19.5C20.6046 21.5 21.5 20.6046 21.5 19.5V12.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M5.5 21.5L14.3453 13.5393C15.0247 12.9278 16.0321 12.8547 16.7926 13.3617L21.5 16.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 5L18.5 2.5L21 5M18.5 10V3.10878" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>',
+      emoji: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M8 15C8.91212 16.2144 10.3643 17 12 17C13.6357 17 15.0879 16.2144 16 15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M8.00897 9L8 9M16 9L15.991 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>',
+      back: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>',
+    };
 
     function markField(target) {
       const box = document.createElement('div');
@@ -3007,14 +3016,6 @@
       paintMarkField(target, box);
       return box;
     }
-
-    const MARK_ART = {
-      none: '<span class="mark-pick-bar"><span class="mark-pick-line"></span></span>',
-      emoji: '<span class="mark-pick-bar"><span class="mark-pick-mark" data-mark="emoji"></span>'
-        + '<span class="mark-pick-line"></span></span>',
-      image: '<span class="mark-pick-bar"><span class="mark-pick-mark" data-mark="image"></span>'
-        + '<span class="mark-pick-line"></span></span>',
-    };
 
     function paintMarkField(target, into) {
       const box = into || document.getElementById('editMarkField');
@@ -3026,106 +3027,176 @@
       box.innerHTML = '';
       if (box.hidden) return;
 
-      const m = markOf(target);
-
       const label = document.createElement('span');
       label.className = 'sheet-label';
       label.setAttribute('data-inspect-phrase', '');
       label.textContent = 'Icon';
       box.appendChild(label);
 
-      const pick = document.createElement('div');
-      pick.className = 'layout-pick';
-      pick.id = 'editMarkPick';
-      pick.setAttribute('role', 'radiogroup');
-      pick.setAttribute('aria-label', 'Icon');
-      pick.setAttribute('data-inspect-label', 'Icon picker');
-      [['none', 'None'], ['emoji', 'Emoji'], ['image', 'Image']].forEach(([value, text]) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'layout-pick-item';
-        item.setAttribute('role', 'radio');
-        item.setAttribute('data-mark-kind', value);
-        item.setAttribute('aria-checked', String(m.kind === value));
-        item.tabIndex = m.kind === value ? 0 : -1;
-        item.setAttribute('data-inspect-label',
-          m.kind === value ? 'Icon option — selected' : 'Icon option — resting');
-        item.setAttribute('data-no-phrase', '');
-        item.innerHTML =
-          '<span class="layout-pick-art" aria-hidden="true">' + MARK_ART[value] + '</span>' +
-          '<span class="layout-pick-label">' + text + '</span>';
-        item.addEventListener('click', () => {
-          /* Kept, not cleared. A seller flicking between the two to see
-             which reads better should find the emoji they picked still
-             picked when they come back. */
-          target.mark = Object.assign(markOf(target), { kind: value });
-          /* The first emoji stands in for the choice the moment the option
-             is taken, so the page changes with the press rather than
-             staying put until a second one. */
-          if (value === 'emoji' && !target.mark.emoji) target.mark.emoji = EMOJI[0][0];
-          if (value === 'image' && !target.mark.image) target.mark.image = SAMPLE_PICTURE;
-          paintMarkField(target);
+      const menu = document.createElement('div');
+      menu.className = 'menu mark-menu';
+
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'pic-upload mark-slot';
+      slot.setAttribute('aria-haspopup', 'menu');
+      slot.setAttribute('aria-expanded', 'false');
+      slot.setAttribute('data-no-phrase', '');
+
+      const drop = document.createElement('div');
+      drop.className = 'menu-dropdown menu-dropdown--start';
+      drop.setAttribute('role', 'menu');
+      drop.hidden = true;
+
+      const paintSlot = () => {
+        const m = markOf(target);
+        const set = m.kind === 'emoji' ? !!m.emoji : m.kind === 'image' ? !!m.image : false;
+        const inner = !set ? '<span class="pic-upload-empty" aria-hidden="true"></span>'
+          : m.kind === 'emoji' ? '<span class="pic-upload-emoji" aria-hidden="true">' + m.emoji + '</span>'
+          : '<img class="pic-upload-img" src="' + m.image + '" alt="">';
+        slot.innerHTML = inner +
+          '<span class="pic-upload-badge" aria-hidden="true">' + (set ? PENCIL_SVG : PLUS_SVG) + '</span>';
+        slot.setAttribute('aria-label', set ? 'Change the icon' : 'Add an icon');
+        slot.setAttribute('data-inspect-label', set ? 'Icon — chosen' : 'Icon — empty');
+      };
+
+      /* closeMenus() is the file's own: a click anywhere closes every
+         dropdown on the screen, and a trigger reopens itself afterwards.
+         This only adds the two classes that are this panel's, because a
+         menu that was left wide and flipped up would open that way next
+         time from somewhere there was room. */
+      const close = () => {
+        closeMenus();
+        drop.classList.remove('menu-dropdown--emoji', 'menu-dropdown--up');
+      };
+
+      /* Opened downwards unless the dialog has run out of body below it.
+         The sheet scrolls, so a panel that hangs past the bottom is not
+         lost — but it is read as cut off, and this one is 270 tall. */
+      const place = () => {
+        drop.classList.remove('menu-dropdown--up');
+        /* A drawer is on the bottom edge whatever is above it. */
+        if (window.matchMedia('(max-width: 767px)').matches) return;
+        const room = (box.closest('.sheet-body') || document.documentElement).getBoundingClientRect();
+        if (drop.getBoundingClientRect().bottom > room.bottom) drop.classList.add('menu-dropdown--up');
+      };
+
+      const item = (kind, text, extra) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'menu-item' + (extra || '');
+        b.setAttribute('role', 'menuitem');
+        b.setAttribute('data-no-phrase', '');
+        b.innerHTML = (MARK_ICON[kind] || TRASH_SVG) + '<span>' + text + '</span>';
+        return b;
+      };
+
+      /* Step one: the two ways to fill it, and — only once it is filled —
+         the way back to empty. An always-present Remove on a slot with
+         nothing in it is an action with nothing to act on. */
+      const showChoices = () => {
+        drop.classList.remove('menu-dropdown--emoji');
+        drop.innerHTML = '';
+
+        const pic = item('image', 'Upload an image');
+        pic.addEventListener('click', () => {
+          /* No file dialog in a prototype — the one picture this page has
+             stands in for whichever the seller would choose. */
+          target.mark = Object.assign(markOf(target), { kind: 'image', image: SAMPLE_PICTURE });
+          paintSlot();
+          close();
           refresh();
           split.sync();
         });
-        pick.appendChild(item);
-      });
-      /* A radiogroup of three: arrow keys move the choice and only the
-         checked option holds the tab stop — the Layout picker's own
-         behaviour, because it is the Layout picker's own control. */
-      pick.addEventListener('keydown', (e) => {
-        const items = [...pick.querySelectorAll('.layout-pick-item')];
-        const i = items.indexOf(document.activeElement);
-        if (i < 0) return;
-        let to = null;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = items[(i + 1) % items.length];
-        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = items[(i - 1 + items.length) % items.length];
-        if (!to) return;
-        e.preventDefault();
-        to.focus();
-        to.click();
-      });
-      box.appendChild(pick);
 
-      if (m.kind === 'emoji') box.appendChild(emojiPicker(target));
-      if (m.kind === 'image') box.appendChild(markImage(target));
-    }
+        const emo = item('emoji', 'Choose an emoji');
+        emo.addEventListener('click', showEmoji);
 
-    /* The picture, at the size and shape the page gives it. Pressing again
-       takes it off, the way the card’s own upload does — there is no file
-       dialog in a prototype, and the one picture this page has stands in
-       for whichever the seller would choose. */
-    function markImage(target) {
-      const m = markOf(target);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pic-upload';
-      btn.setAttribute('data-inspect-label', 'Icon picture');
-      btn.setAttribute('data-no-phrase', '');
-      const paint = () => {
-        btn.innerHTML =
-          (m.image ? '<img class="pic-upload-img" src="' + m.image + '" alt="">'
-                   : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
-          '<span class="pic-upload-badge" aria-hidden="true">' + (m.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
-        btn.setAttribute('aria-label', m.image ? 'Change picture' : 'Add a picture');
+        drop.append(pic, emo);
+
+        const m = markOf(target);
+        const set = m.kind === 'emoji' ? !!m.emoji : m.kind === 'image' ? !!m.image : false;
+        if (set) {
+          const rule = document.createElement('hr');
+          rule.className = 'menu-divider';
+          const off = item('remove', 'Remove', ' menu-item--destructive');
+          off.addEventListener('click', () => {
+            /* Back to no icon, and the two answers go with it. Keeping the
+               emoji a seller removed means the next press of Choose an
+               emoji silently re-applies a choice they took off. */
+            target.mark = { kind: 'none', emoji: '', image: '' };
+            paintSlot();
+            close();
+            refresh();
+            split.sync();
+          });
+          drop.append(rule, off);
+        }
+        place();
       };
-      paint();
-      btn.addEventListener('click', () => {
-        m.image = m.image ? '' : SAMPLE_PICTURE;
-        target.mark = m;
-        paint();
-        refresh();
-        split.sync();
+
+      /* Step two, in the same panel. A step that opened a second dialog
+         over the dialog over the page would be three surfaces deep for
+         picking a smiley. */
+      const showEmoji = () => {
+        drop.innerHTML = '';
+        drop.classList.add('menu-dropdown--emoji');
+
+        const head = document.createElement('div');
+        head.className = 'mark-menu-head';
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'mark-menu-back';
+        back.setAttribute('aria-label', 'Back');
+        back.setAttribute('data-no-phrase', '');
+        back.innerHTML = MARK_ICON.back;
+        back.addEventListener('click', showChoices);
+        const title = document.createElement('span');
+        title.setAttribute('data-inspect-phrase', '');
+        title.textContent = 'Emoji';
+        head.append(back, title);
+
+        drop.append(head, emojiPicker(target, () => {
+          paintSlot();
+          close();
+        }));
+        place();
+        const search = drop.querySelector('.emoji-pick .form-input');
+        if (search) search.focus();
+      };
+
+      /* The row kebab's contract, because it is the same menu: stop the
+         press reaching the document, close whatever else is open, and
+         reopen unless this was the one that was open. Without the stop,
+         the document handler closed this dropdown in the same tick the
+         trigger opened it — the panel was built and then hidden, which
+         looked like a dead button. */
+      slot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = !drop.hidden;
+        close();
+        if (wasOpen) return;
+        drop.hidden = false;
+        slot.setAttribute('aria-expanded', 'true');
+        showChoices();
       });
-      return btn;
+
+      /* Everything inside the panel is a press too — searching, going
+         back, picking a glyph — and none of them should shut it. The ones
+         that finish the job close it themselves. */
+      drop.addEventListener('click', (e) => e.stopPropagation());
+      drop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); slot.focus(); } });
+
+      paintSlot();
+      menu.append(slot, drop);
+      box.appendChild(menu);
     }
 
     /* A box to search and a grid to pick from. Searching rather than
        browsing categories: a seller opening this already knows what the
        button is for, and typing the word is shorter than finding the tab
        it lives under. */
-    function emojiPicker(target) {
-      const m = markOf(target);
+    function emojiPicker(target, onPick) {
       const wrap = document.createElement('div');
       wrap.className = 'emoji-pick';
 
@@ -3143,6 +3214,7 @@
       grid.setAttribute('data-inspect-label', 'Emoji grid');
 
       const paint = () => {
+        const m = markOf(target);
         const q = search.value.trim().toLowerCase();
         const hits = q ? EMOJI.filter(([g, words]) => words.indexOf(q) !== -1 || g === q) : EMOJI;
         grid.innerHTML = '';
@@ -3159,20 +3231,20 @@
           cell.type = 'button';
           cell.className = 'emoji-pick-item';
           cell.setAttribute('role', 'option');
-          cell.setAttribute('aria-selected', String(m.emoji === glyph));
-          cell.setAttribute('aria-pressed', String(m.emoji === glyph));
-          /* The words it was found by, so a pointer resting on a cell says
+          cell.setAttribute('aria-selected', String(m.kind === 'emoji' && m.emoji === glyph));
+          cell.setAttribute('aria-pressed', String(m.kind === 'emoji' && m.emoji === glyph));
+          /* The word it was found by, so a pointer resting on a cell says
              what the glyph is — half of them are unreadable at 20px. */
           cell.title = words.split(' ')[0];
           cell.setAttribute('aria-label', words.split(' ')[0]);
           cell.setAttribute('data-no-phrase', '');
           cell.textContent = glyph;
           cell.addEventListener('click', () => {
-            m.emoji = glyph;
-            target.mark = Object.assign(m, { kind: 'emoji' });
+            target.mark = Object.assign(markOf(target), { kind: 'emoji', emoji: glyph });
             paint();
             refresh();
             split.sync();
+            if (onPick) onPick();
           });
           grid.appendChild(cell);
         });

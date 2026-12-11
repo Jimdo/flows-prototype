@@ -9484,54 +9484,168 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   The mark a main link wears (.mark-pick-*, .emoji-pick)
+   The mark a main link wears (.mark-slot, .mark-menu, .emoji-pick)
 
    upstream: none, because @jimdo/ui ships no emoji picker. The nearest
    thing in the package is Inputs/ColorPicker, whose preset grid is 32px
    cells — the swatch size below is read off that rather than invented,
-   so the two grids are recognisably the same object.
+   so the two grids are recognisably the same object. The menu around it
+   is .menu, which is already this file's port of @jimdo/ui's Menu.
 
    A main link can carry a small picture or an emoji in front of its name.
-   Which of the two is a question that decides what is asked under it, so
-   it takes the shape of the Layout picker a few lines above it in the same
-   dialog: three cells on a grey ground, the chosen one white with a blue
-   edge, and a drawing of the button each one makes. The drawing reads
-   --art-frame / --art-pic off the cell, so choosing one colours it without
-   the drawing having to know why.
+   This was three cells of grey ground with a drawing in each — the shape
+   of the Layout picker directly above it, which is exactly why it failed:
+   two identical segmented controls stacked in one dialog read as one
+   control that had been duplicated, and the eye could not tell which of
+   them it had just pressed.
+
+   One empty slot now, and the choice is behind it. Nothing is asked until
+   the seller presses the thing they want to fill, and what opens is the
+   same menu their rows already use.
 
    Used by: bio-page-home (scr-492).
    ═══════════════════════════════════════════════════════════════ */
-.mark-pick-bar {
+
+/* 48, the dialog's own row height. The card's picture control is 80 and
+   this is not that: it produces a 40 mark, and an 80 square under a label
+   would be the largest thing in a column of 48-high rows for the control
+   that makes the smallest thing on the page. */
+.mark-slot,
+.mark-slot .pic-upload-empty,
+.mark-slot .pic-upload-img {
+  width: var(--jui-layout-dimension-m);
+  height: var(--jui-layout-dimension-m);
+}
+/* Empty, the slot is an invitation rather than a filled tile: a dashed
+   edge on the ground the filled one uses, so the two read as the same
+   square in two states instead of as two different controls. */
+.mark-slot .pic-upload-empty {
+  border: 1px dashed var(--jui-color-stroke-primary-on-light);
+  background: var(--jui-color-blue-10);
+}
+.mark-slot .pic-upload-emoji {
   display: flex;
   align-items: center;
-  gap: var(--jui-layout-gap-xxs);
-  width: 64px;
-  padding: var(--jui-layout-gap-xxs);
-  border-radius: var(--jui-style-radius-4);
-  background: var(--art-frame);
-  transition: background-color 150ms ease;
+  justify-content: center;
+  width: var(--jui-layout-dimension-m);
+  height: var(--jui-layout-dimension-m);
+  border-radius: var(--jui-style-radius-8);
+  background: var(--jui-color-blue-10);
+  font-size: 24px;
+  line-height: 1;
 }
-/* The name, at the width .layout-pick-bar draws it. The two bars are the
-   same button seen in two pickers, and a label that changed length between
-   them would be the pickers disagreeing about what they are drawing. */
-.mark-pick-line {
-  width: 28px;
-  height: 4px;
-  border-radius: var(--jui-style-radius-2);
-  background: var(--art-pic);
-  transition: background-color 150ms ease;
+
+/* The menu opens from the slot's left edge, not its right. .menu-dropdown
+   hangs off the right because a kebab sits at the end of its row; this
+   trigger sits at the start of a field, and anchored the usual way the
+   panel ran off the left of a phone.
+   upstream: DataDisplay/DropDown — a placement modifier on this file's own
+   port of it, not a second dropdown. */
+.menu-dropdown--start { right: auto; left: 0; }
+/* No room below inside a scrolling dialog body, so it opens upwards —
+   set from script, which is the only place the room can be measured.
+   upstream: DataDisplay/DropDown — the same dropdown, the other placement. */
+.menu-dropdown--up { top: auto; bottom: calc(100% + var(--jui-layout-gap-xxs)); }
+/* The second step. Wider than a list of three because it holds a grid,
+   and padded like a panel rather than like a menu.
+   upstream: DataDisplay/DropDown — the same dropdown carrying a panel
+   instead of a list of items. */
+.menu-dropdown--emoji {
+  width: 320px;
+  gap: var(--jui-layout-gap-xs);
+  padding: var(--jui-layout-padding-xs);
 }
-/* Round for an emoji, square for a picture. On the page those two differ
-   by their corners and by nothing else, so that is the whole of what the
-   drawing has to say. */
-.mark-pick-mark {
-  width: 12px;
-  height: 12px;
-  background: var(--art-pic);
-  transition: background-color 150ms ease;
+/* The second step's own line: a way back, and the name of where you are.
+   upstream: none, because Navigation/Menu has one level and so has nothing
+   to put a title or a way back on. */
+.mark-menu-head {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xs);
+  font-size: var(--jui-typography-body-small-medium-size);
+  font-weight: var(--jui-typography-body-small-medium-weight);
+  line-height: var(--jui-typography-body-small-medium-lh);
+  color: var(--jui-color-typography-gray-on-light-default);
 }
-.mark-pick-mark[data-mark="emoji"] { border-radius: 999px; }
-.mark-pick-mark[data-mark="image"] { border-radius: var(--jui-style-radius-2); }
+/* 24, so the title sits on one line with it rather than the panel opening
+   on a row of chrome of its own. Buttons/IconButton is 32 at its smallest
+   and carries a toolbar's hover ground, which is a heavier object than the
+   way back out of one step.
+   upstream: none, because Navigation/Menu has one level to go back from. */
+.mark-menu-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jui-layout-dimension-xs, 24px);
+  height: var(--jui-layout-dimension-xs, 24px);
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jui-style-radius-8);
+  background: none;
+  color: var(--jui-color-typography-gray-on-light-subdued);
+  cursor: pointer;
+}
+.mark-menu-back:hover { background: var(--jui-color-gray-50); }
+.mark-menu-back svg { width: 16px; height: 16px; display: block; }
+
+/* ─── The icon menu is a drawer on a phone ───
+   Same argument the share menu makes, and the same numbers, so the two are
+   one object. A popover hangs off the control that opened it; here that
+   control is the last field in a sheet that is already sitting on the
+   bottom edge, so there is no room below it and flipping it up pushed a
+   266px panel out through the top of the sheet and onto the page behind.
+
+   It stops pretending to be a popover and becomes what every other overlay
+   on this screen is: a sheet off the bottom edge, over a scrim, with a grab
+   handle. Second sheet over the first — which is the shape of the question
+   anyway, since nothing here can be answered without leaving the field. */
+@media (max-width: 767px) {
+  .mark-menu .menu-dropdown,
+  .mark-menu .menu-dropdown--emoji {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 41;
+    width: 100%;
+    max-height: 92%;
+    overflow-y: auto;
+    padding: 0 var(--jui-layout-padding-xs)
+             calc(var(--jui-layout-padding-s) + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: var(--jui-style-radius-20) var(--jui-style-radius-20) 0 0;
+  }
+  /* Nothing to flip: a drawer is on the bottom edge either way. */
+  .mark-menu .menu-dropdown--up { top: auto; bottom: 0; }
+
+  /* The sheet's own affordance, which a popover has no use for. */
+  .mark-menu .menu-dropdown::before {
+    content: '';
+    flex-shrink: 0;
+    width: 36px;
+    height: 4px;
+    margin: var(--jui-layout-padding-s) auto var(--jui-layout-padding-xs);
+    border-radius: var(--jui-measurements-size-2);
+    background: var(--jui-color-stroke-gray-default);
+  }
+
+  /* On the menu rather than inside the panel, so a press on it lands on an
+     element outside the dropdown and the document handler that closes every
+     menu on the screen gets it — one way to dismiss, not two. */
+  .mark-menu::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  .mark-menu:has(.menu-dropdown:not([hidden]))::after {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 
 /* A box to search and a grid to pick from. Four rows show at rest and the
    rest scrolls: the fields under it say where the button points, and a
@@ -9547,7 +9661,7 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
   /* Cells, not a column count: the number across follows the width, so the
      same grid is eight wide on a phone and ten in the dialog with no
      breakpoint deciding it. */
-  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
   gap: var(--jui-layout-gap-xs);
   /* Three rows whole and the fourth cut in half — 8 of padding, 3 rows of
      36, 3 gaps of 8, and 20 of the next. The half row is the only thing
