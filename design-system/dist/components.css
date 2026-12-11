@@ -6102,6 +6102,29 @@ body {
    screen — which is how a featured row first came out carrying its picture
    and the icon the picture replaces, side by side. */
 .edit-row-tile[hidden] { display: none; }
+
+/* ── The mark, in the cell the kind's icon had ──
+   A main link can carry an emoji or a small picture, and the list is a map
+   of the page, so the row wears whichever the button wears. The cell keeps
+   its size and its place either way: the row is 56 tall because of this
+   40 square, and a list whose rows changed height as marks were added
+   would be unreadable while it was being edited.
+
+   The emoji keeps the yellow ground — it is a glyph in a tile, the same as
+   the icon it replaces. A picture takes the cell whole: a photograph
+   inset in a coloured square reads as a sticker rather than as the
+   thumbnail it is on the page. */
+.edit-row-tile[data-mark="emoji"] > .edit-row-icon { display: none; }
+.edit-row-emoji {
+  font-size: 20px;
+  line-height: 1;
+  /* The 16 the icon occupies, so the tile is 40 whichever is in it. */
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .edit-row-tile > .edit-row-icon {
   width: 16px;
   height: 16px;
@@ -6180,6 +6203,36 @@ body {
 .edit-chip:focus-within .edit-row-tile > .edit-row-icon,
 .edit-list li.is-dragging .edit-row-tile > .edit-row-icon,
 .edit-chips li.is-dragging .edit-row-tile > .edit-row-icon { opacity: 0; }
+
+/* ── The tile a picture fills ──
+   Below the swap above, not with the emoji rules, because that swap sets
+   the `background` shorthand — declared earlier, this cleared the seller's
+   photograph the moment the pointer crossed the row.
+
+   The cell keeps its 40, so the row stays 56 whether a link carries a
+   picture, an emoji or neither. A list that changed height as marks were
+   added would be unreadable in the middle of being edited. */
+.edit-row-tile[data-mark="image"] {
+  /* Stated, because with the padding gone and the glyph hidden there is
+     nothing left inside to give the cell its size. */
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background-color: var(--jui-color-background-primary-light);
+  background-image: var(--mark-image);
+  background-size: cover;
+  background-position: center;
+}
+.edit-row-tile[data-mark="image"] > .edit-row-icon,
+.edit-row-tile[data-mark="image"] > .edit-row-emoji { display: none; }
+/* A grey glyph over a photograph is invisible, so the handle brings its
+   own ground — the treatment the featured row's thumbnail already uses. */
+.edit-row:hover .edit-row-tile[data-mark="image"] > .edit-row-grip,
+.edit-row:focus-within .edit-row-tile[data-mark="image"] > .edit-row-grip,
+.edit-list li.is-dragging .edit-row-tile[data-mark="image"] > .edit-row-grip {
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--jui-color-gray-white);
+}
 
 /* Body/Small/Medium, which is what the frame binds — it had been regular,
    so every row's name sat a weight below the one the design asks for. */
@@ -9429,6 +9482,128 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
   outline-offset: 4px;
   border-radius: var(--jui-style-radius-8);
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   The mark a main link wears (.mark-pick-*, .emoji-pick)
+
+   upstream: none, because @jimdo/ui ships no emoji picker. The nearest
+   thing in the package is Inputs/ColorPicker, whose preset grid is 32px
+   cells — the swatch size below is read off that rather than invented,
+   so the two grids are recognisably the same object.
+
+   A main link can carry a small picture or an emoji in front of its name.
+   Which of the two is a question that decides what is asked under it, so
+   it takes the shape of the Layout picker a few lines above it in the same
+   dialog: three cells on a grey ground, the chosen one white with a blue
+   edge, and a drawing of the button each one makes. The drawing reads
+   --art-frame / --art-pic off the cell, so choosing one colours it without
+   the drawing having to know why.
+
+   Used by: bio-page-home (scr-492).
+   ═══════════════════════════════════════════════════════════════ */
+.mark-pick-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--jui-layout-gap-xxs);
+  width: 64px;
+  padding: var(--jui-layout-gap-xxs);
+  border-radius: var(--jui-style-radius-4);
+  background: var(--art-frame);
+  transition: background-color 150ms ease;
+}
+/* The name, at the width .layout-pick-bar draws it. The two bars are the
+   same button seen in two pickers, and a label that changed length between
+   them would be the pickers disagreeing about what they are drawing. */
+.mark-pick-line {
+  width: 28px;
+  height: 4px;
+  border-radius: var(--jui-style-radius-2);
+  background: var(--art-pic);
+  transition: background-color 150ms ease;
+}
+/* Round for an emoji, square for a picture. On the page those two differ
+   by their corners and by nothing else, so that is the whole of what the
+   drawing has to say. */
+.mark-pick-mark {
+  width: 12px;
+  height: 12px;
+  background: var(--art-pic);
+  transition: background-color 150ms ease;
+}
+.mark-pick-mark[data-mark="emoji"] { border-radius: 999px; }
+.mark-pick-mark[data-mark="image"] { border-radius: var(--jui-style-radius-2); }
+
+/* A box to search and a grid to pick from. Four rows show at rest and the
+   rest scrolls: the fields under it say where the button points, and a
+   control the seller may not even open must not push those off the
+   dialog. */
+.emoji-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-xs);
+}
+.emoji-pick-grid {
+  display: grid;
+  /* Cells, not a column count: the number across follows the width, so the
+     same grid is eight wide on a phone and ten in the dialog with no
+     breakpoint deciding it. */
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: var(--jui-layout-gap-xs);
+  /* Three rows whole and the fourth cut in half — 8 of padding, 3 rows of
+     36, 3 gaps of 8, and 20 of the next. The half row is the only thing
+     saying there is more below it: at a height that ends on a clean row
+     the box looks like the whole set, and nobody scrolls it. */
+  max-height: 160px;
+  padding: var(--jui-layout-padding-xs);
+  border-radius: var(--jui-style-radius-8);
+  background: var(--jui-color-gray-50);
+  overflow-y: auto;
+}
+.emoji-pick-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jui-style-radius-8);
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.emoji-pick-item:hover { background: var(--jui-color-gray-100); }
+/* Inset, because an outset ring on a 36 cell lands in the gutter and
+   touches the two cells either side of the one that has focus. */
+.emoji-pick-item:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
+  outline-offset: -2px;
+}
+/* The one the button is already wearing — a ground rather than a ring,
+   which at this size would be most of the cell. */
+.emoji-pick-item[aria-pressed="true"] { background: var(--jui-color-blue-10); }
+.emoji-pick-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--jui-layout-padding-xs);
+  font-size: var(--jui-typography-body-small-regular-size);
+  line-height: var(--jui-typography-body-small-regular-lh);
+  color: var(--jui-color-typography-gray-on-light-subdued);
+}
+
+/* ── Several switches, one right edge ──
+   upstream: none, a layout container. A single labelled switch can sit
+   next to its label, and the one this dialog had did. Three of them
+   cannot: the labels are different lengths, so the switches land at three
+   different x and the group reads as a list of unrelated controls. The
+   label takes the slack and every switch ends on the same edge. */
+.sheet-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jui-layout-gap-s);
+}
+.sheet-toggles .sheet-toggle-label { flex: 1; min-width: 0; }
 
 /* Hidden, not gone. The row keeps its place in the list so it can be
    switched back on; the page is where it stops appearing. */

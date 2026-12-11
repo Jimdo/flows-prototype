@@ -1319,6 +1319,61 @@
   }
   .bio-link-arrow { width: 16px; height: 16px; opacity: 0.85; flex-shrink: 0; }
 
+  /* ── The mark a main link wears ──
+     An emoji or a small picture in front of the name, chosen in the editor.
+     The two are not the same object and do not take the same room. An emoji
+     is a glyph on the line the label is already on, so the button keeps the
+     height it has. A picture is a tile, and a tile cannot live inside 16px
+     of vertical padding — the content box is 16 tall, which is smaller than
+     any thumbnail worth showing.
+
+     So with a picture the padding comes in to 8 on the end the picture is
+     at and the button stands 56. The arrow keeps its 20: the picture is a
+     tile inset by the padding that holds it off the corner, and the arrow
+     is a glyph set in from the edge. They are not the same measurement and
+     making them agree would push the picture off its corner. */
+  .bio-link-label { flex: 1; min-width: 0; }
+  .bio-link-mark {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* A box wider than the glyph, so the label starts at the same place
+     whichever emoji is in front of it — and exactly as tall as the label's
+     own line box, so it does not. At 20px the glyph made the button 52
+     where every other button on the page is 48, and a list where only the
+     marked rows are taller reads as a list that has gone wrong. The glyph
+     is set two pixels over the label and overflows the box by one either
+     side, which is what an emoji does in a line of text anyway. */
+  .bio-link-mark[data-mark="emoji"] {
+    width: 24px;
+    height: 16px;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .bio-link-mark[data-mark="image"] {
+    width: 40px;
+    height: 40px;
+    /* The button's own radius less the padding holding the picture off the
+       corner — nested radius, so a square at the full 16 does not read as a
+       corner trying to escape. Clamped at zero because the square themes
+       set the button to 0 and a 4px tile inside one would be the only
+       rounded thing on the page. */
+    border-radius: max(0px, calc(var(--bio-btn-radius) - 8px));
+    overflow: hidden;
+  }
+  .bio-link-mark[data-mark="image"] img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bio-link-btn[data-mark="image"] {
+    min-height: 56px;
+    padding: 8px 20px 8px 8px;
+  }
+
   /* ── Rich button (Figma 13696:81844) ──
      Two-part card: info header (image + bold title) stacked over an action
      row (CTA label + arrow), separated by a 1px gap so the dark page bg
@@ -2426,11 +2481,11 @@
 
     <div class="bio-link-group" id="bio-links">
       <div class="bio-link-btn bio-edit-target" id="bio-mainlink" data-link="real">
-        <span>Free trial session</span>
+        <span class="bio-link-label">Free trial session</span>
         <svg class="bio-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="bio-link-btn" data-link="extra">
-        <span>Website</span>
+        <span class="bio-link-label">Website</span>
         <svg class="bio-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -3288,8 +3343,31 @@
             else btn.removeAttribute('id');
             if (l.pending) btn.setAttribute('data-pending', 'true');
             else btn.removeAttribute('data-pending');
-            var span = btn.querySelector('span');
+            var span = btn.querySelector('.bio-link-label') || btn.querySelector('span');
             if (span) span.textContent = l.label || '';
+            /* ── The mark ──
+               Rebuilt rather than patched: the model is cloned per link and
+               carries whatever the last one left in it. One of the two, or
+               neither — a button with both would be making two claims about
+               the same slot. */
+            var oldMark = btn.querySelector('.bio-link-mark');
+            if (oldMark) oldMark.remove();
+            btn.removeAttribute('data-mark');
+            var mk = l.mark;
+            var marked = mk && mk.kind === 'emoji' ? !!mk.emoji
+              : mk && mk.kind === 'image' ? !!mk.image : false;
+            if (marked) {
+              var mark = document.createElement('span');
+              mark.className = 'bio-link-mark';
+              mark.setAttribute('data-mark', mk.kind);
+              mark.setAttribute('aria-hidden', 'true');
+              if (mk.kind === 'emoji') mark.textContent = mk.emoji;
+              else mark.innerHTML = '<img src="' + mk.image + '" alt="">';
+              btn.insertBefore(mark, btn.firstChild);
+              /* On the button, not only on the mark: it is the button's
+                 padding and the button's height that a picture changes. */
+              btn.setAttribute('data-mark', mk.kind);
+            }
             group.appendChild(btn);
           });
           group.hidden = d.links.length === 0;

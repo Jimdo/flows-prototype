@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=feae958">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=feae958">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=feae958">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=3832ce3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=3832ce3">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=3832ce3">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=feae958">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=feae958"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=3832ce3">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=3832ce3"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -789,7 +789,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=feae958"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=3832ce3"></iframe>
             </div>
           </div>
         </div>
@@ -1672,8 +1672,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=feae958"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=feae958"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=3832ce3"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=3832ce3"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -1896,6 +1896,19 @@
       email:    { label: 'Email me', visible: true },
       call:     { label: 'Call me',  visible: true },
       directions: { label: 'Directions', visible: true },
+      /* The page's own main link. It had no entry here, so the row in the
+         list was the only record of it: editing its name changed nothing
+         that survived the dialog, and links() — which reads the list and
+         keys on a block — skipped it, so the one button the list shows
+         first was the one the page never drew. The row said the page had
+         a website link and the page did not. */
+      /* Wearing one, because the page is the only place a mark can be
+         judged and a screen that ships with none shows a feature nobody
+         can see. A globe, not the laptop that was here first: the laptop
+         is dark grey, and on a dark page it was a smudge where a mark
+         should be. */
+      mainlink: { label: 'My website', visible: true,
+        mark: { kind: 'emoji', emoji: '\uD83C\uDF10', image: '' } },
       map:      { visible: true },
     };
 
@@ -1904,6 +1917,12 @@
        bookings, and the old six booleans could only answer yes or no to one
        of each — a second link added nothing and a booking arrived wearing
        the label of the link slot it had been aliased onto. */
+    /* What a button wears in front of its name, on a block or on a META
+       row. Declared up here with the models it reads: initSetupSplit asks
+       for state() while this script is still running, and a const read
+       above its own line throws. */
+    const markOf = (t) => (t && t.mark) || { kind: 'none', emoji: '', image: '' };
+
     const BLOCKS = new Map();   // key -> { label, kind, editor, creating }
     let blockSeq = 0;
 
@@ -1943,7 +1962,11 @@
       return {
         on: true,
         layout: 'beside',
-        meta: '',
+        /* On, both of them. A booking that knows when it is and what it
+           costs and says neither is a card withholding the two facts a
+           visitor decides on. */
+        showWhen: true,
+        showPrice: true,
         cta: ADV_CTA[b.kind] || ADV_CTA.link,
         image: '',
         // Off until the switch inside the card's fields says otherwise, and
@@ -1951,6 +1974,31 @@
         inline: null,
       };
     }
+    /* ── The booking's own answers ──
+       THINGS.offer is the form that collects them, so its defaults are
+       these — one source, rather than the same two strings written twice
+       and free to drift. */
+    const bookingDefault = () => {
+      const by = {};
+      ((THINGS.offer && THINGS.offer.fields) || []).forEach(([label, , value]) => { by[label] = value; });
+      return { when: by.When || '', price: by.Price || '' };
+    };
+
+    /* The card's second line and the figure on its bar. Both were free
+       fields once; both are facts the booking behind the button already
+       holds, and the dialog now asks only whether to show them. A kind with
+       no date and no price of its own has neither line. */
+    function cardMeta(b) {
+      if (b.kind !== 'book') return '';
+      if (b.advanced && b.advanced.showWhen === false) return '';
+      return (b.booking && b.booking.when) || '';
+    }
+    function cardPrice(b) {
+      if (b.kind !== 'book') return '';
+      if (b.advanced && b.advanced.showPrice === false) return '';
+      return (b.booking && b.booking.price) || '';
+    }
+
     /* What the preview draws it as. Null is a plain bar. */
     function advancedOf(b) {
       if (!(b.advanced && b.advanced.on)) return null;
@@ -1962,9 +2010,9 @@
            twice — and the two could then disagree, with no way to tell
            which one the page would use. One button, one name. */
         title: b.label || '',
-        meta: b.advanced.meta || '',
+        meta: cardMeta(b),
         cta: b.advanced.cta || '',
-        price: b.advanced.price || '',
+        price: cardPrice(b),
         image: b.advanced.image || '',
         kind: b.kind,
         /* What the card finishes on the page, and what it needs to do it.
@@ -1992,14 +2040,35 @@
       // what makes the page follow it.
       document.querySelectorAll('#blockList > li').forEach((li) => {
         const row = li.querySelector('.edit-row');
-        const key = row && row.getAttribute('data-block');
-        const b = key && BLOCKS.get(key);
-        // Hidden is not removed: the row stays in the list, where it can be
-        // switched back on, and only the page stops carrying it.
-        if (!b || li.hidden || b.visible === false) return;
-        out.push({ id: key, label: b.label, pending: !!b.creating, advanced: advancedOf(b) });
+        if (!row || li.hidden) return;
+        const key = row.getAttribute('data-block');
+        if (key) {
+          const b = BLOCKS.get(key);
+          // Hidden is not removed: the row stays in the list, where it can be
+          // switched back on, and only the page stops carrying it.
+          if (!b || b.visible === false) return;
+          out.push({ id: key, label: b.label, pending: !!b.creating,
+            advanced: advancedOf(b), mark: markOut(b) });
+          return;
+        }
+        /* The switch-backed rows. Only the main link: the address row draws
+           a map further down the page and would be on it twice. */
+        const k = row.getAttribute('data-edits');
+        if (k !== 'mainlink' || !ON[k] || META[k].visible === false) return;
+        out.push({ id: k, label: META[k].label, pending: false,
+          advanced: null, mark: markOut(META[k]) });
       });
       return out;
+    }
+
+    /* Only when there is one. A mark the seller has not chosen is not an
+       empty mark — the page draws nothing and the button keeps the shape it
+       has, rather than holding a slot open for a decision nobody made. */
+    function markOut(target) {
+      const m = markOf(target);
+      if (m.kind === 'emoji' && m.emoji) return { kind: 'emoji', emoji: m.emoji };
+      if (m.kind === 'image' && m.image) return { kind: 'image', image: m.image };
+      return null;
     }
 
     /* The region being dragged, which the preview outlines and scrolls to.
@@ -2095,7 +2164,8 @@
 
     function addBlock({ label, kind = 'link', editor = 'mainlink', creating = true, remember = false, review = false, fields = null, advanced = null }) {
       const key = 'blk' + (++blockSeq);
-      BLOCKS.set(key, { label, kind, editor, creating, review, fields });
+      BLOCKS.set(key, { label, kind, editor, creating, review, fields,
+        booking: kind === 'book' ? bookingDefault() : null });
       /* A suggestion arrives wearing the card, while the free one is going
          spare. The product proposed this button; proposing it at the size
          that sells and then handing over a bar is a worse bargain than the
@@ -2107,9 +2177,9 @@
         b.advanced = {
           on: true,
           layout: advanced.layout || 'beside',
-          meta: advanced.meta || '',
+          showWhen: advanced.showWhen !== false,
+          showPrice: advanced.showPrice !== false,
           cta: advanced.cta || ADV_CTA[kind] || ADV_CTA.link,
-          price: advanced.price || '',
           image: advanced.image || '',
         };
       }
@@ -2451,8 +2521,14 @@
          changed is which form. It governs the picture and the bar, and it
          never governed the button's name or where it points, so it has no
          business above those. */
+      /* The page's own main link is a switch rather than an entry, so there
+         is no block to hang a mark on — META is where its label and its
+         visibility already live, and the mark goes with them. */
+      const markTarget = advTarget || (kind === 'mainlink' ? META[kind] : null);
+
+      if (advTarget) editFields.appendChild(layoutRow(kind, advTarget));
+      if (markTarget) editFields.appendChild(markField(markTarget));
       if (advTarget) {
-        editFields.appendChild(layoutRow(kind, advTarget));
         editFields.appendChild(advancedFields(advTarget));
         /* Again, now that the whole group is in the dialog: the first paint
            happens inside layoutRow against a picker that is not yet attached,
@@ -2801,6 +2877,7 @@
             b.advanced = Object.assign({}, b.advanced || {}, { on: false });
           }
           paintLayoutPick(b);
+          paintMarkField(b);
           paintAdvancedFields(b);
           refresh();
           split.sync();
@@ -2908,6 +2985,204 @@
         + '<span class="sp-words sp-words--over"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>'
         + '</span>',
     };
+
+    /* ── What the button wears in front of its name ──
+       A main link can carry an emoji or a small picture. Which of the two
+       is a question that decides what is asked under it, so it is built the
+       way the Layout picker above it is built — three cells, a drawing of
+       the button each one makes, and the control it governs revealed
+       underneath.
+
+       Below Layout rather than above it. The mark belongs to the plain bar;
+       a featured link already has an Image field of its own, and two
+       picture fields on one button is the Headline mistake this dialog
+       made once already. Putting the question above the picker that
+       removes it would mean a field vanishing over the control the seller
+       just pressed. */
+
+    function markField(target) {
+      const box = document.createElement('div');
+      box.className = 'sheet-field';
+      box.id = 'editMarkField';
+      paintMarkField(target, box);
+      return box;
+    }
+
+    const MARK_ART = {
+      none: '<span class="mark-pick-bar"><span class="mark-pick-line"></span></span>',
+      emoji: '<span class="mark-pick-bar"><span class="mark-pick-mark" data-mark="emoji"></span>'
+        + '<span class="mark-pick-line"></span></span>',
+      image: '<span class="mark-pick-bar"><span class="mark-pick-mark" data-mark="image"></span>'
+        + '<span class="mark-pick-line"></span></span>',
+    };
+
+    function paintMarkField(target, into) {
+      const box = into || document.getElementById('editMarkField');
+      if (!box) return;
+      /* A featured link is a card with its own picture, so the question
+         does not apply — and the field goes rather than greying out,
+         because there is nothing here the seller could act on. */
+      box.hidden = !target || !!(target.advanced && target.advanced.on);
+      box.innerHTML = '';
+      if (box.hidden) return;
+
+      const m = markOf(target);
+
+      const label = document.createElement('span');
+      label.className = 'sheet-label';
+      label.setAttribute('data-inspect-phrase', '');
+      label.textContent = 'Icon';
+      box.appendChild(label);
+
+      const pick = document.createElement('div');
+      pick.className = 'layout-pick';
+      pick.id = 'editMarkPick';
+      pick.setAttribute('role', 'radiogroup');
+      pick.setAttribute('aria-label', 'Icon');
+      pick.setAttribute('data-inspect-label', 'Icon picker');
+      [['none', 'None'], ['emoji', 'Emoji'], ['image', 'Image']].forEach(([value, text]) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'layout-pick-item';
+        item.setAttribute('role', 'radio');
+        item.setAttribute('data-mark-kind', value);
+        item.setAttribute('aria-checked', String(m.kind === value));
+        item.tabIndex = m.kind === value ? 0 : -1;
+        item.setAttribute('data-inspect-label',
+          m.kind === value ? 'Icon option — selected' : 'Icon option — resting');
+        item.setAttribute('data-no-phrase', '');
+        item.innerHTML =
+          '<span class="layout-pick-art" aria-hidden="true">' + MARK_ART[value] + '</span>' +
+          '<span class="layout-pick-label">' + text + '</span>';
+        item.addEventListener('click', () => {
+          /* Kept, not cleared. A seller flicking between the two to see
+             which reads better should find the emoji they picked still
+             picked when they come back. */
+          target.mark = Object.assign(markOf(target), { kind: value });
+          /* The first emoji stands in for the choice the moment the option
+             is taken, so the page changes with the press rather than
+             staying put until a second one. */
+          if (value === 'emoji' && !target.mark.emoji) target.mark.emoji = EMOJI[0][0];
+          if (value === 'image' && !target.mark.image) target.mark.image = SAMPLE_PICTURE;
+          paintMarkField(target);
+          refresh();
+          split.sync();
+        });
+        pick.appendChild(item);
+      });
+      /* A radiogroup of three: arrow keys move the choice and only the
+         checked option holds the tab stop — the Layout picker's own
+         behaviour, because it is the Layout picker's own control. */
+      pick.addEventListener('keydown', (e) => {
+        const items = [...pick.querySelectorAll('.layout-pick-item')];
+        const i = items.indexOf(document.activeElement);
+        if (i < 0) return;
+        let to = null;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = items[(i + 1) % items.length];
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = items[(i - 1 + items.length) % items.length];
+        if (!to) return;
+        e.preventDefault();
+        to.focus();
+        to.click();
+      });
+      box.appendChild(pick);
+
+      if (m.kind === 'emoji') box.appendChild(emojiPicker(target));
+      if (m.kind === 'image') box.appendChild(markImage(target));
+    }
+
+    /* The picture, at the size and shape the page gives it. Pressing again
+       takes it off, the way the card’s own upload does — there is no file
+       dialog in a prototype, and the one picture this page has stands in
+       for whichever the seller would choose. */
+    function markImage(target) {
+      const m = markOf(target);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pic-upload';
+      btn.setAttribute('data-inspect-label', 'Icon picture');
+      btn.setAttribute('data-no-phrase', '');
+      const paint = () => {
+        btn.innerHTML =
+          (m.image ? '<img class="pic-upload-img" src="' + m.image + '" alt="">'
+                   : '<span class="pic-upload-empty" aria-hidden="true"></span>') +
+          '<span class="pic-upload-badge" aria-hidden="true">' + (m.image ? PENCIL_SVG : PLUS_SVG) + '</span>';
+        btn.setAttribute('aria-label', m.image ? 'Change picture' : 'Add a picture');
+      };
+      paint();
+      btn.addEventListener('click', () => {
+        m.image = m.image ? '' : SAMPLE_PICTURE;
+        target.mark = m;
+        paint();
+        refresh();
+        split.sync();
+      });
+      return btn;
+    }
+
+    /* A box to search and a grid to pick from. Searching rather than
+       browsing categories: a seller opening this already knows what the
+       button is for, and typing the word is shorter than finding the tab
+       it lives under. */
+    function emojiPicker(target) {
+      const m = markOf(target);
+      const wrap = document.createElement('div');
+      wrap.className = 'emoji-pick';
+
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'form-input';
+      search.placeholder = 'Search';
+      search.setAttribute('aria-label', 'Search emoji');
+      search.setAttribute('data-inspect-label', 'Emoji search');
+
+      const grid = document.createElement('div');
+      grid.className = 'emoji-pick-grid';
+      grid.setAttribute('role', 'listbox');
+      grid.setAttribute('aria-label', 'Emoji');
+      grid.setAttribute('data-inspect-label', 'Emoji grid');
+
+      const paint = () => {
+        const q = search.value.trim().toLowerCase();
+        const hits = q ? EMOJI.filter(([g, words]) => words.indexOf(q) !== -1 || g === q) : EMOJI;
+        grid.innerHTML = '';
+        if (!hits.length) {
+          const none = document.createElement('p');
+          none.className = 'emoji-pick-empty';
+          none.setAttribute('data-inspect-phrase', '');
+          none.textContent = 'Nothing matches “' + search.value.trim() + '”';
+          grid.appendChild(none);
+          return;
+        }
+        hits.forEach(([glyph, words]) => {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'emoji-pick-item';
+          cell.setAttribute('role', 'option');
+          cell.setAttribute('aria-selected', String(m.emoji === glyph));
+          cell.setAttribute('aria-pressed', String(m.emoji === glyph));
+          /* The words it was found by, so a pointer resting on a cell says
+             what the glyph is — half of them are unreadable at 20px. */
+          cell.title = words.split(' ')[0];
+          cell.setAttribute('aria-label', words.split(' ')[0]);
+          cell.setAttribute('data-no-phrase', '');
+          cell.textContent = glyph;
+          cell.addEventListener('click', () => {
+            m.emoji = glyph;
+            target.mark = Object.assign(m, { kind: 'emoji' });
+            paint();
+            refresh();
+            split.sync();
+          });
+          grid.appendChild(cell);
+        });
+      };
+      paint();
+      search.addEventListener('input', paint);
+
+      wrap.append(search, grid);
+      return wrap;
+    }
 
     function advancedFields(b) {
       const box = document.createElement('div');
@@ -3028,13 +3303,17 @@
         box.appendChild(f);
       };
 
-      addField(['Description', 'meta', 'One line about it']);
+      /* No Description. It asked the seller to write a line the booking
+         behind the button already knows, and let the two disagree with
+         nothing to say which one the page would use — the same fault that
+         took the Headline field out of this dialog. The card's second line
+         is read off the thing itself now, and the only question left is
+         whether to show it.
 
-      /* The group reads down the card: the picture, where it sits, the line
-         under the title, then the middle, then the bar. The switch is placed
-         where what it adds appears. */
-      const inlineKind = inlineFor(b);
-      if (inlineKind) box.appendChild(inlineRow(b, inlineKind));
+         The group reads down the card: the picture, where it sits, then
+         what the card carries, then the bar. */
+      const shows = cardShowsGroup(b);
+      if (shows) box.appendChild(shows);
 
       /* The immersive shape draws an arrow where the others draw a labelled
          bar, and a booking taking times on the page writes its own bar from
@@ -3045,45 +3324,95 @@
       if (!noBar) addField(['Button text', 'cta', ADV_CTA[b.kind] || ADV_CTA.link]);
     }
 
-    /* The switch that fills the card's middle. Only a booking and a form get
-       one — see INLINE_KIND. */
-    function inlineRow(b, inlineKind) {
-      const copy = INLINE_COPY[inlineKind];
-      const wrap = document.createElement('div');
-      wrap.className = 'sheet-field sheet-adv';
-
+    /* One switch, built the same way every time. The id is passed because
+       one of them is addressed by it from outside. */
+    function toggleRow(label, checked, onChange, id) {
       const row = document.createElement('div');
       row.className = 'sheet-toggle';
-      const label = document.createElement('span');
-      label.className = 'sheet-toggle-label';
-      label.setAttribute('data-inspect-phrase', '');
-      label.textContent = copy.label;
+      const lab = document.createElement('span');
+      lab.className = 'sheet-toggle-label';
+      lab.setAttribute('data-inspect-phrase', '');
+      lab.textContent = label;
       const sw = document.createElement('span');
       sw.className = 'jui-toggle';
       sw.innerHTML =
-        '<input type="checkbox" id="editInline" aria-label="' + copy.label + '">' +
+        '<input type="checkbox"' + (id ? ' id="' + id + '"' : '') +
+        ' aria-label="' + label + '">' +
         '<span class="jui-toggle-indicator"><span class="jui-toggle-circle">' + TICK_SVG + '</span></span>';
       const input = sw.querySelector('input');
-      input.checked = (b.advanced && b.advanced.inline) === inlineKind;
-      input.addEventListener('change', () => {
-        b.advanced.inline = input.checked ? inlineKind : null;
-        /* Repainted, not just flipped: a booking that takes its times on the
-           page writes its own bar, so the field asking for one goes. */
-        paintAdvancedFields(b);
-        refresh();
-        split.sync();
-      });
-      row.append(label, sw);
-      wrap.appendChild(row);
+      input.checked = checked;
+      input.addEventListener('change', () => onChange(input.checked));
+      row.append(lab, sw);
+      return row;
+    }
 
-      /* What the visitor does, said in their actions rather than ours — what
-         the seller is buying is somebody not having to leave. Always there,
-         not only when the switch is on: it is the reason to turn it on. */
-      const note = document.createElement('p');
-      note.className = 'sheet-adv-note';
-      note.setAttribute('data-inspect-phrase', '');
-      note.textContent = copy.note;
-      wrap.appendChild(note);
+    /* ── What the card shows ──
+       Three switches under one label, on one right edge. Two of them say
+       whether the card repeats something the booking already knows — when
+       it is, and what it costs — and the third says whether the visitor
+       finishes on the page without leaving it. One group, because they are
+       one question asked three times: what does this card carry.
+
+       Only a booking has the first two. A link has no date and no price to
+       repeat, and a form's price is the thing it is asking about.
+
+       The switch that changes what the card *does* is last, with its line
+       under it. The two above change what the card repeats, and a sentence
+       explaining the third would read as explaining all of them if it sat
+       anywhere else. */
+    function cardShowsGroup(b) {
+      const a = b.advanced || {};
+      const inlineKind = inlineFor(b);
+      const dated = b.kind === 'book';
+      if (!dated && !inlineKind) return null;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'sheet-field sheet-adv';
+
+      const label = document.createElement('span');
+      label.className = 'sheet-label';
+      label.setAttribute('data-inspect-phrase', '');
+      label.textContent = 'What the card shows';
+      wrap.appendChild(label);
+
+      const rows = document.createElement('div');
+      rows.className = 'sheet-toggles';
+      wrap.appendChild(rows);
+
+      if (dated) {
+        rows.appendChild(toggleRow('Date and time', a.showWhen !== false, (on) => {
+          a.showWhen = on;
+          refresh();
+          split.sync();
+        }));
+        rows.appendChild(toggleRow('Price', a.showPrice !== false, (on) => {
+          a.showPrice = on;
+          refresh();
+          split.sync();
+        }));
+      }
+
+      if (inlineKind) {
+        const copy = INLINE_COPY[inlineKind];
+        rows.appendChild(toggleRow(copy.label, a.inline === inlineKind, (on) => {
+          b.advanced.inline = on ? inlineKind : null;
+          /* Repainted, not just flipped: a booking that takes its times on
+             the page writes its own bar, so the field asking for one goes. */
+          paintAdvancedFields(b);
+          refresh();
+          split.sync();
+        }, 'editInline'));
+
+        /* What the visitor does, said in their actions rather than ours —
+           what the seller is buying is somebody not having to leave. Always
+           there, not only when the switch is on: it is the reason to turn
+           it on. */
+        const note = document.createElement('p');
+        note.className = 'sheet-adv-note';
+        note.setAttribute('data-inspect-phrase', '');
+        note.textContent = copy.note;
+        wrap.appendChild(note);
+      }
       return wrap;
     }
 
@@ -3359,12 +3688,16 @@
       // it stays where it is and says so instead of disappearing.
       Object.keys(META).forEach((k) => {
         const row = document.getElementById('row' + k.charAt(0).toUpperCase() + k.slice(1));
-        if (row) row.toggleAttribute('data-off', META[k].visible === false);
+        if (!row) return;
+        row.toggleAttribute('data-off', META[k].visible === false);
+        paintMark(row, META[k]);
       });
       BLOCKS.forEach((b, key) => {
         const row = document.querySelector('[data-block="' + key + '"]');
-        if (row) row.toggleAttribute('data-off', b.visible === false);
-        if (row) paintFeatured(row, b);
+        if (!row) return;
+        row.toggleAttribute('data-off', b.visible === false);
+        paintFeatured(row, b);
+        paintMark(row, b);
       });
 
       const capped = limitReached();
@@ -3566,6 +3899,52 @@
        dialog, and a made-up photo is a better stand-in than a grey box
        for judging whether the card earns its height. */
     const SAMPLE_PICTURE = '/flows-prototype/design-system/hifi-designs/pages/images/clara-stone.jpg';
+
+    /* ── What a main link can wear instead of a picture ──
+       Not a Unicode browser. A seller naming a button reaches for the one
+       emoji that says what it is, and the set below is the things the
+       people on this product actually sell — a class, a table, a haircut,
+       a delivery — plus the half-dozen everyone uses for "look here".
+       Each carries the words someone would type looking for it, because
+       nobody searches an emoji by its Unicode name.
+
+       Production would load the full set; the shape of the control is what
+       this is showing, and a short list shows it with no data file. */
+    const EMOJI = [
+      ['\u2728', 'sparkle new special shine'], ['\u2B50', 'star favourite best'],
+      ['\uD83D\uDD25', 'fire hot popular'], ['\uD83D\uDC9B', 'heart love'],
+      ['\uD83D\uDC49', 'point here look'], ['\u2705', 'tick done check yes'],
+      ['\uD83D\uDCC5', 'calendar date booking appointment'], ['\u23F0', 'clock time hours when'],
+      ['\uD83D\uDCCD', 'pin place location address where'], ['\uD83D\uDCDE', 'phone call ring'],
+      ['\u2709\uFE0F', 'email mail write contact'], ['\uD83D\uDCAC', 'chat message talk ask'],
+      ['\uD83D\uDED2', 'shop cart buy store'], ['\uD83D\uDCB3', 'card pay payment price'],
+      ['\uD83C\uDF81', 'gift voucher present offer'], ['\uD83C\uDFF7\uFE0F', 'tag sale discount price'],
+      ['\uD83D\uDCE6', 'parcel delivery shipping post'], ['\uD83D\uDE9A', 'van delivery driving'],
+      ['\uD83E\uDDD8', 'yoga class meditation wellbeing'], ['\uD83C\uDFCB\uFE0F', 'gym training fitness lifting'],
+      ['\uD83C\uDFC3', 'run running course'], ['\uD83E\uDDD6', 'spa sauna massage relax'],
+      ['\uD83D\uDC87', 'haircut salon hair styling'], ['\uD83D\uDC85', 'nails manicure beauty'],
+      ['\uD83D\uDC84', 'makeup beauty lipstick'], ['\u2702\uFE0F', 'scissors cut barber tailor'],
+      ['\uD83D\uDC8D', 'ring jewellery wedding'], ['\uD83D\uDC8E', 'gem jewellery stone'],
+      ['\uD83E\uDDF5', 'thread sewing tailor craft'], ['\uD83E\uDDF6', 'yarn knitting craft wool'],
+      ['\uD83C\uDFA8', 'art paint painting class'], ['\uD83D\uDD8C\uFE0F', 'brush paint art'],
+      ['\uD83D\uDCF7', 'camera photo shoot photography'], ['\uD83C\uDFA5', 'video film shoot'],
+      ['\uD83C\uDFA4', 'mic podcast singing voice'], ['\uD83C\uDFB8', 'guitar music lesson band'],
+      ['\uD83C\uDFB9', 'piano music lesson'], ['\uD83C\uDFAD', 'theatre drama acting'],
+      ['\uD83D\uDCDA', 'books course reading lesson'], ['\u270F\uFE0F', 'pencil write writing notes'],
+      ['\uD83C\uDF10', 'website web globe online'], ['\uD83D\uDCBB', 'laptop online computer work'],
+      ['\uD83D\uDCCA', 'chart coaching business numbers'],
+      ['\uD83E\uDDE0', 'coaching mind therapy thinking'], ['\uD83E\uDD1D', 'handshake consulting meeting'],
+      ['\u2615', 'coffee cafe drink'], ['\uD83C\uDF70', 'cake baking patisserie sweet'],
+      ['\uD83E\uDD50', 'bread bakery baking'], ['\uD83C\uDF55', 'pizza food takeaway'],
+      ['\uD83C\uDF7D\uFE0F', 'restaurant table dinner food booking'], ['\uD83C\uDF77', 'wine tasting drinks bar'],
+      ['\uD83E\uDD57', 'salad healthy food catering'], ['\uD83C\uDF3F', 'plant garden green natural'],
+      ['\uD83D\uDC90', 'flowers florist bouquet'], ['\uD83D\uDC36', 'dog pet walking grooming'],
+      ['\uD83D\uDC31', 'cat pet sitting'], ['\uD83D\uDC76', 'baby childcare kids'],
+      ['\uD83C\uDFE0', 'house home property cleaning'], ['\uD83D\uDD27', 'tools repair handyman fixing'],
+      ['\uD83D\uDD28', 'hammer building carpentry'], ['\uD83D\uDE97', 'car driving garage taxi'],
+      ['\uD83D\uDEB2', 'bike cycling repair'], ['\u2708\uFE0F', 'travel flight trip holiday'],
+      ['\uD83C\uDFD6\uFE0F', 'beach holiday retreat travel'], ['\uD83C\uDF89', 'party event celebration'],
+    ];
     const CROWN_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>';
 
     const PAGE_KINDS = ['book', 'form'];
@@ -4313,6 +4692,10 @@
       if (editingThing && activeBlock && BLOCKS.has(activeBlock)) {
         const b = BLOCKS.get(activeBlock);
         if (value) { b.label = value; paintRow(activeBlock); }
+        /* The card repeats two of these, so they have to survive the dialog
+           that set them. Before, only the name did — every other answer was
+           typed into a form that threw it away. */
+        if (b.kind === 'book') b.booking = readBooking() || b.booking;
         refresh();
         split.sync();
         showEditor(activeEditor, activeBlock);
@@ -4477,6 +4860,59 @@
         }
         cta.textContent = b.advanced.cta;
       }
+    }
+
+    /* ── The row wears what the button wears ──
+       The list is a map of the page, so a link carrying an emoji or a
+       picture says so in the cell its kind's icon had. The cell keeps its
+       40 either way — see .edit-row-tile[data-mark] — so adding a mark
+       never moves the row below it. */
+    function paintMark(row, target) {
+      const tile = row && row.querySelector('.edit-row-tile');
+      if (!tile) return;
+      const m = markOf(target);
+      /* A featured link's picture is the card's, drawn by paintFeatured on
+         a thumbnail of its own. The mark is the plain bar's. */
+      const featured = !!(target && target.advanced && target.advanced.on);
+      const kind = featured ? 'none'
+        : m.kind === 'emoji' && m.emoji ? 'emoji'
+        : m.kind === 'image' && m.image ? 'image' : 'none';
+
+      let glyph = tile.querySelector('.edit-row-emoji');
+      if (kind === 'emoji') {
+        if (!glyph) {
+          glyph = document.createElement('span');
+          glyph.className = 'edit-row-emoji';
+          glyph.setAttribute('aria-hidden', 'true');
+          /* Before the handle, which is stacked over the whole cell —
+             appended after it, the glyph would paint on top of the grip. */
+          tile.insertBefore(glyph, tile.firstChild);
+        }
+        glyph.textContent = m.emoji;
+      } else if (glyph) {
+        glyph.remove();
+      }
+
+      if (kind === 'image') tile.style.setProperty('--mark-image', 'url("' + m.image + '")');
+      else tile.style.removeProperty('--mark-image');
+
+      if (kind === 'none') tile.removeAttribute('data-mark');
+      else tile.setAttribute('data-mark', kind);
+    }
+
+    /* Read back off the form that collected them, by the label each field
+       is under. The pick-a-time form has no When of its own — the visitor
+       supplies it — so it matches nothing here and the booking keeps what
+       it was seeded with. */
+    function readBooking() {
+      const by = {};
+      editFields.querySelectorAll('.sheet-field').forEach((f) => {
+        const l = f.querySelector('.sheet-label');
+        const i = f.querySelector('.form-input');
+        if (l && i) by[l.textContent.trim()] = i.value.trim();
+      });
+      if (!('When' in by) && !('Price' in by)) return null;
+      return { when: by.When || '', price: by.Price || '' };
     }
 
     function paintRow(key) {
