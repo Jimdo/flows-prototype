@@ -1343,17 +1343,39 @@
     width: 40px;
     height: 40px;
   }
-  /* No ground under the glyph. The buttons on this page are already the
-     page's ink at 15%, so a tinted square behind an emoji either matches
-     the button and does nothing or fights it — and an emoji on a chip reads
-     as a sticker stuck to the button rather than as the button's own mark.
-     The box is there for the alignment, not to be seen. */
+  /* No ground. A tinted square behind the glyph was one way to make it fill
+     the slot a photograph fills, and it looked like a sticker on the
+     button — a second, lighter surface inside a surface.
+
+     The glyph fills the slot itself instead. At 24 it was a small mark
+     floating in a 40 box, so in a list holding one of each the
+     photograph's edge sat 8px left of the emoji's and the marks made no
+     column; drawn at the slot's own size it starts where the photograph
+     starts and ends where it ends. The box is left-packed rather than
+     centred because a glyph's advance width is not its ink, and centring
+     put that difference on the left edge — the one edge that has to agree
+     with the picture above or below it. */
   .bio-link-mark[data-mark="emoji"] {
-    font-size: 24px;
+    justify-content: flex-start;
+    font-size: 36px;
     line-height: 1;
+    /* ── Why a glyph needs nudging and a photograph does not ──
+       Flex centring centres the line box; what a reader sees is the ink,
+       and an emoji font does not put one in the middle of the other. Shot
+       the same button with the glyph shown and hidden and diffed the two:
+       the ink lands 3.47px above the button's centre at this size, and the
+       photograph beside it lands at +0.03. line-height does not move it —
+       1, 40px and a block box all measured identically, because the offset
+       is the font's metrics rather than the leading.
+
+       0.096em is that 3.47 expressed against the size, so it holds if the
+       size changes. It is Apple Color Emoji's number; another platform's
+       font will sit differently, and there is no CSS that asks a font
+       where its ink is. */
+    transform: translateY(0.096em);
   }
   .bio-link-mark[data-mark="image"] {
-    /* The button's own radius less the padding holding the picture off the
+    /* The button's own radius less the padding holding the mark off the
        corner — nested radius, so a square at the full 16 does not read as a
        corner trying to escape. Clamped at zero because the square themes
        set the button to 0 and a 4px tile inside one would be the only
