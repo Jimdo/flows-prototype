@@ -1144,27 +1144,15 @@ class JimdoRail extends HTMLElement {
 
     this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', (e) => {
       if (!shell) return;
-      /* A mouse click leaves focus on the button, and the flyout opens on
-         :focus-within as well as :hover — so collapsing with the pointer
-         re-opened the nav and left it open, with no hover to end it. Keyboard
-         keeps its focus (detail is 0 there), because for a keyboard the
-         flyout opening is the point. */
+      /* A mouse click leaves focus on the button, and a focused button
+         inside the rail keeps the float open with no hover to end it.
+         Keyboard keeps its focus (detail is 0 there), because for a
+         keyboard the flyout opening is the point. */
       if (e.detail > 0) e.currentTarget.blur();
-      const next = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
-      shell.dataset.rail = next;
-      /* The toggle is inside the rail, so closing it leaves the pointer on
-         the rail and the hover flyout answered that immediately — the nav
-         you just closed reopened under your cursor. Held until the pointer
-         leaves; see .ia-shell[data-rail-hold] in the stylesheet.
-
-         Only when the pointer is actually on it. Setting the hold
-         unconditionally and clearing it on pointerleave meant a collapse
-         from anywhere else — a keyboard, a pointer already off the rail —
-         armed a hold that no leave could ever clear, and the flyout was
-         dead for the rest of the session. */
-      const onRail = rail && (rail.matches(':hover') || rail.matches(':focus-within'));
-      if (next === 'collapsed' && onRail) shell.dataset.railHold = '';
-      else delete shell.dataset.railHold;
+      shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      /* Collapsing with the pointer still on the rail does not reopen it:
+         the float waits for a pointerenter, and staying put fires none. */
+      clearFloat();
       publishWidth();
       paintToggle();
     });
@@ -1175,27 +1163,54 @@ class JimdoRail extends HTMLElement {
     const paintToggle = () => {
       const t = this.querySelector('[data-ia-rail-toggle]');
       if (!t || !shell) return;
-      const pinned = shell.dataset.rail === 'pinned';
-      t.setAttribute('aria-label', pinned ? 'Collapse the menu' : 'Keep the menu open');
+      t.setAttribute('aria-label',
+        shell.dataset.rail === 'pinned' ? 'Collapse the menu' : 'Keep the menu open');
     };
     paintToggle();
 
-    const releaseHold = () => { if (shell) delete shell.dataset.railHold; };
-    rail?.addEventListener('pointerleave', releaseHold);
-    rail?.addEventListener('focusout', (e) => {
-      if (!rail.contains(e.relatedTarget)) releaseHold();
+    /* ── The flyout, on upstream's two timers ──
+       @jimdo/ia floats the collapsed sidebar open 100ms after the pointer
+       arrives and closes it 300ms after it leaves (FLOAT_DELAY_MS and
+       COLLAPSE_DELAY_MS in Sidebar.tsx). Bound to :hover instead, as this
+       was, the panel flew in and out on every pass of the pointer — a nav
+       that opens because you crossed it on the way to something else is
+       the shifting this screen was reported for.
+
+       The close timer also ignores a pointer that strays a pixel out and
+       comes back, and it holds the panel open while focus is inside it. */
+    const FLOAT_DELAY_MS = 100;
+    const COLLAPSE_DELAY_MS = 300;
+    let floatTimer = null;
+
+    const clearFloat = () => {
+      if (floatTimer) { clearTimeout(floatTimer); floatTimer = null; }
+      delete shell?.dataset.railFloat;
+    };
+
+    rail?.addEventListener('pointerenter', () => {
+      if (!shell || shell.dataset.rail !== 'collapsed') return;
+      if (floatTimer) clearTimeout(floatTimer);
+      floatTimer = setTimeout(() => {
+        floatTimer = null;
+        shell.dataset.railFloat = '';
+      }, FLOAT_DELAY_MS);
     });
 
-    /* The collapsed rail's marks pin it rather than floating it away the
-       moment the pointer lands on the content — a click is a decision. */
-    this.querySelectorAll('.ia-rail-collapsed .ia-nav-item').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (!shell) return;
-        shell.dataset.rail = 'pinned';
-        delete shell.dataset.railHold;
-        publishWidth();
-        paintToggle();
-      });
+    rail?.addEventListener('pointerleave', () => {
+      if (!shell) return;
+      if (floatTimer) clearTimeout(floatTimer);
+      floatTimer = setTimeout(() => {
+        floatTimer = null;
+        /* Focus inside keeps it open — closing the panel a keyboard is
+           working in would drop the caret somewhere it cannot see. */
+        if (rail.contains(document.activeElement)) return;
+        delete shell.dataset.railFloat;
+      }, COLLAPSE_DELAY_MS);
+    });
+
+    /* Escape dismisses it, as upstream's does. */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && shell?.hasAttribute('data-rail-float')) clearFloat();
     });
 
     this.querySelectorAll('[data-ia-accordion]').forEach(btn => {
@@ -1362,24 +1377,35 @@ class JimdoCompanion extends HTMLElement {
       <aside class="ia-companion" id="companionSidebar" aria-label="Companion">
         <div class="ia-companion-clip">
           <div class="ia-companion-panel">
+            <!-- BusinessAssistantSidebar.tsx's header, to the element:
+                 two subtle buttons at the start, the pills centred between
+                 two equal flexible sides, and the docked pair plus the
+                 close at the end. The pills sat at the start here and the
+                 start buttons did not exist at all. -->
             <div class="ia-companion-head">
+              <div class="ia-companion-head-side">
+                <button type="button" class="ia-companion-act" data-ia-companion-new
+                  aria-label="New chat" data-no-phrase>${iconTag('plus-sign')}</button>
+                <button type="button" class="ia-companion-act" data-ia-companion-history
+                  aria-label="Chat history" data-no-phrase>${iconTag('clock-01')}</button>
+              </div>
+
+              <!-- "Text-only segmented control" — PillTabs.tsx says so in
+                   as many words, and ships no icon. The glyphs that were
+                   here are what put a grey disc beside each label. -->
               <div class="ia-pill-tabs" role="tablist" aria-label="Companion">
                 <button type="button" class="ia-pill-tab" role="tab" aria-selected="true"
-                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">${iconTag('bubble-chat')}<span class="ia-pill-label">Chat</span></button>
+                  data-companion-tab="chat" data-inspect-phrase="companion.tab.chat">Chat</button>
                 <button type="button" class="ia-pill-tab" role="tab" aria-selected="false"
-                  data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">${iconTag('idea')}<span class="ia-pill-label">Tips</span></button>
+                  data-companion-tab="tips" data-inspect-phrase="companion.tab.tips">Tips</button>
               </div>
+
               <div class="ia-companion-head-side ia-companion-head-side--end">
-                <!-- The frame draws one control at this end, the close. The
-                     full-width toggle is kept because the behaviour exists
-                     and is otherwise unreachable, and it takes the close's
-                     shape so the pair reads as one group rather than as a
-                     bare glyph beside a disc. -->
-                <button type="button" class="ia-companion-close" data-ia-companion-full
+                <button type="button" class="ia-companion-act" data-ia-companion-full
                   aria-label="Companion at full width" data-no-phrase>${iconTag('arrow-expand-diagonal-01')}</button>
-                <button type="button" class="ia-companion-close" data-ia-companion-shrink
+                <button type="button" class="ia-companion-act" data-ia-companion-shrink
                   aria-label="Show the page again" data-no-phrase>${iconTag('arrow-shrink-01')}</button>
-                <button type="button" class="ia-companion-close" data-ia-companion-close
+                <button type="button" class="ia-companion-act" data-ia-companion-close
                   aria-label="Close Companion" data-no-phrase>${iconTag('cancel-01')}</button>
               </div>
             </div>
@@ -1425,6 +1451,28 @@ class JimdoCompanion extends HTMLElement {
      and the arrows move between them — upstream's handleKeyDown. */
   #wireTabs() {
     const tabs = [...this.querySelectorAll('[data-companion-tab]')];
+    const toChat = () => {
+      const chat = tabs.find(t => t.dataset.companionTab === 'chat');
+      if (chat) chat.click();
+    };
+
+    /* The two controls at the start of the header. New chat does the half
+       of itself that exists here: it comes back to Chat and puts the caret
+       in the composer, which is where a new conversation starts. The
+       thread it would otherwise clear is scripted demo content, and
+       emptying it would leave the panel saying nothing.
+
+       History only comes back to Chat, because "the Chat tab is where it
+       shows" (BusinessAssistantSidebar.tsx) — the panel it opens there is
+       not built. Both are in the header because the product has them, and
+       a header missing two of its five controls is a worse likeness than
+       one whose controls do less. */
+    this.querySelector('[data-ia-companion-new]')?.addEventListener('click', () => {
+      toChat();
+      this.querySelector('.ia-composer-field')?.focus();
+    });
+    this.querySelector('[data-ia-companion-history]')?.addEventListener('click', toChat);
+
     const select = (tab) => {
       tabs.forEach(t => {
         const on = t === tab;

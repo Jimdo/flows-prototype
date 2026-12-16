@@ -765,10 +765,11 @@ jimdo-companion { display: contents; }
   height: 100%;
   background: var(--jui-color-background-gray-light);
   border-right: 1px solid var(--jui-color-stroke-gray-default);
-  /* 300, not 150. The rail's width is the animation now — the page yields
-     to it rather than being slid out from under it — so it is the same
-     movement the Companion's window makes and runs for the same length. */
-  transition: width 300ms ease-out;
+  /* Upstream's sidebarExpandTransition, to the number: 150ms on
+     cubic-bezier(0.5, 0, 0.175, 1). It was 300ms ease-out here, which is
+     the Companion's curve — twice as long and a different shape, so the
+     nav read as a different control from the one in the product. */
+  transition: width 150ms cubic-bezier(0.5, 0, 0.175, 1);
 }
 
 /* No gutter: upstream's Frame sets the content's margin to the navigation's
@@ -797,8 +798,7 @@ jimdo-companion { display: contents; }
   from { transform: translateX(-12px); opacity: 0; }
 }
 
-.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
-.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-full {
+.ia-shell[data-rail="collapsed"][data-rail-float] .ia-rail-full {
   /* It arrives rather than appearing. The panel goes from display:none to
      display:flex, which no transition can see, so the movement is a
      keyframe — those do run on the frame an element is first laid out.
@@ -827,27 +827,22 @@ jimdo-companion { display: contents; }
 .ia-rail-full { display: none; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 .ia-rail-collapsed { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 
+/* The float is a state the script sets, not a :hover selector. Upstream
+   opens it on a 100ms timer and closes it 300ms after the pointer leaves —
+   so a pointer crossing the nav on its way somewhere else never opens it,
+   and a pointer that strays one pixel out never shuts it. Bound to :hover
+   the panel flew in and out on every pass, which is most of what read as
+   the nav shifting. */
 .ia-shell[data-rail="pinned"] .ia-rail-full,
-.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
-.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-full { display: flex; }
+.ia-shell[data-rail="collapsed"][data-rail-float] .ia-rail-full { display: flex; }
 
 .ia-shell[data-rail="pinned"] .ia-rail-collapsed,
-.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-collapsed,
-.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-collapsed { display: none; }
+.ia-shell[data-rail="collapsed"][data-rail-float] .ia-rail-collapsed { display: none; }
 
-/* ── Not straight after you asked for it to close ──
-   The toggle is inside the rail, so collapsing it leaves the pointer on the
-   rail — and the float answered that hover immediately. The nav you just
-   closed reopened under your cursor, and on the way there the full panel
-   spent the width transition inside a box narrowing to 64, which is what
-   wrapped "Dashboard" onto a second line.
-
-   Held until the pointer leaves. Coming back is a new hover and opens the
-   flyout the way it should. */
-.ia-shell[data-rail-hold] .ia-rail:hover .ia-rail-full,
-.ia-shell[data-rail-hold] .ia-rail:focus-within .ia-rail-full { display: none; }
-.ia-shell[data-rail-hold] .ia-rail:hover .ia-rail-collapsed,
-.ia-shell[data-rail-hold] .ia-rail:focus-within .ia-rail-collapsed { display: flex; }
+/* Collapsing with the pointer still on the rail does not reopen it. There
+   is nothing here to say so: the float is driven by pointerenter, and
+   staying put fires no new enter — which is how upstream behaves too, and
+   why the data-rail-hold this file used to carry could go. */
 
 /* ── Rail header — the mark, and the control that pins or unpins ── */
 .ia-rail-header {
@@ -1154,9 +1149,9 @@ jimdo-companion { display: contents; }
 .ia-shell[data-companion="full"] .ia-companion-resize { display: none; }
 /* One of the pair at a time, and the class these carry sets display, which
    out-ranks a bare attribute selector — so the state rules carry it too. */
-.ia-companion-close[data-ia-companion-shrink] { display: none; }
-.ia-shell[data-companion="full"] .ia-companion-close[data-ia-companion-full] { display: none; }
-.ia-shell[data-companion="full"] .ia-companion-close[data-ia-companion-shrink] { display: flex; }
+.ia-companion-act[data-ia-companion-shrink] { display: none; }
+.ia-shell[data-companion="full"] .ia-companion-act[data-ia-companion-full] { display: none; }
+.ia-shell[data-companion="full"] .ia-companion-act[data-ia-companion-shrink] { display: flex; }
 
 .ia-companion-panel {
   position: relative;
@@ -1228,33 +1223,36 @@ jimdo-companion { display: contents; }
 .ia-companion-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--jui-layout-gap-xs);
   flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--jui-layout-padding-xs) 0;
+  /* paddingBlock="s" on the header FlexBox. */
+  padding: var(--jui-layout-padding-s) 0;
   background: var(--jui-color-background-gray-light);
 }
 
-/* The tray is a capsule on the canvas grey, 4 of padding, 4 between. */
+/* The tray is radius/m on the canvas grey, 4 of padding, 4 between — not a
+   capsule. PillTabs.module.scss sets $jui-style-radius-m on .tabsList, and
+   at 100px the tray read as a different family from every other grouped
+   control in the product. */
 .ia-pill-tabs {
   display: flex;
   gap: var(--jui-layout-gap-xxs);
   flex-shrink: 0;
   padding: var(--jui-layout-padding-xxs);
-  border-radius: 100px;
-  background: var(--jui-color-background-gray-canvas);
+  border-radius: var(--jui-style-radius-m);
+  background: var(--jui-color-background-gray-dark);
 }
 /* primitive-override */
 .ia-pill-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--jui-layout-gap-xs);
   width: auto;
   height: var(--jui-layout-dimension-s);
+  /* padding-inline: $jui-layout-padding-s, from PillTabs.module.scss. */
   padding: var(--jui-layout-padding-xxs) var(--jui-layout-padding-s);
   border: 1px solid transparent;
   border-radius: var(--jui-component-button-radius);
@@ -1267,60 +1265,62 @@ jimdo-companion { display: contents; }
   letter-spacing: var(--jui-typography-link-small-ls);
   cursor: pointer;
 }
-.ia-pill-tab jimdo-icon { display: flex; flex-shrink: 0; }
-.ia-pill-tab jimdo-icon svg { width: 16px; height: 16px; }
 
-/* The chosen one is @jimdo/ui's `smart` secondary: white inside, the
-   gradient outside, and the label clipped out of the same gradient. The
-   stroke is drawn as two backgrounds — a white padding-box over a gradient
-   border-box — which is how the package draws it. */
+/* PillTabs.tsx: `buttonStyle={isSelected ? 'secondary' : 'subtle'}`, with
+   shadow lvl-1 on the selected one. It was the smart gradient here — white
+   inside, the gradient outside, the label clipped out of it — which is a
+   handsome control and not this one. secondaryButton's three values are
+   the installed package's: #ffffff, a #b4c4ff edge and #004ced text. */
 .ia-pill-tab[aria-selected="true"] {
-  border-color: transparent;
-  border-radius: 100px;
-  background-image:
-    linear-gradient(var(--jui-color-background-gray-light), var(--jui-color-background-gray-light)),
-    linear-gradient(121deg, var(--jui-color-blue-500) 4%, var(--jui-color-red-300) 110%, var(--jui-color-yellow-300) 162%);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
+  border-color: var(--jui-color-blue-100);
+  background: var(--jui-color-gray-white);
   color: var(--jui-color-actions-primary-rest);
-}
-.ia-pill-tab[aria-selected="true"] .ia-pill-label {
-  background-image: linear-gradient(121deg, var(--jui-color-blue-500) 4%, var(--jui-color-red-300) 110%, var(--jui-color-yellow-300) 162%);
-  -webkit-background-clip: text;
-          background-clip: text;
-  color: transparent;
+  box-shadow: var(--jui-effects-on-light-shadow-lvl-1);
 }
 .ia-pill-tab:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
 
 /* The frame puts the switch at one end and the close at the other, so the
    sides do not need equal weight to keep anything centred. */
+/* "Equal sides keep the pills centred whether or not the left buttons
+   render" — .headerSide in BusinessAssistantSidebar.module.scss. The header
+   was space-between with the pills at the start, so the tabs sat against
+   the panel's left edge instead of in the middle of it. */
 .ia-companion-head-side {
   display: flex;
   align-items: center;
   gap: var(--jui-layout-gap-xs);
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
 }
 .ia-companion-head-side--end { justify-content: flex-end; }
 
-/* A 40px disc on the canvas grey, not a 32px subtle square. */
-.ia-companion-close {
+/* Every control in this header is Button buttonStyle="subtle" buttonSize
+   ="small" noGutter — all five of them, in BusinessAssistantSidebar.tsx.
+   Subtle has no ground: it is a glyph that takes one on hover. These were
+   filled discs of background-gray-canvas, which put a grey circle behind
+   every icon in the panel and made the header the busiest thing in it. */
+.ia-companion-act {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--jui-layout-dimension-m);
-  height: var(--jui-layout-dimension-m);
+  width: var(--jui-layout-dimension-s);
+  height: var(--jui-layout-dimension-s);
   flex-shrink: 0;
   padding: 0;
-  border: 0;
-  border-radius: 100px;
-  background: var(--jui-color-background-gray-canvas);
+  border: 1px solid transparent;
+  border-radius: var(--jui-style-radius-xs);
+  background: transparent;
   color: var(--jui-color-typography-gray-on-light-default);
   cursor: pointer;
+  transition: background-color 200ms ease-out;
 }
-.ia-companion-close:hover { background: var(--jui-color-gray-100); }
-.ia-companion-close jimdo-icon { display: flex; }
-.ia-companion-close jimdo-icon svg { width: 16px; height: 16px; }
-.ia-companion-close:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
+/* subtleButton's own hover and active, read off the installed package:
+   rgba(0,0,0,0.02) and 0.04. gray-100 was six times the first. */
+.ia-companion-act:hover { background: rgba(0, 0, 0, 0.02); }
+.ia-companion-act:active { background: rgba(0, 0, 0, 0.04); }
+.ia-companion-act jimdo-icon { display: flex; }
+.ia-companion-act jimdo-icon svg { width: 16px; height: 16px; }
+.ia-companion-act:focus-visible { outline: 2px solid var(--jui-color-actions-primary-rest); outline-offset: 2px; }
 
 .ia-companion-body {
   display: flex;
@@ -1611,26 +1611,42 @@ jimdo-companion { display: contents; }
   padding: var(--jui-layout-padding-xs) 0;
   background: var(--jui-color-background-gray-light);
 }
+/* ── The composer is a card, not a capsule ──
+   ChatInput.module.scss describes the control it is porting in one line:
+   "CompanionKit .Companion/Input without context: a card with a 1px
+   border, the text on top and the action row below it. Padding,
+   background, border and radius come from the Grid props." Those props
+   are padding="s", backgroundColor="gray-light", borderRadius="m",
+   hasBorder, borderColor="gray-default".
+
+   This was a 56px capsule with the send disc inside it and a blue shadow
+   under it, built from Figma 18028:42077. That frame is a different
+   drawing of the same idea; the product ships this one. */
 .ia-composer-box {
   display: flex;
-  align-items: center;
-  gap: var(--jui-layout-gap-m);
+  flex-direction: column;
   width: 100%;
-  min-height: 56px;
-  padding: var(--jui-layout-padding-s) var(--jui-layout-padding-s) var(--jui-layout-padding-s) var(--jui-measurements-size-20);
-  border: 1px solid var(--jui-color-gray-200);
-  border-radius: 100px;
+  padding: var(--jui-layout-padding-s);
+  border: 1px solid var(--jui-color-stroke-gray-default);
+  border-radius: var(--jui-style-radius-m);
   background: var(--jui-color-background-gray-light);
-  /* Local/Companion Input Blue — blue-500 at 8%, 8 down, 16 of blur. */
-  box-shadow: 0 8px 16px color-mix(in srgb, var(--jui-color-blue-500) 8%, transparent);
   transition: border-color 150ms ease-out;
 }
-.ia-composer-box:hover { border-color: var(--jui-color-gray-300); }
+/* The package's own two: field-stroke-hover on hover, and input-focus —
+   a stroke-width-large ring at offset 2 — with the border going back to
+   its resting grey underneath it. */
+.ia-composer-box:hover { border-color: var(--jui-component-input-color-field-stroke-hover); }
+.ia-composer-box:has(.ia-composer-field:focus) {
+  outline: var(--jui-style-stroke-width-large) solid var(--jui-color-stroke-primary-actionable);
+  outline-offset: 2px;
+  border-color: var(--jui-color-stroke-gray-default);
+}
 .ia-composer-field {
-  flex: 1 0 0;
+  width: 100%;
   min-width: 0;
   max-height: 104px;
-  padding: 0;
+  /* TextArea keeps its own padding inside the card's. */
+  padding: var(--jui-layout-padding-xs);
   border: 0;
   background: none;
   resize: none;
@@ -1639,8 +1655,15 @@ jimdo-companion { display: contents; }
   line-height: var(--jui-typography-body-medium-regular-lh);
   color: var(--jui-color-typography-gray-on-light-default);
 }
-.ia-composer-field::placeholder { color: var(--jui-color-gray-400); }
+.ia-composer-field::placeholder { color: var(--jui-color-typography-gray-on-light-subdued); opacity: 1; }
 .ia-composer-field:focus { outline: none; }
+/* The action row, under the text and against the right edge. */
+.ia-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--jui-layout-gap-xxs);
+}
 /* primitive-override */
 .ia-composer-send {
   display: flex;

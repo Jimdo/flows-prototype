@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the design editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=07d03bb">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=07d03bb">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=07d03bb">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=2ef8d9b">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=2ef8d9b">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=2ef8d9b">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=07d03bb">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=07d03bb"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=2ef8d9b">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=2ef8d9b"></script>
 <style>
   /* ─── Screen overrides ───
      The frame is the setup split in editor mode, same as the link editor.
@@ -1030,37 +1030,53 @@
       padding: var(--jui-layout-padding-m) var(--layout-spacing-lg) var(--layout-spacing-lg);
     }
 
-    /* ── The page is as big as the page, and the column is as big as the
-       page ──
-       Both halves were 50/50, with the phone centred in its half. That put
-       the slack wherever the window happened to leave it: at 1200 with the
-       panel shut the preview column was 564 holding a 280 phone, so the
-       page sat 142 from the editor and 142 from the window's edge while the
-       list sat 24 from the Companion. Three different gaps reading left to
-       right, none of them chosen.
+    /* ── Half each, and the page gives way first ──
+       The preview column was the page plus even room and the editor took
+       what was left. That read beautifully until the Companion was open on
+       a narrower window: the editor holds a 360 floor and the column held
+       a fixed 293, and once the two came to more than the row had, the
+       page was simply pushed out through the right-hand edge — the phone
+       and its address cut off at the window.
 
-       The preview column is the page plus even room now, and the editor
-       takes what is left. That makes the row read 24 | 48 | 24 at every
-       width: the list is 24 from the panel, the page is 24 from the
-       window's edge, and the gutter between them is the two columns' own
-       padding meeting. Nothing is centred in slack because there is none.
-
-       This gives up the even split asked for earlier. It has to: a fixed
-       page centred in a growing column and equal outer insets are the same
-       measurement answered two ways, and they agree at exactly one window
-       width. */
-    /* 0.68, not the frame's own 0.7778. The page is a reference here, not
-       the subject: the seller is editing the list beside it and glancing
-       across to check. Smaller leaves the column it needs smaller too,
-       which is where the rest of the width goes. */
-    .ia-main .app-shell-setup-split { --bp-scale: 0.68; }
-    .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
-      flex: 0 0 auto;
-      width: calc(360px * var(--bp-scale) + 2 * var(--layout-spacing-lg));
-    }
+       Both halves are flexible now. With the Companion away they settle at
+       half each; with it open the editor keeps its 360 and the column
+       takes the remainder, however little that is. Nothing is pushed
+       anywhere, because nothing refuses to shrink. */
     .ia-main .app-shell-setup-split[data-layout="step"] .setup-split-form {
-      flex: 1 1 auto;
+      flex: 1 1 0;
     }
+    .ia-main .app-shell-setup-split[data-mode="editor"] .setup-split-preview {
+      flex: 1 1 0;
+      min-width: 0;
+      /* size, not inline-size: the page is measured against the column's
+         height as well, and cqb only resolves against a size container. */
+      container-type: size;
+      container-name: bppreview;
+    }
+
+    /* ── The page is as big as its column lets it be ──
+       --bp-scale has to be a plain number — the frame is a fixed 360x686
+       box drawn at scale() — so it cannot be a percentage of anything. It
+       can be a division, though: calc of a length over a length yields the
+       number, which is how this reads the column without a breakpoint and
+       without a ladder of container queries that would make the page jump
+       between fixed sizes as the panel moves.
+
+       Three terms. The width the column has after its own padding; the
+       height it has after that padding and the address block beneath the
+       page; and 0.7778, the frame's own scale — the page is a reference
+       here rather than the subject, and at half the row it would otherwise
+       grow to very nearly life size and take the screen over. The floor
+       keeps it from vanishing
+       when the Companion is opened on a narrow window — and below that
+       there is a rule further down that takes the column away entirely,
+       because a sliver of a phone is worse than no phone. */
+    .ia-main .setup-preview-panel {
+      --bp-scale: clamp(0.4,
+        min(calc((100cqi - 48px) / 360px), calc((100cqb - 128px) / 686px)),
+        0.7778);
+    }
+
     /* The two columns' own padding is the gutter: 24 from the list and 24
        round the page, meeting at 48. The row carried another 8 on top,
        which made the gutter 56 where both outer insets are 24 — the one
@@ -1263,19 +1279,24 @@
     <!-- The way in for anything the tips did not think of. A field, not a
          button: by the time a seller looks over here the question is
          already a sentence. -->
-    <!-- Figma 18028:42077 "AI Panel / Chat Bar": a 56px capsule with the
-         send disc inside it, and the line every assistant has to carry
-         centred 8 under. Outside both views, because the frame keeps one
-         bar under the chat and the tips alike. -->
+    <!-- ChatInput.tsx, which its own stylesheet describes as "CompanionKit
+         .Companion/Input without context: a card with a 1px border, the
+         text on top and the action row below it". It was built here from
+         Figma 18028:42077 as a 56px capsule with the send disc inside it,
+         which is not the control the product ships. Outside both views,
+         because the frame keeps one bar under the chat and the tips
+         alike. -->
     <div class="ia-composer">
       <div class="ia-composer-box"
-        data-inspect-label="Business Assistant Input — Figma I18028:42077;6740:8932"
-        data-inspect-tokens='[{"prop":"height","figma":"56","value":"56px"},{"prop":"border-radius","figma":"100","value":"100px"},{"prop":"border","figma":"color/gray/200","css":"--jui-color-gray-200","value":"1px #d5d5d5"},{"prop":"shadow","figma":"Local/Companion Input Blue","value":"0 8px 16px #004ced14"},{"prop":"padding-left","figma":"measurements/size/20","value":"20px"}]'>
+        data-inspect-label="Business Assistant Input — ChatInput.tsx"
+        data-inspect-tokens='[{"prop":"padding","figma":"layout/padding/s","css":"--jui-layout-padding-s","value":"12px"},{"prop":"background","figma":"background/gray/light","css":"--jui-color-background-gray-light","value":"#ffffff"},{"prop":"border-radius","figma":"style/radius/m","css":"--jui-style-radius-m","value":"12px"},{"prop":"border","figma":"color/stroke/gray/default","css":"--jui-color-stroke-gray-default","value":"1px #e6e6e6"},{"note":"The textarea takes layout/padding/xs inside the card and the action row sits under it, right-aligned at gap/xxs."}]'>
         <textarea class="ia-composer-field" rows="1" data-no-phrase
           placeholder="Ask anything" aria-label="Ask Companion anything"></textarea>
-        <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase disabled>
-          <jimdo-icon name="arrow-up-02"></jimdo-icon>
-        </button>
+        <div class="ia-composer-actions">
+          <button type="button" class="ia-composer-send" aria-label="Send" data-no-phrase disabled>
+            <jimdo-icon name="arrow-up-02"></jimdo-icon>
+          </button>
+        </div>
       </div>
       <p class="ia-disclaimer" data-inspect-phrase="companion.disclaimer">AI can make mistakes</p>
     </div>
@@ -1349,7 +1370,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=07d03bb"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=2ef8d9b"></iframe>
             </div>
             <!-- On the stage rather than inside the frame: the frame is
                  scaled to fit, and a mark inside it would shrink with the
@@ -1709,8 +1730,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=07d03bb"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=07d03bb"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=2ef8d9b"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=2ef8d9b"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
 
