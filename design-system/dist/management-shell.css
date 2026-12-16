@@ -793,8 +793,17 @@ jimdo-companion { display: contents; }
    So the rail keeps its 64 in the flow and the full panel is drawn over the
    content from inside it. .ia-rail is already position:relative and
    z-index 40, so the panel anchors to it and paints above the editor. */
+@keyframes ia-rail-flyout {
+  from { transform: translateX(-12px); opacity: 0; }
+}
+
 .ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
 .ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-full {
+  /* It arrives rather than appearing. The panel goes from display:none to
+     display:flex, which no transition can see, so the movement is a
+     keyframe — those do run on the frame an element is first laid out.
+     Short: it is a flyout answering a hover, not a drawer. */
+  animation: ia-rail-flyout 160ms ease-out;
   position: absolute;
   top: 0;
   bottom: 0;

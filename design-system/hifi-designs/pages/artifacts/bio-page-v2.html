@@ -1356,11 +1356,18 @@
      put that difference on the left edge — the one edge that has to agree
      with the picture above or below it. */
   .bio-link-mark[data-mark="emoji"] {
-    justify-content: flex-start;
-    /* 30, not 36. The slot stays 40 and the button stays 56 — the height
-       is the slot plus its padding, not the glyph — so a smaller mark
+    /* Centred, not packed left. Left-packing put the glyph's edge where a
+       photograph's edge is, which lined the two up and left the glyph
+       looking shoved against the button's padding — a photograph fills its
+       slot and a glyph does not, so matching their edges matches the wrong
+       thing. Centred in the 40 slot it carries the same 7px on all four
+       sides, and with the slot's own 8 that is 15 of air around it
+       whichever way you measure. */
+    justify-content: center;
+    /* 26. The slot stays 40 and the button stays 56 — the height is the
+       slot plus its padding, not the glyph — so the size of the mark
        changes nothing in the list but its own weight. */
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1;
     /* ── Why a glyph needs nudging and a photograph does not ──
        Flex centring centres the line box; what a reader sees is the ink,
@@ -1371,13 +1378,19 @@
        1, 40px and a block box all measured identically, because the offset
        is the font's metrics rather than the leading.
 
-       2.25px is the measurement at this size. It is not a clean fraction of
-       the size — at 36 it was 3.47, and 0.096em of 30 is 2.88, which
-       overshot by 0.78 — so it is written in pixels and has to be measured
-       again if the size moves. It is Apple Color Emoji's number; another
-       platform's font will sit differently, and there is no CSS that asks
-       a font where its ink is. */
-    transform: translateY(2.25px);
+       2.72px is the measurement at this size, and it is the font's rather
+       than any one glyph's: seven emoji shot the same way landed at -2.72,
+       -2.72, -2.72, -2.72, -2.72, -2.84 and -3.09, so five of seven agree
+       exactly and the stragglers are their own artwork — a figure sitting
+       cross-legged is not vertically symmetric, and correcting for that
+       would be correcting the drawing.
+
+       In pixels, not em. It does not scale: at 30 the same measurement was
+       2.25 and at 36 it was 3.47, so it has to be taken again if the size
+       moves. It is Apple Color Emoji's number; another platform's font
+       will sit differently, and there is no CSS that asks a font where its
+       ink is. */
+    transform: translateY(2.72px);
   }
   .bio-link-mark[data-mark="image"] {
     /* The button's own radius less the padding holding the mark off the

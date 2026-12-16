@@ -1140,6 +1140,8 @@ class JimdoRail extends HTMLElement {
        narrowing the page only resizes a column of full-width rows. The rail
        animates its own width and everything to the right of it yields,
        which is what @jimdo/ia does and what a nav opening looks like. */
+    const rail = this.querySelector('.ia-rail');
+
     this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', (e) => {
       if (!shell) return;
       /* A mouse click leaves focus on the button, and the flyout opens on
@@ -1153,14 +1155,32 @@ class JimdoRail extends HTMLElement {
       /* The toggle is inside the rail, so closing it leaves the pointer on
          the rail and the hover flyout answered that immediately — the nav
          you just closed reopened under your cursor. Held until the pointer
-         actually leaves; see .ia-shell[data-rail-hold] in the stylesheet. */
-      if (next === 'collapsed') shell.dataset.railHold = '';
+         leaves; see .ia-shell[data-rail-hold] in the stylesheet.
+
+         Only when the pointer is actually on it. Setting the hold
+         unconditionally and clearing it on pointerleave meant a collapse
+         from anywhere else — a keyboard, a pointer already off the rail —
+         armed a hold that no leave could ever clear, and the flyout was
+         dead for the rest of the session. */
+      const onRail = rail && (rail.matches(':hover') || rail.matches(':focus-within'));
+      if (next === 'collapsed' && onRail) shell.dataset.railHold = '';
       else delete shell.dataset.railHold;
       publishWidth();
+      paintToggle();
     });
 
-    const rail = this.querySelector('.ia-rail');
-    const releaseHold = () => { delete shell?.dataset.railHold; };
+    /* One control, two jobs: it closes the nav when the nav is open and
+       pins it when the flyout is showing. It said "Collapse the menu" in
+       both. */
+    const paintToggle = () => {
+      const t = this.querySelector('[data-ia-rail-toggle]');
+      if (!t || !shell) return;
+      const pinned = shell.dataset.rail === 'pinned';
+      t.setAttribute('aria-label', pinned ? 'Collapse the menu' : 'Keep the menu open');
+    };
+    paintToggle();
+
+    const releaseHold = () => { if (shell) delete shell.dataset.railHold; };
     rail?.addEventListener('pointerleave', releaseHold);
     rail?.addEventListener('focusout', (e) => {
       if (!rail.contains(e.relatedTarget)) releaseHold();
@@ -1170,7 +1190,11 @@ class JimdoRail extends HTMLElement {
        moment the pointer lands on the content — a click is a decision. */
     this.querySelectorAll('.ia-rail-collapsed .ia-nav-item').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (shell) shell.dataset.rail = 'pinned';
+        if (!shell) return;
+        shell.dataset.rail = 'pinned';
+        delete shell.dataset.railHold;
+        publishWidth();
+        paintToggle();
       });
     });
 
