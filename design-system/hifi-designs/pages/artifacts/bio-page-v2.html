@@ -1357,7 +1357,10 @@
      with the picture above or below it. */
   .bio-link-mark[data-mark="emoji"] {
     justify-content: flex-start;
-    font-size: 36px;
+    /* 30, not 36. The slot stays 40 and the button stays 56 — the height
+       is the slot plus its padding, not the glyph — so a smaller mark
+       changes nothing in the list but its own weight. */
+    font-size: 30px;
     line-height: 1;
     /* ── Why a glyph needs nudging and a photograph does not ──
        Flex centring centres the line box; what a reader sees is the ink,
@@ -1368,11 +1371,13 @@
        1, 40px and a block box all measured identically, because the offset
        is the font's metrics rather than the leading.
 
-       0.096em is that 3.47 expressed against the size, so it holds if the
-       size changes. It is Apple Color Emoji's number; another platform's
-       font will sit differently, and there is no CSS that asks a font
-       where its ink is. */
-    transform: translateY(0.096em);
+       2.25px is the measurement at this size. It is not a clean fraction of
+       the size — at 36 it was 3.47, and 0.096em of 30 is 2.88, which
+       overshot by 0.78 — so it is written in pixels and has to be measured
+       again if the size moves. It is Apple Color Emoji's number; another
+       platform's font will sit differently, and there is no CSS that asks
+       a font where its ink is. */
+    transform: translateY(2.25px);
   }
   .bio-link-mark[data-mark="image"] {
     /* The button's own radius less the padding holding the mark off the

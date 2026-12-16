@@ -28,7 +28,6 @@
            [page content]
    ═══════════════════════════════════════════════════════ */
 
-
 /* ─── Management shell override ─── */
 .app-shell.management-shell {
   --layout-side-menu-width: 296px;
@@ -782,16 +781,31 @@ jimdo-companion { display: contents; }
 /* Hovering the collapsed rail floats it open over the page rather than
    reflowing the editor underneath — the whole point of the collapsed mode is
    that reaching the nav costs the content nothing. Upstream does this on a
-   100ms timer in JS; hover and focus-within are the same two triggers. */
-.ia-shell[data-rail="collapsed"] .ia-rail:hover,
-.ia-shell[data-rail="collapsed"] .ia-rail:focus-within {
+   100ms timer in JS; hover and focus-within are the same two triggers.
+
+   It is the panel that floats, not the rail. Making .ia-rail itself
+   absolute took it out of the flex row, so its 64px vanished and the whole
+   page slid left — measured: the Companion went 64..484 to 0..420 and the
+   editor re-laid-out from 716 wide to 780 — then slid back when the pointer
+   left. Moving the mouse across the nav should not move the page at all,
+   which is the sentence above this one.
+
+   So the rail keeps its 64 in the flow and the full panel is drawn over the
+   content from inside it. .ia-rail is already position:relative and
+   z-index 40, so the panel anchors to it and paints above the editor. */
+.ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-full,
+.ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-full {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
   width: 296px;
+  background: var(--jui-color-background-gray-light);
+  border-right: 1px solid var(--jui-color-stroke-gray-default);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
 }
+
+
 
 /* One rail, two contents. Which one shows is the same question as which
    width the rail is at, so it is answered by the same selectors.
@@ -811,6 +825,20 @@ jimdo-companion { display: contents; }
 .ia-shell[data-rail="pinned"] .ia-rail-collapsed,
 .ia-shell[data-rail="collapsed"] .ia-rail:hover .ia-rail-collapsed,
 .ia-shell[data-rail="collapsed"] .ia-rail:focus-within .ia-rail-collapsed { display: none; }
+
+/* ── Not straight after you asked for it to close ──
+   The toggle is inside the rail, so collapsing it leaves the pointer on the
+   rail — and the float answered that hover immediately. The nav you just
+   closed reopened under your cursor, and on the way there the full panel
+   spent the width transition inside a box narrowing to 64, which is what
+   wrapped "Dashboard" onto a second line.
+
+   Held until the pointer leaves. Coming back is a new hover and opens the
+   flyout the way it should. */
+.ia-shell[data-rail-hold] .ia-rail:hover .ia-rail-full,
+.ia-shell[data-rail-hold] .ia-rail:focus-within .ia-rail-full { display: none; }
+.ia-shell[data-rail-hold] .ia-rail:hover .ia-rail-collapsed,
+.ia-shell[data-rail-hold] .ia-rail:focus-within .ia-rail-collapsed { display: flex; }
 
 /* ── Rail header — the mark, and the control that pins or unpins ── */
 .ia-rail-header {

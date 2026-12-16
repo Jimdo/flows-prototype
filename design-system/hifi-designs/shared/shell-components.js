@@ -1140,10 +1140,30 @@ class JimdoRail extends HTMLElement {
        narrowing the page only resizes a column of full-width rows. The rail
        animates its own width and everything to the right of it yields,
        which is what @jimdo/ia does and what a nav opening looks like. */
-    this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', () => {
+    this.querySelector('[data-ia-rail-toggle]')?.addEventListener('click', (e) => {
       if (!shell) return;
-      shell.dataset.rail = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      /* A mouse click leaves focus on the button, and the flyout opens on
+         :focus-within as well as :hover — so collapsing with the pointer
+         re-opened the nav and left it open, with no hover to end it. Keyboard
+         keeps its focus (detail is 0 there), because for a keyboard the
+         flyout opening is the point. */
+      if (e.detail > 0) e.currentTarget.blur();
+      const next = shell.dataset.rail === 'pinned' ? 'collapsed' : 'pinned';
+      shell.dataset.rail = next;
+      /* The toggle is inside the rail, so closing it leaves the pointer on
+         the rail and the hover flyout answered that immediately — the nav
+         you just closed reopened under your cursor. Held until the pointer
+         actually leaves; see .ia-shell[data-rail-hold] in the stylesheet. */
+      if (next === 'collapsed') shell.dataset.railHold = '';
+      else delete shell.dataset.railHold;
       publishWidth();
+    });
+
+    const rail = this.querySelector('.ia-rail');
+    const releaseHold = () => { delete shell?.dataset.railHold; };
+    rail?.addEventListener('pointerleave', releaseHold);
+    rail?.addEventListener('focusout', (e) => {
+      if (!rail.contains(e.relatedTarget)) releaseHold();
     });
 
     /* The collapsed rail's marks pin it rather than floating it away the

@@ -7,14 +7,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bio Page — the editor as the home screen</title>
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=a198cc0">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=a198cc0">
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=a198cc0">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/layout.css?v=f6b2770">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/components.css?v=f6b2770">
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/management-shell.css?v=f6b2770">
 <!-- Baseline tokens (synced from @jimdo/ui) load LAST so upstream wins for
      every redeclared --jui-*. See kb/design-analysis/2026-05-11_jui-token-divergence-decisions.md
      for the 5 truly-divergent tokens we deliberately accepted from upstream. -->
-<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=a198cc0">
-<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=a198cc0"></script>
+<link rel="stylesheet" href="/flows-prototype/design-system/dist/baseline/jui-tokens.css?v=f6b2770">
+<script type="module" src="/flows-prototype/design-system/hifi-designs/shared/shell-components.js?v=f6b2770"></script>
 <style>
   /* ─── Screen overrides ───
      The drawer rests taller here than on an onboarding step: this panel
@@ -786,7 +786,7 @@
           <div class="bp-stage">
             <div class="bp-frame">
               <iframe id="bioPreview" title="Bio page preview" tabindex="-1"
-                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=a198cc0"></iframe>
+                src="/flows-prototype/design-system/hifi-designs/pages/artifacts/bio-page-v2.html?v=f6b2770"></iframe>
             </div>
           </div>
           <!-- The address of the thing above it, at the thing's own width.
@@ -1687,8 +1687,8 @@
     </div>
   </div>
 
-  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=a198cc0"></script>
-  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=a198cc0"></script>
+  <script type="module" src="/flows-prototype/design-system/hifi-designs/shared/business-entity.js?v=f6b2770"></script>
+  <script src="/flows-prototype/design-system/hifi-designs/prototype-nav.js?v=f6b2770"></script>
   <script type="module">
     import { initSetupSplit } from '/flows-prototype/design-system/hifi-designs/shared/setup-split.js';
     import { initDragList } from '/flows-prototype/design-system/hifi-designs/shared/drag-list.js';
@@ -3254,10 +3254,10 @@
         title.textContent = 'Emoji';
         head.append(back, title);
 
-        drop.append(head, emojiPicker(target, paintSlot));
+        drop.append(head, emojiPicker(target, () => { paintSlot(); close(); }));
         place();
-        const field = drop.querySelector('.emoji-input-field');
-        if (field) { field.focus(); field.select(); }
+        const search = drop.querySelector('.emoji-pick .form-input');
+        if (search) search.focus();
       };
 
       /* The row kebab's contract, because it is the same menu: stop the
@@ -3287,41 +3287,67 @@
       box.appendChild(menu);
     }
 
-    /* A field for the OS keyboard to type into. The seller presses the
-       shortcut, picks from their own picker, and the glyph lands here —
-       live, because the thumbnail behind this panel is the answer and
-       waiting for a Done would hide it. */
+    /* A box to search and a grid to pick from. Searching rather than
+       browsing categories: a seller opening this already knows what the
+       button is for, and typing the word is shorter than finding the tab
+       it lives under. */
     function emojiPicker(target, onPick) {
       const wrap = document.createElement('div');
-      wrap.className = 'emoji-input';
+      wrap.className = 'emoji-pick';
 
-      const field = document.createElement('input');
-      field.type = 'text';
-      field.className = 'form-input emoji-input-field';
-      field.setAttribute('aria-label', 'Emoji');
-      field.setAttribute('data-inspect-label', 'Emoji — the OS keyboard types here');
-      field.value = markStore(target).emoji || '';
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'form-input';
+      search.placeholder = 'Search';
+      search.setAttribute('aria-label', 'Search emoji');
+      search.setAttribute('data-inspect-label', 'Emoji search');
 
-      const hint = document.createElement('p');
-      hint.className = 'emoji-input-hint';
-      hint.setAttribute('data-inspect-phrase', '');
-      hint.textContent = EMOJI_HINT;
+      const grid = document.createElement('div');
+      grid.className = 'emoji-pick-grid';
+      grid.setAttribute('role', 'listbox');
+      grid.setAttribute('aria-label', 'Emoji');
+      grid.setAttribute('data-inspect-label', 'Emoji grid');
 
-      field.addEventListener('input', () => {
-        const glyph = firstEmoji(field.value);
-        /* Anything that is not an emoji is cleared rather than kept: the
-           field holds one glyph, and leaving a half-typed word in it says
-           the button could wear it. */
-        field.value = glyph;
-        if (!glyph) return;
-        markStore(target).setEmoji(glyph);
-        refresh();
-        split.sync();
-        if (onPick) onPick();
-      });
-      field.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      const paint = () => {
+        const m = markOf(target);
+        const q = search.value.trim().toLowerCase();
+        const hits = q ? EMOJI.filter(([g, words]) => words.indexOf(q) !== -1 || g === q) : EMOJI;
+        grid.innerHTML = '';
+        if (!hits.length) {
+          const none = document.createElement('p');
+          none.className = 'emoji-pick-empty';
+          none.setAttribute('data-inspect-phrase', '');
+          none.textContent = 'Nothing matches “' + search.value.trim() + '”';
+          grid.appendChild(none);
+          return;
+        }
+        hits.forEach(([glyph, words]) => {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'emoji-pick-item';
+          cell.setAttribute('role', 'option');
+          cell.setAttribute('aria-selected', String(m.kind === 'emoji' && m.emoji === glyph));
+          cell.setAttribute('aria-pressed', String(m.kind === 'emoji' && m.emoji === glyph));
+          /* The word it was found by, so a pointer resting on a cell says
+             what the glyph is — half of them are unreadable at 20px. */
+          cell.title = words.split(' ')[0];
+          cell.setAttribute('aria-label', words.split(' ')[0]);
+          cell.setAttribute('data-no-phrase', '');
+          cell.textContent = glyph;
+          cell.addEventListener('click', () => {
+            target.mark = Object.assign(markOf(target), { kind: 'emoji', emoji: glyph });
+            paint();
+            refresh();
+            split.sync();
+            if (onPick) onPick();
+          });
+          grid.appendChild(cell);
+        });
+      };
+      paint();
+      search.addEventListener('input', paint);
 
-      wrap.append(field, hint);
+      wrap.append(search, grid);
       return wrap;
     }
 
@@ -4015,39 +4041,51 @@
        for judging whether the card earns its height. */
     const SAMPLE_PICTURE = '/flows-prototype/design-system/hifi-designs/pages/images/clara-stone.jpg';
 
-    /* ── The emoji keyboard is the operating system's ──
-       This shipped with a grid of sixty-five glyphs and a search box over
-       them, which is a worse emoji picker than the one already on the
-       seller's machine: theirs has every emoji, their recents, their skin
-       tone, and they know the shortcut. A curated set is a list of the
-       emoji we thought of.
+    /* ── What a main link can wear instead of a picture ──
+       Not a Unicode browser. A seller naming a button reaches for the one
+       emoji that says what it is, and the set below is the things the
+       people on this product actually sell — a class, a table, a haircut,
+       a delivery — plus the half-dozen everyone uses for "look here".
+       Each carries the words someone would type looking for it, because
+       nobody searches an emoji by its Unicode name.
 
-       So the panel is a field, and the picker that fills it is the one the
-       OS opens. The hint names the shortcut because that is the only part
-       of this a seller might not know. */
-    const EMOJI_HINT = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
-      ? 'Press Control + Command + Space to open your emoji keyboard'
-      : 'Press Windows key + full stop to open your emoji keyboard';
-
-    /* The first glyph, and only if it is one. A seller who types a word
-       into the field has not chosen an emoji, and storing "h" as the
-       button's mark would draw a letter on their page. */
-    function firstEmoji(value) {
-      const str = (value || '').trim();
-      if (!str) return '';
-      let first;
-      if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-        /* Graphemes, not code points: a flag is two, a thumbs-up with a skin
-           tone is two, and a family can be seven. */
-        const it = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-          .segment(str)[Symbol.iterator]().next();
-        first = it.done ? '' : it.value.segment;
-      } else {
-        first = Array.from(str)[0] || '';
-      }
-      return /\p{Extended_Pictographic}/u.test(first) ? first : '';
-    }
-
+       Production would load the full set; the shape of the control is what
+       this is showing, and a short list shows it with no data file. */
+    const EMOJI = [
+      ['\u2728', 'sparkle new special shine'], ['\u2B50', 'star favourite best'],
+      ['\uD83D\uDD25', 'fire hot popular'], ['\uD83D\uDC9B', 'heart love'],
+      ['\uD83D\uDC49', 'point here look'], ['\u2705', 'tick done check yes'],
+      ['\uD83D\uDCC5', 'calendar date booking appointment'], ['\u23F0', 'clock time hours when'],
+      ['\uD83D\uDCCD', 'pin place location address where'], ['\uD83D\uDCDE', 'phone call ring'],
+      ['\u2709\uFE0F', 'email mail write contact'], ['\uD83D\uDCAC', 'chat message talk ask'],
+      ['\uD83D\uDED2', 'shop cart buy store'], ['\uD83D\uDCB3', 'card pay payment price'],
+      ['\uD83C\uDF81', 'gift voucher present offer'], ['\uD83C\uDFF7\uFE0F', 'tag sale discount price'],
+      ['\uD83D\uDCE6', 'parcel delivery shipping post'], ['\uD83D\uDE9A', 'van delivery driving'],
+      ['\uD83E\uDDD8', 'yoga class meditation wellbeing'], ['\uD83C\uDFCB\uFE0F', 'gym training fitness lifting'],
+      ['\uD83C\uDFC3', 'run running course'], ['\uD83E\uDDD6', 'spa sauna massage relax'],
+      ['\uD83D\uDC87', 'haircut salon hair styling'], ['\uD83D\uDC85', 'nails manicure beauty'],
+      ['\uD83D\uDC84', 'makeup beauty lipstick'], ['\u2702\uFE0F', 'scissors cut barber tailor'],
+      ['\uD83D\uDC8D', 'ring jewellery wedding'], ['\uD83D\uDC8E', 'gem jewellery stone'],
+      ['\uD83E\uDDF5', 'thread sewing tailor craft'], ['\uD83E\uDDF6', 'yarn knitting craft wool'],
+      ['\uD83C\uDFA8', 'art paint painting class'], ['\uD83D\uDD8C\uFE0F', 'brush paint art'],
+      ['\uD83D\uDCF7', 'camera photo shoot photography'], ['\uD83C\uDFA5', 'video film shoot'],
+      ['\uD83C\uDFA4', 'mic podcast singing voice'], ['\uD83C\uDFB8', 'guitar music lesson band'],
+      ['\uD83C\uDFB9', 'piano music lesson'], ['\uD83C\uDFAD', 'theatre drama acting'],
+      ['\uD83D\uDCDA', 'books course reading lesson'], ['\u270F\uFE0F', 'pencil write writing notes'],
+      ['\uD83C\uDF10', 'website web globe online'], ['\uD83D\uDCBB', 'laptop online computer work'],
+      ['\uD83D\uDCCA', 'chart coaching business numbers'],
+      ['\uD83E\uDDE0', 'coaching mind therapy thinking'], ['\uD83E\uDD1D', 'handshake consulting meeting'],
+      ['\u2615', 'coffee cafe drink'], ['\uD83C\uDF70', 'cake baking patisserie sweet'],
+      ['\uD83E\uDD50', 'bread bakery baking'], ['\uD83C\uDF55', 'pizza food takeaway'],
+      ['\uD83C\uDF7D\uFE0F', 'restaurant table dinner food booking'], ['\uD83C\uDF77', 'wine tasting drinks bar'],
+      ['\uD83E\uDD57', 'salad healthy food catering'], ['\uD83C\uDF3F', 'plant garden green natural'],
+      ['\uD83D\uDC90', 'flowers florist bouquet'], ['\uD83D\uDC36', 'dog pet walking grooming'],
+      ['\uD83D\uDC31', 'cat pet sitting'], ['\uD83D\uDC76', 'baby childcare kids'],
+      ['\uD83C\uDFE0', 'house home property cleaning'], ['\uD83D\uDD27', 'tools repair handyman fixing'],
+      ['\uD83D\uDD28', 'hammer building carpentry'], ['\uD83D\uDE97', 'car driving garage taxi'],
+      ['\uD83D\uDEB2', 'bike cycling repair'], ['\u2708\uFE0F', 'travel flight trip holiday'],
+      ['\uD83C\uDFD6\uFE0F', 'beach holiday retreat travel'], ['\uD83C\uDF89', 'party event celebration'],
+    ];
     const CROWN_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 15H12.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6 22H18" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><path d="M2 6L5.5 19H18.5L22 6L16.5 10L12 2L7.5 10L2 6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg>';
 
     const PAGE_KINDS = ['book', 'form'];

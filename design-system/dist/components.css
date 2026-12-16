@@ -9574,7 +9574,7 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   The mark a main link wears (.mark-menu, .emoji-input)
+   The mark a main link wears (.mark-menu, .emoji-pick)
 
    upstream: none, because @jimdo/ui ships no emoji picker. The nearest
    thing in the package is Inputs/ColorPicker, whose preset grid is 32px
@@ -9626,13 +9626,12 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
    set from script, which is the only place the room can be measured.
    upstream: DataDisplay/DropDown — the same dropdown, the other placement. */
 .menu-dropdown--up { top: auto; bottom: calc(100% + var(--jui-layout-gap-xxs)); }
-/* The second step. Wider than a list of three because the line under the
-   field names a keyboard shortcut, and padded like a panel rather than
-   like a menu.
+/* The second step. Wider than a list of three because it holds a grid,
+   and padded like a panel rather than like a menu.
    upstream: DataDisplay/DropDown — the same dropdown carrying a panel
    instead of a list of items. */
 .menu-dropdown--emoji {
-  width: 260px;
+  width: 320px;
   gap: var(--jui-layout-gap-xs);
   padding: var(--jui-layout-padding-xs);
 }
@@ -9728,26 +9727,60 @@ button.sheet-ref:focus-visible:not(.sheet-ref--action) {
   }
 }
 
-/* The field the operating system's emoji keyboard types into. It was a
-   grid of sixty-five glyphs with a search box over them, which is a worse
-   picker than the one already on the seller's machine — theirs has every
-   emoji, their recents and their skin tone, and a curated set is a list of
-   the emoji we thought of. */
-.emoji-input {
+/* A box to search and a grid to pick from. Four rows show at rest and the
+   rest scrolls: the fields under it say where the button points, and a
+   control the seller may not even open must not push those off the
+   dialog. */
+.emoji-pick {
   display: flex;
   flex-direction: column;
   gap: var(--jui-layout-gap-xs);
 }
-/* Wide enough for a glyph and no wider. A full-width field for one
-   character says a sentence is expected. */
-.emoji-input-field {
-  width: var(--jui-layout-dimension-xl, 56px);
-  text-align: center;
-  font-size: 24px;
-  line-height: 1;
+.emoji-pick-grid {
+  display: grid;
+  /* Cells, not a column count: the number across follows the width, so the
+     same grid is eight wide on a phone and ten in the dialog with no
+     breakpoint deciding it. */
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: var(--jui-layout-gap-xs);
+  /* Three rows whole and the fourth cut in half — 8 of padding, 3 rows of
+     36, 3 gaps of 8, and 20 of the next. The half row is the only thing
+     saying there is more below it: at a height that ends on a clean row
+     the box looks like the whole set, and nobody scrolls it. */
+  max-height: 160px;
+  padding: var(--jui-layout-padding-xs);
+  border-radius: var(--jui-style-radius-8);
+  background: var(--jui-color-gray-50);
+  overflow-y: auto;
 }
-.emoji-input-hint {
+.emoji-pick-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jui-style-radius-8);
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.emoji-pick-item:hover { background: var(--jui-color-gray-100); }
+/* Inset, because an outset ring on a 36 cell lands in the gutter and
+   touches the two cells either side of the one that has focus. */
+.emoji-pick-item:focus-visible {
+  outline: 2px solid var(--jui-color-actions-primary-rest);
+  outline-offset: -2px;
+}
+/* The one the button is already wearing — a ground rather than a ring,
+   which at this size would be most of the cell. */
+.emoji-pick-item[aria-pressed="true"] { background: var(--jui-color-blue-10); }
+.emoji-pick-empty {
+  grid-column: 1 / -1;
   margin: 0;
+  padding: var(--jui-layout-padding-xs);
   font-size: var(--jui-typography-body-small-regular-size);
   line-height: var(--jui-typography-body-small-regular-lh);
   color: var(--jui-color-typography-gray-on-light-subdued);
